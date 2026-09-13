@@ -1,0 +1,21 @@
+{
+  "name": "kannwas",
+  "version": "0.1.0",
+  "description": "A supervised, provider-agnostic runner for an agentic ticket pipeline.",
+  "license": "Apache-2.0",
+  "author": "Dominik Spiertz",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "scripts": {
+    "dev": "bun run src/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "typescript": "^7.0.2"
+  }
+}
