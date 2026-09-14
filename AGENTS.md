@@ -74,6 +74,8 @@ remains the only place an adapter is named.
 
 ## Style
 
+- **Bun APIs, never `node:` imports.** `Bun.file()`, `Bun.Glob`, `Bun.spawn`, `Bun.$`, `bun:sqlite`.
+  The `node:` compatibility layer exists for ported code; this project is not ported.
 - TypeScript, `strict`, no semicolons, single quotes.
 - Types live with the concept that owns them: `start.types.ts`, never a shared `types.ts`.
 - Concept folders singular (`lease/`), containers plural (`adapters/`, `utils/`).
