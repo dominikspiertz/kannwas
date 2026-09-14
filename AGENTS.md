@@ -14,11 +14,12 @@ This file is the single source of instruction. Tool-specific files exist only to
 ## Commands
 
 ```bash
-bun install          # dependencies
-bun run dev          # run in the foreground, restart on change
-bun test             # tests (a builtin — there is no `test` script)
-bun run typecheck    # tsc --noEmit; tsc never emits, it only checks
-bun run compile      # standalone binary → dist/kannwas
+bun install            # dependencies
+bun run dev            # run in the foreground, restart on change
+bun test               # tests (a builtin — there is no `test` script)
+bun run typecheck      # tsc --noEmit; tsc never emits, it only checks
+bun run build:dev      # a binary for this machine → dist/kannwas
+bun run build:release  # a binary for each of the eight supported platforms
 ```
 
 ## Layout
