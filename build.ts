@@ -1,5 +1,5 @@
-import { $, build, env, file, Glob } from 'bun'
 import type { Build } from 'bun'
+import { $, build, env, file, Glob } from 'bun'
 
 const buildLeftoversGlob = new Glob('*.bun-build')
 const releaseTargets: Build.CompileTarget[] = [
@@ -14,12 +14,13 @@ const releaseTargets: Build.CompileTarget[] = [
 ]
 
 // The current platform in development, every supported one otherwise
-const compilations = env.NODE_ENV === 'development'
-  ? [{ outfile: './dist/kannwas' }]
-  : releaseTargets.map((target) => ({
-      outfile: `./dist/kannwas-${target.replace('bun-', '')}`,
-      target,
-    }))
+const compilations =
+  env.NODE_ENV === 'development'
+    ? [{ outfile: './dist/kannwas' }]
+    : releaseTargets.map(target => ({
+        outfile: `./dist/kannwas-${target.replace('bun-', '')}`,
+        target,
+      }))
 
 // Delete leftover previous build
 await $`rm -rf ./dist`
