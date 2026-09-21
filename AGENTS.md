@@ -17,6 +17,8 @@ This file is the single source of instruction. Tool-specific files exist only to
 bun install            # dependencies
 bun run dev            # run in the foreground, restart on change
 bun test               # tests (a builtin — there is no `test` script)
+bun run lint           # biome: formatting and lint rules in one pass
+bun run lint:fix       # the same, applying every safe fix
 bun run typecheck      # tsc --noEmit; tsc never emits, it only checks
 bun run build:dev      # a binary for this machine → dist/kannwas
 bun run build:release  # a binary for each of the eight supported platforms
@@ -74,6 +76,23 @@ Named exports only, no default exports. `adapters/` stays out of the barrel chai
 remains the only place an adapter is named.
 
 ## Style
+
+**Biome is the formatter and the linter**, configured in `biome.json` — there is no Prettier and no
+ESLint, and adding either would mean two tools fighting over the same files. Run `bun run lint`
+before committing; `lint:fix` applies every safe fix, and unsafe ones are never applied automatically.
+
+Lint runs the **`all` preset at `error` severity**, so anything reported blocks the commit rather
+than scrolling past as a warning. Three rules are switched off, each because it contradicts a
+decision already made:
+
+| Rule | Why it is off |
+| --- | --- |
+| `suspicious/noConsole` | this is a CLI — printing to stdout is the product |
+| `performance/noAwaitInLoops` | sequential compilation is deliberate; parallel cross-compiles fight over the same runtime downloads |
+| `style/noTernary` | a ternary was chosen over `if`/`else` on purpose in `build.ts` |
+
+Turning a rule off means adding a row here with the reason. A rule disabled without one is a rule
+nobody can re-evaluate later.
 
 - **Bun APIs, never `node:` imports.** `Bun.file()`, `Bun.Glob`, `Bun.spawn`, `Bun.$`, `bun:sqlite`.
   The `node:` compatibility layer exists for ported code; this project is not ported.
