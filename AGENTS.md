@@ -121,11 +121,29 @@ nobody can re-evaluate later.
 Caret plus a complete version — `"^1.4.2"`. Never `"latest"`, never a bare major. Look the current
 version up rather than guessing. Bun is the runtime, not a dependency.
 
-## Commits
+## Contributing
 
-[Conventional Commits](https://www.conventionalcommits.org), **single line only**. No body, no
-bullet points, no trailers of any kind. The subject says what changes for the user, not where the
-code moved.
+Three commands gate every change. All three must pass before anything is committed — not most of
+them, and not "it was already failing":
+
+```bash
+bun run lint        # clean, including formatting
+bun run typecheck   # silent
+bun test            # green
+```
+
+`lint` fails on warnings as well as errors, so there is no tier of finding you are allowed to leave
+behind. If a rule is wrong for this project, turn it off in `biome.json` and add a row to the table
+in *Style* saying why — do not work around it in the code, and do not silence it inline.
+
+**One commit per concern.** A change that touches the build, the docs and a convention is three
+commits, not one. Splitting costs a minute; an unrelated change buried in a large commit costs
+whoever has to revert or bisect it later.
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) and are **single
+line only** — no body, no bullet points, no trailers of any kind. The subject says what changes for
+the user, not where the code moved. Reasoning belongs in the pull request or the design notes, not
+in the log.
 
 ```
 chore: set up the bun and typescript toolchain
