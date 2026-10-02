@@ -1,0 +1,8 @@
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+
+export const definition = sqliteTable('definition', {
+  agentFiles: text('agent_files').notNull(),
+  configFile: text('config_file').notNull(),
+  firstSeenAt: integer('first_seen_at').notNull(),
+  hash: text('hash').primaryKey(),
+})
