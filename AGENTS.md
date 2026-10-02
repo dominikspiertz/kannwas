@@ -119,8 +119,9 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
 - Tests live beside what they test as `*.spec.ts`. There is no `test/` directory.
 - Prefer **component tests**: drive a component through its `index.ts` against a real in-memory
   SQLite with fake adapters injected.
-- Slow tests touching the real filesystem, a real git repository or a real binary are named
-  `*.int.spec.ts` and gated behind `process.env.KANNWAS_IT`.
+- A test that runs its target for real, with nothing mocked, is named `*.int.spec.ts` — a reader
+  knows from the filename alone where mocking is expected and where it isn't. Naming only: it runs
+  in the same `bun test` as everything else, no separate command, no gate.
 - Fakes are real implementations of a contract (`adapters/fake/`), not mocks. Entity builders live
   in `<component>/data-access/*.fixtures.ts` and build entity data, never values shaped for one test.
 - Never call a real provider, a real network, or a real model in a test.
