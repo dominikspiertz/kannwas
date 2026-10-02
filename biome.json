@@ -1,7 +1,9 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
   "assist": {
-    "actions": { "source": { "organizeImports": "on" } },
+    "actions": {
+      "source": { "organizeImports": "on", "useSortedKeys": "on", "useSortedPackageJson": "on" }
+    },
     "enabled": true
   },
   "files": { "includes": ["**", "!**/dist"] },
@@ -17,7 +19,8 @@
       "quoteStyle": "single",
       "semicolons": "asNeeded",
       "trailingCommas": "es5"
-    }
+    },
+    "globals": ["Bun"]
   },
   "linter": {
     "enabled": true,
@@ -25,13 +28,45 @@
       "a11y": "error",
       "complexity": "error",
       "correctness": "error",
-      "performance": { "noAwaitInLoops": "off" },
+      "performance": { "noAwaitInLoops": "off", "noBarrelFile": "off", "noReExportAll": "off" },
       "preset": "all",
       "security": "error",
-      "style": { "noTernary": "off" },
+      "style": {
+        "noTernary": "off",
+        "useNamingConvention": {
+          "level": "on",
+          "options": {
+            "conventions": [
+              {
+                "formats": ["camelCase", "snake_case"],
+                "selector": { "kind": "objectLiteralProperty" }
+              },
+              { "formats": ["camelCase", "snake_case"], "selector": { "kind": "typeProperty" } }
+            ]
+          }
+        }
+      },
       "suspicious": { "noConsole": "off" }
     }
   },
+  "overrides": [
+    {
+      "assist": { "actions": { "source": { "useSortedKeys": "off" } } },
+      "includes": ["package.json"]
+    },
+    {
+      "includes": ["drizzle.config.ts"],
+      "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
+    {
+      "includes": ["**/*.spec.ts"],
+      "linter": { "rules": { "performance": { "noNamespaceImport": "off" } } }
+    },
+    {
+      "includes": ["**/*.int.spec.ts"],
+      "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
+    }
+  ],
   "vcs": {
     "clientKind": "git",
     "enabled": true,
