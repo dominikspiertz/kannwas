@@ -27,7 +27,7 @@
     "rules": {
       "a11y": "error",
       "complexity": "error",
-      "correctness": "error",
+      "correctness": { "noProcessGlobal": "off", "useImportExtensions": "off" },
       "performance": { "noAwaitInLoops": "off", "noBarrelFile": "off", "noReExportAll": "off" },
       "preset": "all",
       "security": "error",

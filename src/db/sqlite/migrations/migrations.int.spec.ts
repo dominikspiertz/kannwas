@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { migrate } from '../migrate/migrate.ts'
-import { openDb } from '../open/open.ts'
+import { migrate } from '../migrate'
+import { openDb } from '../open'
 
 describe('migrations', () => {
   let dir: string
