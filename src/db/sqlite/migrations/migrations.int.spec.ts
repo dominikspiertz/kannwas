@@ -1,24 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { migrate } from '../migrate'
-import { openDb } from '../open'
+import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 
 describe('migrations', () => {
-  let dir: string
-  let dbPath: string
-  let db: ReturnType<typeof openDb>
+  let db: ReturnType<typeof createDb>['db']
+  let dir: ReturnType<typeof createDb>['dir']
 
   beforeEach(() => {
-    dir = mkdtempSync(`${tmpdir()}/kannwas-`)
-    dbPath = `${dir}/kannwas.db`
-    db = openDb(dbPath)
-    migrate(db)
+    ;({ db, dir } = createDb())
   })
 
   afterEach(async () => {
-    db.$client.close()
-    await Bun.$`rm -rf ${dir}`
+    await destroyDb({ db, dir })
   })
 
   it('applies at least one migration', () => {

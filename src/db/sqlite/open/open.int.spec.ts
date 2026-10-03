@@ -1,26 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { openDb } from './open.ts'
+import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 
 describe('open', () => {
-  let dir: string
-  let dbPath: string
-  let db: ReturnType<typeof openDb>
+  let db: ReturnType<typeof createDb>['db']
+  let dir: ReturnType<typeof createDb>['dir']
 
   beforeEach(() => {
-    dir = mkdtempSync(`${tmpdir()}/kannwas-`)
-    dbPath = `${dir}/kannwas.db`
-    db = openDb(dbPath)
+    ;({ db, dir } = createDb())
   })
 
   afterEach(async () => {
-    db.$client.close()
-    await Bun.$`rm -rf ${dir}`
+    await destroyDb({ db, dir })
   })
 
   it('creates the database file', async () => {
-    expect(await Bun.file(dbPath).exists()).toBe(true)
+    expect(await Bun.file(db.$client.filename).exists()).toBe(true)
   })
 
   it('sets the journal mode to wal', () => {
