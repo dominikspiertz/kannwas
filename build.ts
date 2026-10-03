@@ -28,8 +28,7 @@ await $`rm -rf ./dist`
 // Create a fresh build for every compilation
 for (const compile of compilations) {
   await build({
-    bytecode: true,
-    compile,
+    compile: { ...compile, assets: ['src/db/sqlite/migrations'] },
     entrypoints: ['./src/main.ts'],
     minify: true,
     sourcemap: 'linked',
