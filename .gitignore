@@ -216,6 +216,9 @@ out
 .nuxt
 dist
 
+# Local playground, never committed
+/dev/
+
 # Gatsby files
 .cache/
 # Comment in the public line in if your project uses Gatsby and not Next.js
