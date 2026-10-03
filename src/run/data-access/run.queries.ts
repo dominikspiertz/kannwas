@@ -1,0 +1,30 @@
+import { and, desc, eq, isNull } from 'drizzle-orm'
+import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
+import type { Run } from '../../db/sqlite'
+import { run } from '../../db/sqlite'
+
+export const startRun = (db: BunSQLiteDatabase, payload: typeof run.$inferInsert) =>
+  db.insert(run).values(payload).returning().get()
+
+export const stopRun = (
+  db: BunSQLiteDatabase,
+  id: Run['id'],
+  payload: Pick<typeof run.$inferInsert, 'stopReason' | 'stoppedAt'>
+) => db.update(run).set(payload).where(eq(run.id, id)).returning().get()
+
+export const closeRun = (
+  db: BunSQLiteDatabase,
+  id: Run['id'],
+  payload: Pick<typeof run.$inferInsert, 'closedAt' | 'error' | 'outcome'>
+) => db.update(run).set(payload).where(eq(run.id, id)).returning().get()
+
+export const findRunById = (db: BunSQLiteDatabase, id: Run['id']) =>
+  db.select().from(run).where(eq(run.id, id)).get()
+
+export const findOpenRunsByTicket = (db: BunSQLiteDatabase, ticketId: Run['ticketId']) =>
+  db
+    .select()
+    .from(run)
+    .where(and(eq(run.ticketId, ticketId), isNull(run.closedAt)))
+    .orderBy(desc(run.startedAt))
+    .all()
