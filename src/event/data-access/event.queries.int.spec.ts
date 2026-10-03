@@ -1,0 +1,59 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { putDefinitionIfAbsent } from '../../definition'
+import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
+import { startRun } from '../../run'
+import { createTestRun } from '../../run/data-access/run.fixtures'
+import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
+import { createTicket } from '../../ticket'
+import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
+import { createTestEvent } from './event.fixtures'
+import { appendEvent, findEventsByRun } from './event.queries'
+
+describe('event.queries', () => {
+  let db: ReturnType<typeof createDb>['db']
+  let dir: ReturnType<typeof createDb>['dir']
+  let runId: string
+
+  beforeEach(() => {
+    ;({ db, dir } = createDb())
+
+    const definitionPayload = createTestDefinition()
+    putDefinitionIfAbsent(db, definitionPayload)
+    const ticket = createTicket(db, createTestTicket())
+    const run = startRun(
+      db,
+      createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
+    )
+
+    runId = run.id
+  })
+
+  afterEach(async () => {
+    await destroyDb({ db, dir })
+  })
+
+  it('appends an event that is then found by its run', () => {
+    const payload = createTestEvent({ runId })
+
+    appendEvent(db, payload)
+    const found = findEventsByRun(db, runId)
+
+    expect(found).toEqual([payload])
+  })
+
+  it('orders events by sequence rather than insertion order', () => {
+    const second = createTestEvent({ runId, seq: 2 })
+    const first = createTestEvent({ runId, seq: 1 })
+
+    appendEvent(db, second)
+    appendEvent(db, first)
+    const found = findEventsByRun(db, runId)
+
+    expect(found).toEqual([first, second])
+  })
+
+  it('finds no events for a run that never had one', () => {
+    const found = findEventsByRun(db, 'missing')
+    expect(found).toEqual([])
+  })
+})
