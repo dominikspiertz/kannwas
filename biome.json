@@ -27,7 +27,11 @@
     "rules": {
       "a11y": "error",
       "complexity": "error",
-      "correctness": { "noProcessGlobal": "off", "useImportExtensions": "off" },
+      "correctness": {
+        "noProcessGlobal": "off",
+        "useImportExtensions": "off",
+        "useQwikValidLexicalScope": "off"
+      },
       "performance": { "noAwaitInLoops": "off", "noBarrelFile": "off", "noReExportAll": "off" },
       "preset": "all",
       "security": "error",
@@ -60,10 +64,15 @@
     },
     {
       "includes": ["**/*.spec.ts"],
-      "linter": { "rules": { "performance": { "noNamespaceImport": "off" } } }
+      "linter": {
+        "rules": {
+          "complexity": { "noExcessiveLinesPerFunction": "off" },
+          "performance": { "noNamespaceImport": "off" }
+        }
+      }
     },
     {
-      "includes": ["**/*.int.spec.ts"],
+      "includes": ["**/*.int.spec.ts", "src/shared/utils/testing/**"],
       "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
     }
   ],
