@@ -23,3 +23,5 @@ export const event = sqliteTable(
     index('event_age').on(table.at),
   ]
 )
+
+export type Event = typeof event.$inferSelect

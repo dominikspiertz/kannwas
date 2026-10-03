@@ -19,3 +19,5 @@ export const lease = sqliteTable(
   },
   table => [index('lease_expiry').on(table.expiresAt)]
 )
+
+export type Lease = typeof lease.$inferSelect

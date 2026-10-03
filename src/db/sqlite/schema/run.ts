@@ -37,3 +37,5 @@ export const run = sqliteTable(
     index('run_ticket').on(table.ticketId, table.startedAt),
   ]
 )
+
+export type Run = typeof run.$inferSelect

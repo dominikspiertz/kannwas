@@ -13,3 +13,5 @@ export const checklistItem = sqliteTable('checklist_item', {
     .notNull()
     .references(() => ticket.id),
 })
+
+export type ChecklistItem = typeof checklistItem.$inferSelect

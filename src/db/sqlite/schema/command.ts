@@ -21,3 +21,5 @@ export const command = sqliteTable(
     uniqueIndex('command_pending').on(table.createdAt).where(sql`${table.consumedAt} is null`),
   ]
 )
+
+export type Command = typeof command.$inferSelect

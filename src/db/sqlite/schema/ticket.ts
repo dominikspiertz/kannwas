@@ -27,3 +27,5 @@ export const ticket = sqliteTable(
     index('ticket_status').on(table.status).where(sql`${table.status} != 'none'`),
   ]
 )
+
+export type Ticket = typeof ticket.$inferSelect
