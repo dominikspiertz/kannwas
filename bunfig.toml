@@ -1,4 +1,7 @@
 telemetry = false
 
 [test]
+coverage = true
+coveragePathIgnorePatterns = ["src/db/sqlite/schema/**"]
+coverageThreshold = { lines = 0.99, functions = 0.99 }
 preload = ["./src/setup-tests.ts"]
