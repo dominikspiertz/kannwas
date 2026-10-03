@@ -10,7 +10,7 @@
     "build:dev": "NODE_ENV=development bun run build.ts",
     "build:release": "bun run build.ts",
     "db:generate": "drizzle-kit generate",
-    "dev": "bun --watch run src/main.ts",
+    "dev": "cd dev && bun --watch run ../src/main.ts",
     "dev:build": "bun build --compile --watch --asset=src/db/sqlite/migrations --outfile dev/kannwas ./src/main.ts",
     "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check --error-on-warnings --write .",
