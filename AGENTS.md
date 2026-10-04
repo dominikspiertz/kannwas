@@ -64,7 +64,7 @@ src/
     contract.ts      what an adapter must provide
     index.ts         the public interface
   cli/               parser, registry, and commands that span components
-  shared/            globals/, utils/ — knows nothing about components
+  shared/            errors/, utils/ — knows nothing about components
   main.ts            composition root
 ```
 
@@ -107,7 +107,18 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
 
 - **Bun APIs, never `node:` imports** — `Bun.file()`, `Bun.Glob`, `Bun.spawn`, `Bun.$`, `bun:sqlite`.
 - TypeScript, `strict`, no semicolons, single quotes.
+- Destructure whenever possible — parameters, results, objects — and keep lines short but readable.
+- Never retype a member another type owns. Derive a function's types from it —
+  `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>` — narrow with `Pick`/`Omit`, add only new members.
+- `interface` over `type` for object shapes, composed with `extends` (also `Omit`/`Pick`), never `&`.
+  `type` only for unions, mapped/conditional types, function signatures and bare aliases.
+- Spread what the body does not name: `({ now, ttl, ...lease })`, then `{ ...lease, expiresAt }`.
+- Object arguments are `payload` (data to write), `input` (what a flow is asked), `options`
+  (optional tuning) or `command` (a dequeued command). `props` is React-only; never `params`/`dto`.
+- Import by the shortest path that is not a deep import: if a barrel exports it, use the barrel.
 - Types live with the concept that owns them: `start.types.ts`, never a shared `types.ts`.
+- Finders are `find<What>By<Key>` with the property taken as the key: `findLeaseByTicketId`, never
+  `findLeaseByTicket`.
 - Concept folders singular (`lease/`), containers plural (`adapters/`, `utils/`).
 - Role suffixes follow cardinality: `lease.types.ts` holds several types, so it is plural.
 - Name only what the path has not already said: `db/sqlite/schema/run.ts`, not `run.schema.ts`.
@@ -124,6 +135,13 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
   in the same `bun test` as everything else, no separate command, no gate.
 - Fakes are real implementations of a contract (`adapters/fake/`), not mocks. Entity builders live
   in `<component>/data-access/*.fixtures.ts` and build entity data, never values shaped for one test.
+- Arrange, act, assert — three blocks, blank lines between. The act is never inside `expect(...)`:
+  wrap a throwing call in a named closure (`const acquireAgain = () => …`) and pass it by name.
+- Assert a thrown error with the matcher: `toThrow(Class)` or `toThrow(expect.objectContaining({ … }))`.
+  No `try`/`catch` helpers, no wrapper utilities the test framework already covers.
+- **Time**: `freezeClock()` in `beforeEach` returns the frozen `Date.now()`, `advanceClock(ms)` moves
+  it, `restoreClock()` in `afterEach` (`shared/utils/testing/clock`). Never a literal timestamp, never
+  a direct `setSystemTime`.
 - Never call a real provider, a real network, or a real model in a test.
 
 ## Dependencies
