@@ -7,7 +7,7 @@ import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTestChecklistItem } from './checklist-item.fixtures'
 import {
   createChecklistItem,
-  findChecklistItemsByTicket,
+  findChecklistItemsByTicketId,
   satisfyChecklistItem,
 } from './checklist-item.queries'
 import { createTestTicket } from './ticket.fixtures'
@@ -31,7 +31,7 @@ describe('checklist-item.queries', () => {
     const item = createTestChecklistItem({ ticketId: ticket.id })
 
     createChecklistItem(db, item)
-    const found = findChecklistItemsByTicket(db, ticket.id)
+    const found = findChecklistItemsByTicketId(db, ticket.id)
 
     expect(found).toEqual([item])
   })
@@ -42,7 +42,7 @@ describe('checklist-item.queries', () => {
 
     createChecklistItem(db, second)
     createChecklistItem(db, first)
-    const found = findChecklistItemsByTicket(db, ticket.id)
+    const found = findChecklistItemsByTicketId(db, ticket.id)
 
     expect(found).toEqual([first, second])
   })
@@ -64,7 +64,7 @@ describe('checklist-item.queries', () => {
   })
 
   it('finds no checklist items for a ticket that has none', () => {
-    const found = findChecklistItemsByTicket(db, 'missing')
+    const found = findChecklistItemsByTicketId(db, 'missing')
     expect(found).toEqual([])
   })
 })

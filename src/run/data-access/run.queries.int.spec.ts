@@ -5,7 +5,7 @@ import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTicket, type Ticket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestRun } from './run.fixtures'
-import { closeRun, findOpenRunsByTicket, findRunById, startRun, stopRun } from './run.queries'
+import { closeRun, findOpenRunsByTicketId, findRunById, startRun, stopRun } from './run.queries'
 
 describe('run.queries', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -67,7 +67,7 @@ describe('run.queries', () => {
     startRun(db, closedRun)
     startRun(db, openRun)
     closeRun(db, closedRun.id, { closedAt: 3000, error: null, outcome: 'advanced' })
-    const found = findOpenRunsByTicket(db, ticket.id)
+    const found = findOpenRunsByTicketId(db, ticket.id)
 
     expect(found).toEqual([openRun])
   })

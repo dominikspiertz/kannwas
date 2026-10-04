@@ -7,7 +7,7 @@ import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestEvent } from './event.fixtures'
-import { appendEvent, findEventsByRun } from './event.queries'
+import { appendEvent, findEventsByRunId } from './event.queries'
 
 describe('event.queries', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -36,7 +36,7 @@ describe('event.queries', () => {
     const payload = createTestEvent({ runId })
 
     appendEvent(db, payload)
-    const found = findEventsByRun(db, runId)
+    const found = findEventsByRunId(db, runId)
 
     expect(found).toEqual([payload])
   })
@@ -47,13 +47,13 @@ describe('event.queries', () => {
 
     appendEvent(db, second)
     appendEvent(db, first)
-    const found = findEventsByRun(db, runId)
+    const found = findEventsByRunId(db, runId)
 
     expect(found).toEqual([first, second])
   })
 
   it('finds no events for a run that never had one', () => {
-    const found = findEventsByRun(db, 'missing')
+    const found = findEventsByRunId(db, 'missing')
     expect(found).toEqual([])
   })
 })

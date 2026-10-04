@@ -1,7 +1,7 @@
 export type { Ticket } from '../../db/sqlite'
 export {
   createChecklistItem,
-  findChecklistItemsByTicket,
+  findChecklistItemsByTicketId,
   satisfyChecklistItem,
 } from './checklist-item.queries'
 export { createTicket, findTicketById } from './ticket.queries'

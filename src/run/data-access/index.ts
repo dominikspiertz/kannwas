@@ -1,7 +1,7 @@
 export { claimLease, releaseLease, removeExpiredLeases, renewLease } from './lease.queries'
 export {
   closeRun,
-  findOpenRunsByTicket,
+  findOpenRunsByTicketId,
   findRunById,
   startRun,
   stopRun,

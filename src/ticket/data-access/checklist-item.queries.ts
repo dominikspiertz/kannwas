@@ -14,7 +14,7 @@ export const satisfyChecklistItem = (
   payload: Pick<typeof checklistItem.$inferInsert, 'satisfiedAt' | 'satisfiedByRun'>
 ) => db.update(checklistItem).set(payload).where(eq(checklistItem.id, id)).returning().get()
 
-export const findChecklistItemsByTicket = (
+export const findChecklistItemsByTicketId = (
   db: BunSQLiteDatabase,
   ticketId: ChecklistItem['ticketId']
 ) =>

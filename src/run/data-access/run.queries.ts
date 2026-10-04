@@ -21,7 +21,7 @@ export const closeRun = (
 export const findRunById = (db: BunSQLiteDatabase, id: Run['id']) =>
   db.select().from(run).where(eq(run.id, id)).get()
 
-export const findOpenRunsByTicket = (db: BunSQLiteDatabase, ticketId: Run['ticketId']) =>
+export const findOpenRunsByTicketId = (db: BunSQLiteDatabase, ticketId: Run['ticketId']) =>
   db
     .select()
     .from(run)
