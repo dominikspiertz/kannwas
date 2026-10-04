@@ -1,4 +1,10 @@
-export { claimLease, releaseLease, removeExpiredLeases, renewLease } from './lease.queries'
+export {
+  claimLease,
+  findLeaseByTicketId,
+  releaseLease,
+  removeExpiredLeases,
+  renewLease,
+} from './lease.queries'
 export {
   closeRun,
   findOpenRunsByTicketId,

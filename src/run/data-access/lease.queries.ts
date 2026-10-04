@@ -6,6 +6,9 @@ import { lease } from '../../db/sqlite'
 export const claimLease = (db: BunSQLiteDatabase, payload: typeof lease.$inferInsert) =>
   db.insert(lease).values(payload).returning().get()
 
+export const findLeaseByTicketId = (db: BunSQLiteDatabase, ticketId: Lease['ticketId']) =>
+  db.select().from(lease).where(eq(lease.ticketId, ticketId)).get()
+
 export const releaseLease = (db: BunSQLiteDatabase, runId: Lease['runId']) =>
   db.delete(lease).where(eq(lease.runId, runId)).returning().get()
 
