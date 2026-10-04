@@ -112,6 +112,8 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
   `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>` — narrow with `Pick`/`Omit`, add only new members.
 - `interface` over `type` for object shapes, composed with `extends` (also `Omit`/`Pick`), never `&`.
   `type` only for unions, mapped/conditional types, function signatures and bare aliases.
+- Errors: the base `AppError` is in `shared/errors/`; a specific error extends it beside the flow that
+  throws it (`lease.errors.ts`). Domain throws operational errors, data-access lets the DB throw.
 - Spread what the body does not name: `({ now, ttl, ...lease })`, then `{ ...lease, expiresAt }`.
 - Object arguments are `payload` (data to write), `input` (what a flow is asked), `options`
   (optional tuning) or `command` (a dequeued command). `props` is React-only; never `params`/`dto`.
