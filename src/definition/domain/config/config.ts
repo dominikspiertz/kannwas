@@ -1,0 +1,106 @@
+import { z } from 'zod'
+
+const slug = /^[a-z][a-z0-9-]*$/
+const defaultMaxReworks = 3
+const defaultMaxTurns = 200
+
+const boardSchema = z
+  .strictObject({
+    adapter: z.string().min(1).describe('The front-end adapter to drive.'),
+    options: z
+      .record(z.string(), z.unknown())
+      .optional()
+      .describe('Settings owned by the adapter; the core does not read them.'),
+  })
+  .describe('The only place a front end is named.')
+
+const daemonPolicySchema = z
+  .strictObject({
+    boardIdleTimeout: z
+      .string()
+      .default('30m')
+      .describe('Stop the board process after this long idle.'),
+    definitionPollInterval: z
+      .string()
+      .default('5s')
+      .describe('How often to look for a changed config or agent file.'),
+    tickInterval: z.string().default('1s').describe('How often the daemon reconciles.'),
+  })
+  .prefault({})
+  .describe('How the supervisor itself behaves.')
+
+const retentionPolicySchema = z
+  .strictObject({
+    events: z.string().default('30d').describe('How long events are kept.'),
+    runs: z.string().default('180d').describe('How long runs are kept.'),
+  })
+  .prefault({})
+  .describe('How long history is kept before it is pruned.')
+
+const runPolicySchema = z
+  .strictObject({
+    idleTimeout: z
+      .string()
+      .default('15m')
+      .describe('How long a run may show no activity before it counts as stranded.'),
+    maxConcurrent: z.int().min(1).default(2).describe('Runs allowed at once on this board.'),
+    maxReworks: z
+      .int()
+      .min(0)
+      .default(defaultMaxReworks)
+      .describe('Reworks of one stage before a human is asked.'),
+    maxTurns: z
+      .int()
+      .min(1)
+      .default(defaultMaxTurns)
+      .describe('Turn cap per run, where the provider supports one.'),
+    timeout: z.string().default('2h').describe('Wall-clock cap per run.'),
+  })
+  .prefault({})
+  .describe('Limits on a single run.')
+
+const policySchema = z
+  .strictObject({
+    daemon: daemonPolicySchema,
+    retention: retentionPolicySchema,
+    runs: runPolicySchema,
+  })
+  .prefault({})
+  .describe('Every number the daemon acts on.')
+
+const providerSchema = z.strictObject({
+  id: z.string().min(1).describe('The id of a built-in adapter.'),
+  options: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe('Settings owned by the adapter; the core does not read them.'),
+})
+
+const repoSchema = z.strictObject({
+  baseBranch: z.string().min(1).optional().describe('Detected from origin/HEAD when absent.'),
+})
+
+const stageSchema = z.strictObject({
+  agent: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('The agent file that runs here. Absent means a human stage.'),
+  id: z.string().regex(slug).describe('Internal and permanent. Never displayed.'),
+  label: z.string().min(1).describe('The board column. Cosmetic.'),
+  terminal: z.boolean().optional().describe('The card is finished here.'),
+})
+
+export const configVersion = 1
+
+export const configSchema = z.strictObject({
+  board: boardSchema,
+  policy: policySchema,
+  providers: z.array(providerSchema).optional(),
+  repo: repoSchema.optional(),
+  stages: z
+    .array(stageSchema)
+    .min(1)
+    .describe('The pipeline, in order. Forward is one step, backward is anywhere earlier.'),
+  version: z.literal(configVersion).describe('The version of this file format.'),
+})
