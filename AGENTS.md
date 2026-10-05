@@ -114,6 +114,8 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
   `type` only for unions, mapped/conditional types, function signatures and bare aliases.
 - Errors: the base `AppError` is in `shared/errors/`; a specific error extends it beside the flow that
   throws it (`lease.errors.ts`). Domain throws operational errors, data-access lets the DB throw.
+- Call a library's own API inline. No local wrappers around it (`duration()`, `section()`): a reader
+  should see the library call, even when that repeats a line.
 - Spread what the body does not name: `({ now, ttl, ...lease })`, then `{ ...lease, expiresAt }`.
 - Object arguments are `payload` (data to write), `input` (what a flow is asked), `options`
   (optional tuning) or `command` (a dequeued command). `props` is React-only; never `params`/`dto`.
@@ -137,8 +139,11 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
   in the same `bun test` as everything else, no separate command, no gate.
 - Fakes are real implementations of a contract (`adapters/fake/`), not mocks. Entity builders live
   in `<component>/data-access/*.fixtures.ts` and build entity data, never values shaped for one test.
-- Arrange, act, assert — three blocks, blank lines between. The act is never inside `expect(...)`:
-  wrap a throwing call in a named closure (`const acquireAgain = () => …`) and pass it by name.
+- Arrange, act, assert, blank lines between the stages. A body of two lines or fewer has no blank
+  line; a longer one has one before the assertion. The act is never inside `expect(...)`: wrap a
+  throwing call in a named closure (`const acquireAgain = () => …`) and pass it by name.
+- Many inputs to one behaviour are a table: `it.each([[description, input], …])('refuses %s', …)`, one
+  `it` body per behaviour — never a `forEach` inside a test. Declare named constants for table numbers.
 - Assert a thrown error with the matcher: `toThrow(Class)` or `toThrow(expect.objectContaining({ … }))`.
   No `try`/`catch` helpers, no wrapper utilities the test framework already covers.
 - **Time**: `freezeClock()` in `beforeEach` returns the frozen `Date.now()`, `advanceClock(ms)` moves
@@ -147,6 +152,10 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
 - Never call a real provider, a real network, or a real model in a test.
 
 ## Dependencies
+
+Reach for a maintained package before writing a helper for a solved problem (durations, dates,
+semver, slugs). Compare candidates on awkward inputs first; write only the thin check the package
+leaves out.
 
 Caret plus a complete version — `"^1.4.2"`. Never `"latest"`, never a bare major. Look the current
 version up rather than guessing. Bun is the runtime, not a dependency.
