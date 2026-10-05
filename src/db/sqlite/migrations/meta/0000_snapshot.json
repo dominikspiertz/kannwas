@@ -6,7 +6,7 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "f4f8fe48-d434-4739-8de4-f6ef4b319c12",
+  "id": "738025d6-5926-4638-b894-f4f83f8bc35b",
   "internal": {
     "indexes": {}
   },
@@ -198,6 +198,13 @@
     "definition": {
       "checkConstraints": {},
       "columns": {
+        "adopted_at": {
+          "autoincrement": false,
+          "name": "adopted_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
         "agent_files": {
           "autoincrement": false,
           "name": "agent_files",

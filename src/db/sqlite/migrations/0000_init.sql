@@ -29,6 +29,7 @@ CREATE TABLE `command` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `command_pending` ON `command` (`created_at`) WHERE "command"."consumed_at" is null;--> statement-breakpoint
 CREATE TABLE `definition` (
+	`adopted_at` integer NOT NULL,
 	`agent_files` text NOT NULL,
 	`config_file` text NOT NULL,
 	`first_seen_at` integer NOT NULL,
