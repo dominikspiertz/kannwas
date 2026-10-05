@@ -19,7 +19,9 @@
   "dependencies": {
     "@clack/prompts": "^1.8.1",
     "cac": "^7.0.0",
-    "drizzle-orm": "^0.45.3"
+    "drizzle-orm": "^0.45.3",
+    "parse-duration": "^2.1.9",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
