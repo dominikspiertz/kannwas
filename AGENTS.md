@@ -33,10 +33,14 @@ bun run typecheck
 bun test
 ```
 
-`lint` fails on warnings as well as errors. If a rule is wrong for this project, turn it off in
-`biome.json` — never work around it in the code, and never silence it inline.
+`lint` fails on warnings as well as errors. If a rule is wrong for a pattern of files, turn it off
+for that pattern in `biome.json` — never work around it in the code. A single file that needs an
+exception carries a `biome-ignore` comment with its reason; `biome.json` names patterns, never
+one file.
 
-**One commit per concern.** A change touching the build, the docs and a convention is three commits.
+**One commit per concern.** A change touching the build, the docs and a convention is three
+commits. A dependency is installed in the commit of the feature that first uses it, never in a
+commit of its own.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) and are **single
 line only** — no body, no bullet points, no trailers. The subject says what changes for the user,
@@ -106,6 +110,7 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
 `style/noTernary` are the only rules switched off.
 
 - **Bun APIs, never `node:` imports** — `Bun.file()`, `Bun.Glob`, `Bun.spawn`, `Bun.$`, `bun:sqlite`.
+  One exception: `rename` in `shared/utils/file/file.ts`, because Bun has no rename API.
 - TypeScript, `strict`, no semicolons, single quotes.
 - Destructure whenever possible — parameters, results, objects — and keep lines short but readable.
 - Never retype a member another type owns. Derive a function's types from it —
@@ -139,9 +144,13 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
   in the same `bun test` as everything else, no separate command, no gate.
 - Fakes are real implementations of a contract (`adapters/fake/`), not mocks. Entity builders live
   in `<component>/data-access/*.fixtures.ts` and build entity data, never values shaped for one test.
+- The top-level `describe` is the file under test (`'lease'`); a nested `describe` per exported
+  function (`'acquireLease'`) holds its cases, even when there is only one.
 - Arrange, act, assert, blank lines between the stages. A body of two lines or fewer has no blank
   line; a longer one has one before the assertion. The act is never inside `expect(...)`: wrap a
   throwing call in a named closure (`const acquireAgain = () => …`) and pass it by name.
+- Multi-line text output is pinned with `toMatchInlineSnapshot()`, filled by
+  `bun test --update-snapshots` — never a string literal or an array of lines.
 - Many inputs to one behaviour are a table: `it.each([[description, input], …])('refuses %s', …)`, one
   `it` body per behaviour — never a `forEach` inside a test. Declare named constants for table numbers.
 - Assert a thrown error with the matcher: `toThrow(Class)` or `toThrow(expect.objectContaining({ … }))`.
