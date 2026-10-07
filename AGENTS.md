@@ -40,7 +40,8 @@ one file.
 
 **One commit per concern.** A change touching the build, the docs and a convention is three
 commits. A dependency is installed in the commit of the feature that first uses it, never in a
-commit of its own.
+commit of its own. A commit stands on its own: it ships something a caller or user can use, not a
+piece that waits for its neighbour.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) and are **single
 line only** — no body, no bullet points, no trailers. The subject says what changes for the user,
@@ -69,6 +70,7 @@ src/
     index.ts         the public interface
   cli/               parser, registry, and commands that span components
   shared/            errors/, utils/ — knows nothing about components
+  assets/            static files shipped in the binary; `build.ts` embeds it, `assetsDir` finds it
   main.ts            composition root
 ```
 
