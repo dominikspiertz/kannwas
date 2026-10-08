@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { mkdtemp } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { createTempDir, destroyTempDir } from '../testing/dir'
 import { writeFileAtomic } from './file'
 import type { FileContent, FilePath } from './file.types'
 
@@ -13,13 +12,13 @@ describe('file', () => {
 
     const listDir = () => Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: dir, dot: true }))
 
-    beforeEach(async () => {
-      dir = await mkdtemp(`${tmpdir()}/kannwas-`)
+    beforeEach(() => {
+      dir = createTempDir()
       path = `${dir}/config.yaml`
     })
 
     afterEach(async () => {
-      await Bun.$`rm -rf ${dir}`
+      await destroyTempDir(dir)
     })
 
     it('writes the content to the path', async () => {
