@@ -121,6 +121,9 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
   `type` only for unions, mapped/conditional types, function signatures and bare aliases.
 - Errors: the base `AppError` is in `shared/errors/`; a specific error extends it beside the flow that
   throws it (`lease.errors.ts`). Domain throws operational errors, data-access lets the DB throw.
+- No type assertions: no `as X`, no `as const`, no `<X>value`. Annotate the declaration with a type
+  derived from its consumer (`Parameters<typeof fn>[]`), fix the type at its source, or validate
+  unknown input with a schema. `satisfies` is allowed.
 - Call a library's own API inline. No local wrappers around it (`duration()`, `section()`): a reader
   should see the library call, even when that repeats a line.
 - Spread what the body does not name: `({ now, ttl, ...lease })`, then `{ ...lease, expiresAt }`.
