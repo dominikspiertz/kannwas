@@ -11,11 +11,11 @@ import { appendEvent, findEventsByRunId } from './event-repository'
 
 describe('event-repository', () => {
   let db: ReturnType<typeof createDb>['db']
-  let dir: ReturnType<typeof createDb>['dir']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
   let runId: string
 
   beforeEach(() => {
-    ;({ db, dir } = createDb())
+    ;({ db, tempDir } = createDb())
 
     const definitionPayload = createTestDefinition()
     putDefinitionIfAbsent(db, definitionPayload)
@@ -29,7 +29,7 @@ describe('event-repository', () => {
   })
 
   afterEach(async () => {
-    await destroyDb({ db, dir })
+    await destroyDb({ db, tempDir })
   })
 
   it('appends an event that is then found by its run', () => {

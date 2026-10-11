@@ -9,12 +9,12 @@ import { closeRun, findOpenRunsByTicketId, findRunById, startRun, stopRun } from
 
 describe('run-repository', () => {
   let db: ReturnType<typeof createDb>['db']
-  let dir: ReturnType<typeof createDb>['dir']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
   let ticket: Ticket
   let definitionHash: string
 
   beforeEach(() => {
-    ;({ db, dir } = createDb())
+    ;({ db, tempDir } = createDb())
 
     const definitionPayload = createTestDefinition()
     putDefinitionIfAbsent(db, definitionPayload)
@@ -23,7 +23,7 @@ describe('run-repository', () => {
   })
 
   afterEach(async () => {
-    await destroyDb({ db, dir })
+    await destroyDb({ db, tempDir })
   })
 
   it('starts a run that is then found by its id', () => {

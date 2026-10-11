@@ -5,14 +5,14 @@ import { dequeueNextCommand, enqueueCommand, recordCommandError } from './comman
 
 describe('command-repository', () => {
   let db: ReturnType<typeof createDb>['db']
-  let dir: ReturnType<typeof createDb>['dir']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
 
   beforeEach(() => {
-    ;({ db, dir } = createDb())
+    ;({ db, tempDir } = createDb())
   })
 
   afterEach(async () => {
-    await destroyDb({ db, dir })
+    await destroyDb({ db, tempDir })
   })
 
   it('enqueues a command that is then dequeued', () => {

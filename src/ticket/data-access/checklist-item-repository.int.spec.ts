@@ -15,16 +15,16 @@ import { createTicket } from './ticket-repository'
 
 describe('checklist-item-repository', () => {
   let db: ReturnType<typeof createDb>['db']
-  let dir: ReturnType<typeof createDb>['dir']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
   let ticket: ReturnType<typeof createTicket>
 
   beforeEach(() => {
-    ;({ db, dir } = createDb())
+    ;({ db, tempDir } = createDb())
     ticket = createTicket(db, createTestTicket())
   })
 
   afterEach(async () => {
-    await destroyDb({ db, dir })
+    await destroyDb({ db, tempDir })
   })
 
   it('creates a checklist item that is then found by its ticket', () => {

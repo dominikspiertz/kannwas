@@ -16,7 +16,7 @@ describe('lease', () => {
 
   let now: number
   let db: ReturnType<typeof createDb>['db']
-  let dir: ReturnType<typeof createDb>['dir']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
   let run: ReturnType<typeof startRun>
 
   const startRunForNewTicket = () => {
@@ -29,13 +29,13 @@ describe('lease', () => {
 
   beforeEach(() => {
     now = freezeClock()
-    ;({ db, dir } = createDb())
+    ;({ db, tempDir } = createDb())
     run = startRunForNewTicket()
   })
 
   afterEach(async () => {
     restoreClock()
-    await destroyDb({ db, dir })
+    await destroyDb({ db, tempDir })
   })
 
   describe('acquireLease', () => {

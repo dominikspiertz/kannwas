@@ -7,18 +7,19 @@ describe('file', () => {
   describe('writeFileAtomic', () => {
     const content: FileContent = 'version: 1\n'
 
-    let dir: FilePath
+    let tempDir: FilePath
     let path: FilePath
 
-    const listDir = () => Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: dir, dot: true }))
+    const listTempDirFiles = async () =>
+      Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: tempDir, dot: true }))
 
     beforeEach(() => {
-      dir = createTempDir()
-      path = `${dir}/config.yaml`
+      tempDir = createTempDir()
+      path = `${tempDir}/config.yaml`
     })
 
     afterEach(async () => {
-      await destroyTempDir(dir)
+      await destroyTempDir(tempDir)
     })
 
     it('writes the content to the path', async () => {
@@ -35,7 +36,7 @@ describe('file', () => {
     })
 
     it('creates a missing parent directory', async () => {
-      const nestedPath = `${dir}/.kannwas/config.yaml`
+      const nestedPath = `${tempDir}/.kannwas/config.yaml`
 
       await writeFileAtomic(nestedPath, content)
 
@@ -44,7 +45,7 @@ describe('file', () => {
 
     it('leaves no temporary file behind', async () => {
       await writeFileAtomic(path, content)
-      expect(await listDir()).toEqual(['config.yaml'])
+      expect(await listTempDirFiles()).toEqual(['config.yaml'])
     })
   })
 })

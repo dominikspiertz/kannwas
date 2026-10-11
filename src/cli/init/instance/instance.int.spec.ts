@@ -12,10 +12,13 @@ describe('instance', () => {
 
     let projectDir: FilePath
 
-    const listFiles = () =>
-      Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: projectDir, dot: true })).then(files =>
-        files.sort()
+    const listProjectFiles = async () => {
+      const projectFiles = await Array.fromAsync(
+        new Bun.Glob('**/*').scan({ cwd: projectDir, dot: true })
       )
+
+      return projectFiles.sort()
+    }
 
     beforeEach(() => {
       projectDir = createTempDir()
@@ -48,7 +51,7 @@ describe('instance', () => {
     it('leaves no temporary file behind', async () => {
       await writeInstance({ board, projectDir, stages })
 
-      expect(await listFiles()).toEqual([
+      expect(await listProjectFiles()).toEqual([
         '.kannwas/.gitignore',
         '.kannwas/config.yaml',
         '.kannwas/schema/kannwas.schema.json',

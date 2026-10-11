@@ -3,14 +3,14 @@ import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 
 describe('open', () => {
   let db: ReturnType<typeof createDb>['db']
-  let dir: ReturnType<typeof createDb>['dir']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
 
   beforeEach(() => {
-    ;({ db, dir } = createDb())
+    ;({ db, tempDir } = createDb())
   })
 
   afterEach(async () => {
-    await destroyDb({ db, dir })
+    await destroyDb({ db, tempDir })
   })
 
   it('creates the database file', async () => {

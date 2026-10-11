@@ -17,11 +17,11 @@ import { startRun } from './run-repository'
 
 describe('lease-repository', () => {
   let db: ReturnType<typeof createDb>['db']
-  let dir: ReturnType<typeof createDb>['dir']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
   let run: ReturnType<typeof startRun>
 
   beforeEach(() => {
-    ;({ db, dir } = createDb())
+    ;({ db, tempDir } = createDb())
 
     const definitionPayload = createTestDefinition()
     putDefinitionIfAbsent(db, definitionPayload)
@@ -33,7 +33,7 @@ describe('lease-repository', () => {
   })
 
   afterEach(async () => {
-    await destroyDb({ db, dir })
+    await destroyDb({ db, tempDir })
   })
 
   it('claims a lease for a run', () => {

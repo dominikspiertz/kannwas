@@ -3,14 +3,14 @@ import { createTempDir, destroyTempDir } from '../../dir'
 import type { CreateDb, DestroyDb } from './sqlite.types'
 
 export const createDb: CreateDb = () => {
-  const dir = createTempDir()
-  const db = openDb(`${dir}/kannwas.db`)
+  const tempDir = createTempDir()
+  const db = openDb(`${tempDir}/kannwas.db`)
   migrate(db)
 
-  return { db, dir }
+  return { db, tempDir }
 }
 
-export const destroyDb: DestroyDb = async ({ db, dir }) => {
+export const destroyDb: DestroyDb = async ({ db, tempDir }) => {
   db.$client.close()
-  await destroyTempDir(dir)
+  await destroyTempDir(tempDir)
 }

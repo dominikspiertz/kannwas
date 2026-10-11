@@ -1,10 +1,10 @@
 import { setSystemTime } from 'bun:test'
 import type { AdvanceClock, FreezeClock, RestoreClock } from './clock.types'
 
-const date = new Date('1998-11-23T00:00:00.000Z')
+const frozenDate = new Date('1998-11-23T00:00:00.000Z')
 
 export const freezeClock: FreezeClock = () => {
-  setSystemTime(date)
+  setSystemTime(frozenDate)
 
   return Date.now()
 }
