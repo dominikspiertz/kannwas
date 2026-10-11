@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { configSchema } from '../../../definition'
-import { createTestConfig } from '../../../definition/domain/config/config.fixtures'
+import { ConfigState, parseConfig } from '../../../definition'
+import { createTestConfig } from '../../../definition/domain/schema/schema.fixtures'
 import type { FilePath } from '../../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { writeInstance } from './instance'
@@ -34,12 +34,12 @@ describe('instance', () => {
       ])
     })
 
-    it('writes a config the schema accepts', async () => {
+    it('writes a config that loads with no issues', async () => {
       await writeInstance({ board, root, stages })
 
-      const config = Bun.YAML.parse(await Bun.file(`${root}/.kannwas/config.yaml`).text())
+      const result = parseConfig(await Bun.file(`${root}/.kannwas/config.yaml`).text())
 
-      expect(configSchema.safeParse(config).success).toBe(true)
+      expect(result).toMatchObject({ config: { board, stages }, state: ConfigState.Loaded })
     })
 
     it('leaves no temporary file behind', async () => {

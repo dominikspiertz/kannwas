@@ -1,106 +1,55 @@
 import { z } from 'zod'
+import { configSchema, configVersion } from '../schema'
+import type { ParseConfigResult } from './config.types'
+import { ConfigState } from './config.types'
 
-const slug = /^[a-z][a-z0-9-]*$/
-const defaultMaxReworks = 3
-const defaultMaxTurns = 200
+const mappingSchema = z.record(z.string(), z.unknown())
+const futureSchema = z.looseObject({ version: z.int().gt(configVersion) })
 
-const boardSchema = z
-  .strictObject({
-    adapter: z.string().min(1).describe('The front-end adapter to drive.'),
-    options: z
-      .record(z.string(), z.unknown())
-      .optional()
-      .describe('Settings owned by the adapter; the core does not read them.'),
-  })
-  .describe('The only place a front end is named.')
+export const parseConfig = (text: string): ParseConfigResult => {
+  let document: ReturnType<typeof Bun.YAML.parse>
 
-const daemonPolicySchema = z
-  .strictObject({
-    boardIdleTimeout: z
-      .string()
-      .default('30m')
-      .describe('Stop the board process after this long idle.'),
-    definitionPollInterval: z
-      .string()
-      .default('5s')
-      .describe('How often to look for a changed config or agent file.'),
-    tickInterval: z.string().default('1s').describe('How often the daemon reconciles.'),
-  })
-  .prefault({})
-  .describe('How the supervisor itself behaves.')
+  try {
+    document = Bun.YAML.parse(text)
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return {
+        issues: [{ message: error.message, path: '' }],
+        state: ConfigState.Invalid,
+      }
+    }
 
-const retentionPolicySchema = z
-  .strictObject({
-    events: z.string().default('30d').describe('How long events are kept.'),
-    runs: z.string().default('180d').describe('How long runs are kept.'),
-  })
-  .prefault({})
-  .describe('How long history is kept before it is pruned.')
+    throw error
+  }
 
-const runPolicySchema = z
-  .strictObject({
-    idleTimeout: z
-      .string()
-      .default('15m')
-      .describe('How long a run may show no activity before it counts as stranded.'),
-    maxConcurrent: z.int().min(1).default(2).describe('Runs allowed at once on this board.'),
-    maxReworks: z
-      .int()
-      .min(0)
-      .default(defaultMaxReworks)
-      .describe('Reworks of one stage before a human is asked.'),
-    maxTurns: z
-      .int()
-      .min(1)
-      .default(defaultMaxTurns)
-      .describe('Turn cap per run, where the provider supports one.'),
-    timeout: z.string().default('2h').describe('Wall-clock cap per run.'),
-  })
-  .prefault({})
-  .describe('Limits on a single run.')
+  if (document === null) {
+    return { state: ConfigState.Empty }
+  }
 
-const policySchema = z
-  .strictObject({
-    daemon: daemonPolicySchema,
-    retention: retentionPolicySchema,
-    runs: runPolicySchema,
-  })
-  .prefault({})
-  .describe('Every number the daemon acts on.')
+  const { success: isKeyValueMap } = mappingSchema.safeParse(document)
 
-const providerSchema = z.strictObject({
-  id: z.string().min(1).describe('The id of a built-in adapter.'),
-  options: z
-    .record(z.string(), z.unknown())
-    .optional()
-    .describe('Settings owned by the adapter; the core does not read them.'),
-})
+  if (!isKeyValueMap) {
+    const message = 'The file must be one mapping, not a list, a value or several documents.'
 
-const repoSchema = z.strictObject({
-  baseBranch: z.string().min(1).optional().describe('Detected from origin/HEAD when absent.'),
-})
+    return { issues: [{ message, path: '' }], state: ConfigState.Invalid }
+  }
 
-const stageSchema = z.strictObject({
-  agent: z
-    .string()
-    .min(1)
-    .optional()
-    .describe('The agent file that runs here. Absent means a human stage.'),
-  id: z.string().regex(slug).describe('Internal and permanent. Never displayed.'),
-  label: z.string().min(1).describe('The board column. Cosmetic.'),
-  terminal: z.boolean().optional().describe('The card is finished here.'),
-})
+  const { data: newer, success: isNewerVersion } = futureSchema.safeParse(document)
 
-export const configVersion = 1
+  if (isNewerVersion) {
+    return { state: ConfigState.Future, version: newer.version }
+  }
 
-export const configSchema = z.strictObject({
-  board: boardSchema,
-  policy: policySchema,
-  providers: z.array(providerSchema).optional(),
-  repo: repoSchema.optional(),
-  stages: z
-    .array(stageSchema)
-    .min(1)
-    .describe('The pipeline, in order. Forward is one step, backward is anywhere earlier.'),
-  version: z.literal(configVersion).describe('The version of this file format.'),
-})
+  const { data: config, error: invalid, success } = configSchema.safeParse(document)
+
+  if (!success) {
+    const issues = invalid.issues.map(({ message, path }) => ({
+      message,
+      path: z.core.toDotPath(path),
+    }))
+
+    return { issues, state: ConfigState.Invalid }
+  }
+
+  return { config, state: ConfigState.Loaded }
+}

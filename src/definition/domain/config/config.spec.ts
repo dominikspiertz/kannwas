@@ -1,93 +1,85 @@
 import { describe, expect, it } from 'bun:test'
-import { z } from 'zod'
-import { configSchema } from './config'
-import { createTestConfig } from './config.fixtures'
+import { configVersion } from '../schema'
+import { parseConfig } from './config'
+import { ConfigState } from './config.types'
 
-describe('configSchema', () => {
-  it('accepts a minimal config', () => {
-    const config = createTestConfig()
+const minimal = `
+version: ${configVersion}
+board:
+  adapter: backlog-md
+stages:
+  - id: doing
+    label: Doing
+`
 
-    const { success } = configSchema.safeParse(config)
+describe('config', () => {
+  describe('parseConfig', () => {
+    it('loads a minimal file and fills the policy defaults', () => {
+      const result = parseConfig(minimal)
 
-    expect(success).toBe(true)
-  })
-
-  it('accepts every optional section', () => {
-    const config = createTestConfig({
-      policy: { runs: { idleTimeout: '10m', maxConcurrent: 1 } },
-      providers: [{ id: 'claude-cli', options: { binary: 'claude' } }],
-      repo: { baseBranch: 'main' },
+      expect(result).toMatchObject({
+        config: { policy: { runs: { idleTimeout: '15m' } } },
+        state: ConfigState.Loaded,
+      })
     })
 
-    const { success } = configSchema.safeParse(config)
+    it.each([
+      ['nothing', ''],
+      ['whitespace', '  \n\n'],
+      ['only comments', '# nothing here\n'],
+    ])('reports a file with %s as empty', (_, text) => {
+      const result = parseConfig(text)
 
-    expect(success).toBe(true)
-  })
-
-  it('accepts a stage with no agent as a human stage', () => {
-    const config = createTestConfig({ stages: [{ id: 'review', label: 'Review' }] })
-
-    const { success } = configSchema.safeParse(config)
-
-    expect(success).toBe(true)
-  })
-
-  it.each([
-    ['an unknown top-level key', { extra: true }],
-    ['a version this schema does not describe', { version: 2 }],
-    ['no board', { board: undefined }],
-    ['an empty adapter name', { board: { adapter: '' } }],
-    ['no stages', { stages: [] }],
-    ['a stage with no label', { stages: [{ id: 'doing' }] }],
-    ['a stage id with uppercase letters', { stages: [{ id: 'Doing', label: 'Doing' }] }],
-    ['a stage id that starts with a digit', { stages: [{ id: '1st', label: 'First' }] }],
-    ['an unknown stage key', { stages: [{ handle: '@a', id: 'doing', label: 'Doing' }] }],
-    ['an unknown policy section', { policy: { run: {} } }],
-    ['an unknown policy key', { policy: { runs: { leaseTtl: '10m' } } }],
-    ['a policy duration that is not a string', { policy: { runs: { idleTimeout: 900_000 } } }],
-    ['a concurrency below one', { policy: { runs: { maxConcurrent: 0 } } }],
-    ['a negative rework limit', { policy: { runs: { maxReworks: -1 } } }],
-    ['a provider with no id', { providers: [{ options: {} }] }],
-    ['an unknown repo key', { repo: { branch: 'main' } }],
-  ])('refuses %s', (_, change) => {
-    const config = { ...createTestConfig(), ...change }
-
-    const { success } = configSchema.safeParse(config)
-
-    expect(success).toBe(false)
-  })
-
-  it('fills every policy default when the section is absent', () => {
-    const config = createTestConfig()
-
-    const resolved = configSchema.parse(config)
-
-    expect(resolved).toMatchObject({
-      policy: {
-        daemon: { tickInterval: '1s' },
-        retention: { runs: '180d' },
-        runs: { idleTimeout: '15m', maxConcurrent: 2, timeout: '2h' },
-      },
+      expect(result).toEqual({ state: ConfigState.Empty })
     })
-  })
 
-  it('keeps a value the file sets over its default', () => {
-    const config = createTestConfig({ policy: { runs: { idleTimeout: '10m' } } })
+    it('reports a newer version as future, before looking at the rest', () => {
+      const result = parseConfig(`version: ${configVersion + 1}\nsomething: new\n`)
 
-    const resolved = configSchema.parse(config)
-
-    expect(resolved).toMatchObject({
-      policy: { daemon: { tickInterval: '1s' }, runs: { idleTimeout: '10m', maxConcurrent: 2 } },
+      expect(result).toEqual({ state: ConfigState.Future, version: configVersion + 1 })
     })
-  })
 
-  it('publishes a schema that does not require the policy section', () => {
-    const published = z.toJSONSchema(configSchema, { io: 'input' })
-    expect(published.required).not.toContain('policy')
-  })
+    it.each([
+      ['a syntax error', 'stages: [\n'],
+      ['no version', 'board:\n  adapter: backlog-md\n'],
+      ['a version that is not an integer', 'version: one\n'],
+    ])('reports %s as invalid', (_, text) => {
+      const result = parseConfig(text)
 
-  it('publishes a schema that refuses unknown keys', () => {
-    const published = z.toJSONSchema(configSchema, { io: 'input' })
-    expect(published.additionalProperties).toBe(false)
+      expect(result.state).toBe(ConfigState.Invalid)
+    })
+
+    it.each([
+      ['a bare value', 'hello\n'],
+      ['a list', '- a\n- b\n'],
+      ['two documents', 'version: 1\n---\nversion: 1\n'],
+    ])('explains that %s is not a mapping', (_, text) => {
+      const result = parseConfig(text)
+
+      expect(result).toEqual({
+        issues: [
+          {
+            message: 'The file must be one mapping, not a list, a value or several documents.',
+            path: '',
+          },
+        ],
+        state: ConfigState.Invalid,
+      })
+    })
+
+    it('names the path of a schema problem', () => {
+      const result = parseConfig(`${minimal}  - id: Review\n    label: Review\n`)
+
+      expect(result).toMatchObject({
+        issues: [{ path: 'stages[1].id' }],
+        state: ConfigState.Invalid,
+      })
+    })
+
+    it('reports every problem at once', () => {
+      const result = parseConfig(`${minimal}extra: true\npolicy:\n  runs:\n    maxTurns: 0\n`)
+
+      expect(result).toMatchObject({ issues: [{ path: 'policy.runs.maxTurns' }, { path: '' }] })
+    })
   })
 })

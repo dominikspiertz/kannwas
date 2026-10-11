@@ -1,4 +1,36 @@
-import type { z } from 'zod'
-import type { configSchema } from './config'
+import type { ResolvedConfig } from '../schema'
 
-export type Config = z.input<typeof configSchema>
+export const ConfigState = {
+  Empty: 'empty',
+  Future: 'future',
+  Invalid: 'invalid',
+  Loaded: 'loaded',
+} as const
+
+export type ConfigState = (typeof ConfigState)[keyof typeof ConfigState]
+
+export interface ConfigIssue {
+  path: string
+  message: string
+}
+
+export interface ValidConfig {
+  state: typeof ConfigState.Loaded
+  config: ResolvedConfig
+}
+
+export interface EmptyConfig {
+  state: typeof ConfigState.Empty
+}
+
+export interface FutureConfig {
+  state: typeof ConfigState.Future
+  version: number
+}
+
+export interface InvalidConfig {
+  state: typeof ConfigState.Invalid
+  issues: ConfigIssue[]
+}
+
+export type ParseConfigResult = ValidConfig | EmptyConfig | FutureConfig | InvalidConfig

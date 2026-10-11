@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
-import { configVersion } from './config'
-import type { Config } from './config.types'
+import { configVersion } from './schema'
+import type { Config } from './schema.types'
 
 export const createTestConfig = (overrides: Partial<Config> = {}): Config => {
   const defaults: Config = {
