@@ -93,7 +93,8 @@ Place every new file by this tree; when a case is not covered, ask.
 ## Rules
 
 1. Every component has an `index.ts`; nothing imports past it into another component's internals.
-2. `db/sqlite/schema` is imported only from a `data-access/` folder.
+2. The tables in `db/sqlite/schema` are imported only from a `data-access/` folder. Its value-set
+   const objects (`TicketStatus`, `RunOutcome`, … in `*.types.ts`) are imported from anywhere.
 3. No module imports its own component's barrel — siblings go by direct path.
 4. Only `main.ts` names a concrete adapter.
 5. `daemon/` imports components; no component imports `daemon/`.

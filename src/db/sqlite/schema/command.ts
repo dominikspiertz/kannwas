@@ -1,6 +1,13 @@
 import { sql } from 'drizzle-orm'
 import { check, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { CommandVerb } from './command.types'
 import { ticket } from './ticket'
+
+const commandVerbs = sql.raw(
+  Object.values(CommandVerb)
+    .map(verb => `'${verb}'`)
+    .join(', ')
+)
 
 export const command = sqliteTable(
   'command',
@@ -11,13 +18,10 @@ export const command = sqliteTable(
     id: text('id').primaryKey(),
     payload: text('payload'),
     ticketId: text('ticket_id').references(() => ticket.id),
-    verb: text('verb').notNull(),
+    verb: text('verb').$type<CommandVerb>().notNull(),
   },
   table => [
-    check(
-      'command_verb_check',
-      sql`${table.verb} in ('poke', 'run', 'cancel', 'open_board', 'refresh', 'shutdown')`
-    ),
+    check('command_verb_check', sql`${table.verb} in (${commandVerbs})`),
     uniqueIndex('command_pending').on(table.createdAt).where(sql`${table.consumedAt} is null`),
   ]
 )

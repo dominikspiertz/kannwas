@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { RunOutcome, RunStopReason } from '../../db/sqlite'
 import { putDefinitionIfAbsent } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
@@ -37,7 +38,7 @@ describe('run-repository', () => {
 
   it('stops a run, recording when and why the session ended', () => {
     const payload = createTestRun({ definitionHash, ticketId: ticket.id })
-    const update = { stoppedAt: 2000, stopReason: 'end_turn' }
+    const update = { stoppedAt: 2000, stopReason: RunStopReason.EndTurn }
 
     startRun(db, payload)
     const stopped = stopRun(db, payload.id, update)
@@ -47,7 +48,7 @@ describe('run-repository', () => {
 
   it('closes a run, recording the outcome the pipeline decided', () => {
     const payload = createTestRun({ definitionHash, ticketId: ticket.id })
-    const update = { closedAt: 3000, error: null, outcome: 'advanced' }
+    const update = { closedAt: 3000, error: null, outcome: RunOutcome.Advanced }
 
     startRun(db, payload)
     const closed = closeRun(db, payload.id, update)
@@ -66,7 +67,7 @@ describe('run-repository', () => {
 
     startRun(db, closedRun)
     startRun(db, openRun)
-    closeRun(db, closedRun.id, { closedAt: 3000, error: null, outcome: 'advanced' })
+    closeRun(db, closedRun.id, { closedAt: 3000, error: null, outcome: RunOutcome.Advanced })
     const found = findOpenRunsByTicketId(db, ticket.id)
 
     expect(found).toEqual([openRun])

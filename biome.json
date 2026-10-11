@@ -59,6 +59,10 @@
       "includes": ["package.json"]
     },
     {
+      "assist": { "actions": { "source": { "useSortedKeys": "off" } } },
+      "includes": ["src/db/sqlite/schema/*.types.ts"]
+    },
+    {
       "includes": ["drizzle.config.ts"],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
     },

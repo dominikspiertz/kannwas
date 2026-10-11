@@ -1,15 +1,7 @@
 import { faker } from '@faker-js/faker'
 import type { Ticket } from '../../db/sqlite'
+import { TicketStatus } from '../../db/sqlite'
 import { createId } from '../../shared/utils'
-
-const statuses: Ticket['status'][] = [
-  'none',
-  'working',
-  'awaiting_human',
-  'blocked_external',
-  'errored',
-  'handed_off',
-]
 
 const stageIds = ['backlog', 'doing', 'test', 'style', 'verify', 'done']
 
@@ -30,7 +22,7 @@ export const createTestTicket = (overrides: Partial<Ticket> = {}): Ticket => {
     id: createId(),
     reworkCount: faker.number.int({ max: 3, min: 0 }),
     stageId,
-    status: faker.helpers.arrayElement(statuses),
+    status: faker.helpers.enumValue(TicketStatus),
     updatedAt: faker.date.recent().getTime(),
   }
 
