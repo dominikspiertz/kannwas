@@ -1,1 +1,0 @@
-export { assetsDir } from './assets'

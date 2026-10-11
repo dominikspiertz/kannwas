@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { ConfigState, parseConfig } from '../../../definition'
 import { createTestConfig } from '../../../definition/domain/config-schema.fixtures'
 import type { FilePath } from '../../../shared/utils'
+import { resolveInstanceDir } from '../../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { writeInstance } from './instance'
 
@@ -9,41 +10,43 @@ describe('instance', () => {
   describe('writeInstance', () => {
     const { board, stages } = createTestConfig()
 
-    let root: FilePath
+    let projectDir: FilePath
 
     const listFiles = () =>
-      Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: root, dot: true })).then(files =>
+      Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: projectDir, dot: true })).then(files =>
         files.sort()
       )
 
     beforeEach(() => {
-      root = createTempDir()
+      projectDir = createTempDir()
     })
 
     afterEach(async () => {
-      await destroyTempDir(root)
+      await destroyTempDir(projectDir)
     })
 
     it('writes the schema, the gitignore and the config, config last', async () => {
-      const { written } = await writeInstance({ board, root, stages })
+      const { written } = await writeInstance({ board, projectDir, stages })
 
       expect(written).toEqual([
-        `${root}/.kannwas/schema/kannwas.schema.json`,
-        `${root}/.kannwas/.gitignore`,
-        `${root}/.kannwas/config.yaml`,
+        `${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`,
+        `${resolveInstanceDir(projectDir)}/.gitignore`,
+        `${resolveInstanceDir(projectDir)}/config.yaml`,
       ])
     })
 
     it('writes a config that loads with no issues', async () => {
-      await writeInstance({ board, root, stages })
+      await writeInstance({ board, projectDir, stages })
 
-      const result = parseConfig(await Bun.file(`${root}/.kannwas/config.yaml`).text())
+      const result = parseConfig(
+        await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).text()
+      )
 
       expect(result).toMatchObject({ config: { board, stages }, state: ConfigState.Loaded })
     })
 
     it('leaves no temporary file behind', async () => {
-      await writeInstance({ board, root, stages })
+      await writeInstance({ board, projectDir, stages })
 
       expect(await listFiles()).toEqual([
         '.kannwas/.gitignore',
@@ -53,10 +56,10 @@ describe('instance', () => {
     })
 
     it('leaves a file that already exists alone and reports it', async () => {
-      const gitignorePath = `${root}/.kannwas/.gitignore`
+      const gitignorePath = `${resolveInstanceDir(projectDir)}/.gitignore`
       await Bun.write(gitignorePath, 'mine\n')
 
-      const { written, skipped } = await writeInstance({ board, root, stages })
+      const { written, skipped } = await writeInstance({ board, projectDir, stages })
 
       expect(await Bun.file(gitignorePath).text()).toBe('mine\n')
       expect(skipped).toEqual([gitignorePath])
@@ -64,11 +67,14 @@ describe('instance', () => {
     })
 
     it('completes an interrupted run on the second call', async () => {
-      await Bun.write(`${root}/.kannwas/schema/kannwas.schema.json`, '{}\n')
+      await Bun.write(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`, '{}\n')
 
-      const { written } = await writeInstance({ board, root, stages })
+      const { written } = await writeInstance({ board, projectDir, stages })
 
-      expect(written).toEqual([`${root}/.kannwas/.gitignore`, `${root}/.kannwas/config.yaml`])
+      expect(written).toEqual([
+        `${resolveInstanceDir(projectDir)}/.gitignore`,
+        `${resolveInstanceDir(projectDir)}/config.yaml`,
+      ])
     })
   })
 })

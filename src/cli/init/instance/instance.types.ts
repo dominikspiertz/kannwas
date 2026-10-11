@@ -2,7 +2,7 @@ import type { FilePath } from '../../../shared/utils'
 import type { RenderConfigFileInput } from '../config-file'
 
 export interface WriteInstanceInput extends RenderConfigFileInput {
-  root: FilePath
+  projectDir: FilePath
 }
 
 export interface WriteInstanceResult {

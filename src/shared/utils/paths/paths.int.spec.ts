@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import { assetsDir } from './assets'
+import { assetsDir } from './paths'
 
-describe('assets', () => {
+describe('paths', () => {
   describe('assetsDir', () => {
     it('points at an existing folder', async () => {
       const entries = await Array.fromAsync(new Bun.Glob('*').scan({ cwd: assetsDir, dot: true }))
