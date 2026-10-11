@@ -56,7 +56,8 @@ Types: `feat`, `fix`, `chore`, `ci`, `refactor`, `spike`.
 
 ## Layout
 
-Feature-first. One folder per domain concept, each with an `index.ts` nothing reaches past.
+Feature-first. One folder per domain concept, each with an `index.ts` nothing reaches past. Place
+every new file by this tree and its naming rules; never invent a structure.
 
 ```
 src/
