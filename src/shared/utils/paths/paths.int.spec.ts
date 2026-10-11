@@ -4,8 +4,10 @@ import { assetsDir } from './paths'
 describe('paths', () => {
   describe('assetsDir', () => {
     it('points at an existing folder', async () => {
-      const entries = await Array.fromAsync(new Bun.Glob('*').scan({ cwd: assetsDir, dot: true }))
-      expect(entries).toBeArray()
+      const assetEntries = await Array.fromAsync(
+        new Bun.Glob('*').scan({ cwd: assetsDir, dot: true })
+      )
+      expect(assetEntries).toBeArray()
     })
   })
 })

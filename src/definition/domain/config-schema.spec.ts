@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { z } from 'zod'
+import { createTestConfig } from './config.fixtures'
 import { configSchema } from './config-schema'
-import { createTestConfig } from './config-schema.fixtures'
 
 describe('config-schema', () => {
   describe('configSchema', () => {

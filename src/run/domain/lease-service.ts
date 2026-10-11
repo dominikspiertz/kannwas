@@ -1,7 +1,7 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import { claimLease, findLeaseByTicketId, renewLease } from '../data-access'
 import { LeaseHeldError } from './lease.errors'
-import type { AcquireLeaseInput, RefreshLeaseInput } from './lease.types'
+import type { AcquireLeaseInput, RefreshLeaseInput } from './lease-service.types'
 
 export const acquireLease = (db: BunSQLiteDatabase, { now, ttl, ...lease }: AcquireLeaseInput) => {
   const heldLease = findLeaseByTicketId(db, lease.ticketId)

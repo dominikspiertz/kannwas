@@ -28,12 +28,12 @@ describe('checklist-item-repository', () => {
   })
 
   it('creates a checklist item that is then found by its ticket', () => {
-    const item = createTestChecklistItem({ ticketId: ticket.id })
+    const checklistItem = createTestChecklistItem({ ticketId: ticket.id })
 
-    createChecklistItem(db, item)
+    createChecklistItem(db, checklistItem)
     const found = findChecklistItemsByTicketId(db, ticket.id)
 
-    expect(found).toEqual([item])
+    expect(found).toEqual([checklistItem])
   })
 
   it('orders checklist items by ordinal rather than insertion order', () => {
@@ -48,9 +48,9 @@ describe('checklist-item-repository', () => {
   })
 
   it('satisfies a checklist item, recording which run ticked it', () => {
-    const item = createTestChecklistItem({ ticketId: ticket.id })
+    const checklistItem = createTestChecklistItem({ ticketId: ticket.id })
 
-    createChecklistItem(db, item)
+    createChecklistItem(db, checklistItem)
     const definitionPayload = createTestDefinition()
     putDefinitionIfAbsent(db, definitionPayload)
     const run = startRun(
@@ -58,9 +58,9 @@ describe('checklist-item-repository', () => {
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
     )
     const update = { satisfiedAt: 5000, satisfiedByRun: run.id }
-    const satisfied = satisfyChecklistItem(db, item.id, update)
+    const satisfied = satisfyChecklistItem(db, checklistItem.id, update)
 
-    expect(satisfied).toEqual({ ...item, ...update })
+    expect(satisfied).toEqual({ ...checklistItem, ...update })
   })
 
   it('finds no checklist items for a ticket that has none', () => {

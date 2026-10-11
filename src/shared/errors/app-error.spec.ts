@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from './app-error'
 
-describe('AppError', () => {
+describe('app-error', () => {
   it('is an Error carrying the given name and message', () => {
     const error = new AppError('lease-held', 'ticket is held')
     expect(error).toMatchObject({ message: 'ticket is held', name: 'lease-held' })
