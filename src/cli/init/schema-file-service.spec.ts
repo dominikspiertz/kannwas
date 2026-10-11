@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import { renderSchemaFile } from './schema-file'
+import { renderSchemaFile } from './schema-file-service'
 
-describe('schema-file', () => {
+describe('schema-file-service', () => {
   describe('renderSchemaFile', () => {
     it('renders the file shape: strict, with the policy section optional', () => {
       const text = renderSchemaFile()

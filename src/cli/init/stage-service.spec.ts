@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { configSchema } from '../../../definition'
-import { createStages } from './stage'
+import { configSchema } from '../../definition'
+import { createStages } from './stage-service'
 
-describe('stage', () => {
+describe('stage-service', () => {
   describe('createStages', () => {
     const statuses = ['To Do', 'In Progress', 'Done']
 

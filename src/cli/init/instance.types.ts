@@ -1,5 +1,5 @@
-import type { FilePath } from '../../../shared/utils'
-import type { RenderConfigFileInput } from '../config-file'
+import type { FilePath } from '../../shared/utils'
+import type { RenderConfigFileInput } from './config-file.types'
 
 export interface WriteInstanceInput extends RenderConfigFileInput {
   projectDir: FilePath

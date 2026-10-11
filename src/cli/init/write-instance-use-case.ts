@@ -1,7 +1,7 @@
-import { assetsDir, resolveInstanceDir, writeFileAtomic } from '../../../shared/utils'
-import { renderConfigFile } from '../config-file'
-import { renderSchemaFile } from '../schema-file'
+import { assetsDir, resolveInstanceDir, writeFileAtomic } from '../../shared/utils'
+import { renderConfigFile } from './config-file-service'
 import type { WriteInstanceInput, WriteInstanceResult } from './instance.types'
+import { renderSchemaFile } from './schema-file-service'
 
 export const writeInstance = async ({ projectDir, ...config }: WriteInstanceInput) => {
   const instanceDir = resolveInstanceDir(projectDir)

@@ -1,5 +1,5 @@
 import slugify from '@sindresorhus/slugify'
-import type { Config } from '../../../definition'
+import type { Config } from '../../definition'
 import type { StageStatus } from './stage.types'
 
 export const createStages = (statuses: StageStatus[]): Config['stages'] =>

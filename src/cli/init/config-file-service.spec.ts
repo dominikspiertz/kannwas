@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test'
-import { configSchema } from '../../../definition'
-import { createStages } from '../stage'
-import { renderConfigFile } from './config-file'
+import { configSchema } from '../../definition'
+import { renderConfigFile } from './config-file-service'
+import { createStages } from './stage-service'
 
-describe('config-file', () => {
+describe('config-file-service', () => {
   describe('renderConfigFile', () => {
     const board = { adapter: 'backlog-md', options: { dir: 'backlog' } }
 
