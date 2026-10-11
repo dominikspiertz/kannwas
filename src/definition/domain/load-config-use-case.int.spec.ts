@@ -1,0 +1,65 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import type { FilePath } from '../../shared/utils'
+import { resolveInstanceDir } from '../../shared/utils'
+import { createTempDir, destroyTempDir } from '../../shared/utils/testing/dir'
+import { InvalidConfigError } from './config.errors'
+import { ConfigState } from './config.types'
+import { inspectConfig, loadConfig } from './load-config-use-case'
+
+const validConfig = `
+version: 1
+board:
+  adapter: backlog-md
+stages:
+  - id: todo
+    label: To Do
+`
+
+describe('load-config-use-case', () => {
+  let projectDir: FilePath
+
+  const writeKannwasFile = (fileName: string, content: string) =>
+    Bun.write(`${resolveInstanceDir(projectDir)}/${fileName}`, content)
+
+  beforeEach(() => {
+    projectDir = createTempDir()
+  })
+
+  afterEach(async () => {
+    await destroyTempDir(projectDir)
+  })
+
+  describe('inspectConfig', () => {
+    it('loads a config file from disk', async () => {
+      await writeKannwasFile('config.yaml', validConfig)
+
+      const { state } = await inspectConfig(projectDir)
+
+      expect(state).toBe(ConfigState.Loaded)
+    })
+
+    it('reports a project without .kannwas as uninitialized', async () => {
+      const inspectionResult = await inspectConfig(projectDir)
+
+      expect(inspectionResult).toEqual({ state: ConfigState.Uninitialized })
+    })
+  })
+
+  describe('loadConfig', () => {
+    it('returns the resolved config of a file on disk', async () => {
+      await writeKannwasFile('config.yaml', validConfig)
+
+      const { board } = await loadConfig(projectDir)
+
+      expect(board).toMatchObject({ adapter: 'backlog-md' })
+    })
+
+    it('throws InvalidConfigError for a broken file on disk', async () => {
+      await writeKannwasFile('config.yaml', 'version: 1\n')
+
+      const loadAgain = loadConfig(projectDir)
+
+      await expect(loadAgain).rejects.toThrow(InvalidConfigError)
+    })
+  })
+})

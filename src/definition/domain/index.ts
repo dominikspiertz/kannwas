@@ -1,5 +1,7 @@
-export type { ConfigIssue, ParseConfigResult } from './config.types'
+export { InvalidConfigError } from './config.errors'
+export type { ConfigIssue, InspectConfigResult, ParseConfigResult } from './config.types'
 export { ConfigState } from './config.types'
 export { configSchema, configVersion } from './config-schema'
 export type { Config, ResolvedConfig } from './config-schema.types'
+export { inspectConfig, loadConfig } from './load-config-use-case'
 export { parseConfig } from './parse-config-service'

@@ -1,10 +1,13 @@
 import type { ResolvedConfig } from './config-schema.types'
 
 export const ConfigState = {
+  Ambiguous: 'ambiguous',
   Empty: 'empty',
   Future: 'future',
   Invalid: 'invalid',
   Loaded: 'loaded',
+  Uninitialized: 'uninitialized',
+  Unreadable: 'unreadable',
 } as const
 
 export type ConfigState = (typeof ConfigState)[keyof typeof ConfigState]
@@ -34,3 +37,24 @@ export interface InvalidConfig {
 }
 
 export type ParseConfigResult = ValidConfig | EmptyConfig | FutureConfig | InvalidConfig
+
+export interface AmbiguousConfig {
+  state: typeof ConfigState.Ambiguous
+  paths: string[]
+}
+
+export interface UnreadableConfig {
+  state: typeof ConfigState.Unreadable
+  path: string
+  message: string
+}
+
+export interface UninitializedConfig {
+  state: typeof ConfigState.Uninitialized
+}
+
+export type InspectConfigResult =
+  | ParseConfigResult
+  | AmbiguousConfig
+  | UnreadableConfig
+  | UninitializedConfig
