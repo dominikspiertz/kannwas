@@ -25,6 +25,14 @@ describe('config-schema', () => {
       expect(success).toBe(true)
     })
 
+    it('accepts a stage id that starts with a digit', () => {
+      const config = createTestConfig({ stages: [{ id: '1st-review', label: '1st Review' }] })
+
+      const { success } = configSchema.safeParse(config)
+
+      expect(success).toBe(true)
+    })
+
     it('accepts a stage with no agent as a human stage', () => {
       const config = createTestConfig({ stages: [{ id: 'review', label: 'Review' }] })
 
@@ -41,7 +49,7 @@ describe('config-schema', () => {
       ['no stages', { stages: [] }],
       ['a stage with no label', { stages: [{ id: 'doing' }] }],
       ['a stage id with uppercase letters', { stages: [{ id: 'Doing', label: 'Doing' }] }],
-      ['a stage id that starts with a digit', { stages: [{ id: '1st', label: 'First' }] }],
+      ['a stage id that starts with a hyphen', { stages: [{ id: '-first', label: 'First' }] }],
       ['an unknown stage key', { stages: [{ handle: '@a', id: 'doing', label: 'Doing' }] }],
       ['an unknown policy section', { policy: { run: {} } }],
       ['an unknown policy key', { policy: { runs: { leaseTtl: '10m' } } }],

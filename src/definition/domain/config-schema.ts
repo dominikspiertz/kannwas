@@ -1,7 +1,7 @@
 import parseDuration from 'parse-duration'
 import { z } from 'zod'
 
-const stageIdPattern = /^[a-z][a-z0-9-]*$/
+const stageIdPattern = /^[a-z0-9][a-z0-9-]*$/
 const defaultMaxReworks = 3
 const defaultMaxTurns = 200
 

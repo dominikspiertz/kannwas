@@ -12,6 +12,7 @@ describe('stage-service', () => {
       ['a slash', 'Review/QA', 'review-qa'],
       ['an underscore', 'Code_Review', 'code-review'],
       ['an umlaut', 'Über Review', 'ueber-review'],
+      ['a leading digit', '1st Review', '1st-review'],
     ])('slugs %s into an id', (_description, status, id) => {
       const [stage] = createStages([status, 'Done'])
       expect(stage).toMatchObject({ id, label: status })
