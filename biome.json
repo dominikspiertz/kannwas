@@ -42,7 +42,7 @@
           "options": {
             "conventions": [
               {
-                "formats": ["camelCase", "snake_case"],
+                "formats": ["camelCase", "PascalCase", "snake_case"],
                 "selector": { "kind": "objectLiteralProperty" }
               },
               { "formats": ["camelCase", "snake_case"], "selector": { "kind": "typeProperty" } }

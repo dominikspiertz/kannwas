@@ -124,6 +124,10 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
 - No type assertions: no `as X`, no `as const`, no `<X>value`. Annotate the declaration with a type
   derived from its consumer (`Parameters<typeof fn>[]`), fix the type at its source, or validate
   unknown input with a schema. `satisfies` is allowed.
+- No `enum`. A fixed set of named states is a const object with PascalCase members and a derived
+  type, in the owning concept's `.types.ts`: `export const ConfigState = { Empty: 'empty' } as const`
+  and `export type ConfigState = (typeof ConfigState)[keyof typeof ConfigState]`. That is the only
+  place `as const` is allowed. Use `ConfigState.Empty`, never the string `'empty'`.
 - Call a library's own API inline. No local wrappers around it (`duration()`, `section()`): a reader
   should see the library call, even when that repeats a line.
 - Spread what the body does not name: `({ now, ttl, ...lease })`, then `{ ...lease, expiresAt }`.
