@@ -1,4 +1,4 @@
-import type { claimLease, renewLease } from '../../data-access'
+import type { claimLease, renewLease } from '../data-access'
 
 type ClaimLeasePayload = Parameters<typeof claimLease>[1]
 

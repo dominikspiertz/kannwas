@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { putDefinitionIfAbsent } from '../../../definition'
-import { createTestDefinition } from '../../../definition/data-access/definition.fixtures'
-import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
-import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { createTicket } from '../../../ticket'
-import { createTestTicket } from '../../../ticket/data-access/ticket.fixtures'
-import { startRun } from '../../data-access'
-import { createTestRun } from '../../data-access/run.fixtures'
-import { acquireLease, refreshLease } from './lease'
+import { putDefinitionIfAbsent } from '../../definition'
+import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
+import { advanceClock, freezeClock, restoreClock } from '../../shared/utils/testing/clock'
+import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
+import { createTicket } from '../../ticket'
+import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
+import { startRun } from '../data-access'
+import { createTestRun } from '../data-access/run.fixtures'
 import { LeaseHeldError } from './lease.errors'
+import { acquireLease, refreshLease } from './lease-service'
 
-describe('lease', () => {
+describe('lease-service', () => {
   const ttl = 60_000
   const pid = 4242
 

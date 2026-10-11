@@ -1,5 +1,5 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
-import { claimLease, findLeaseByTicketId, renewLease } from '../../data-access'
+import { claimLease, findLeaseByTicketId, renewLease } from '../data-access'
 import { LeaseHeldError } from './lease.errors'
 import type { AcquireLeaseInput, RefreshLeaseInput } from './lease.types'
 

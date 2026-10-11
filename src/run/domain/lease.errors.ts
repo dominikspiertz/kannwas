@@ -1,5 +1,5 @@
-import type { Lease } from '../../../db/sqlite'
-import { AppError } from '../../../shared/errors'
+import type { Lease } from '../../db/sqlite'
+import { AppError } from '../../shared/errors'
 
 export class LeaseHeldError extends AppError {
   readonly lease: Lease
