@@ -7,6 +7,7 @@ describe('paths', () => {
       const assetEntries = await Array.fromAsync(
         new Bun.Glob('*').scan({ cwd: assetsDir, dot: true })
       )
+
       expect(assetEntries).toBeArray()
     })
   })

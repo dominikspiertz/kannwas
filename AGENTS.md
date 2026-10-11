@@ -127,6 +127,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Write TypeScript `strict`, without semicolons, with single quotes, as `const` arrows. Use a
   `function` declaration for an assertion function (`asserts x is T`).
 - Destructure parameters, results and objects. Spread what the body does not name.
+- Put a blank line before and after a statement that spans several lines, and before a `return` or
+  `throw` that follows other statements.
 - Derive a type from its owner: `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>`, `Pick`/`Omit`.
 - Declare object shapes as `interface` and compose with `extends`. Use `type` for unions, mapped and
   conditional types, and function signatures.

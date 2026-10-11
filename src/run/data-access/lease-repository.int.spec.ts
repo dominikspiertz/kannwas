@@ -55,6 +55,7 @@ describe('lease-repository', () => {
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: secondTicket.id })
     )
+
     const second = createTestLease({ runId: secondRun.id, ticketId: run.ticketId })
 
     expect(() => claimLease(db, second)).toThrow()
@@ -104,6 +105,7 @@ describe('lease-repository', () => {
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: liveTicket.id })
     )
+
     const live = createTestLease({ expiresAt: 5000, runId: liveRun.id, ticketId: liveRun.ticketId })
     claimLease(db, stale)
     claimLease(db, live)

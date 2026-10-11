@@ -57,6 +57,7 @@ describe('checklist-item-repository', () => {
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
     )
+
     const update = { satisfiedAt: 5000, satisfiedByRun: run.id }
     const satisfied = satisfyChecklistItem(db, checklistItem.id, update)
 
