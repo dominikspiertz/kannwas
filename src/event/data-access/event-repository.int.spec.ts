@@ -7,9 +7,9 @@ import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestEvent } from './event.fixtures'
-import { appendEvent, findEventsByRunId } from './event.queries'
+import { appendEvent, findEventsByRunId } from './event-repository'
 
-describe('event.queries', () => {
+describe('event-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let dir: ReturnType<typeof createDb>['dir']
   let runId: string

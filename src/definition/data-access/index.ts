@@ -1,1 +1,1 @@
-export { findDefinitionByHash, putDefinitionIfAbsent } from './definition.queries'
+export { findDefinitionByHash, putDefinitionIfAbsent } from './definition-repository'

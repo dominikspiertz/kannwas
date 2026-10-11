@@ -5,9 +5,9 @@ import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTicket, type Ticket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestRun } from './run.fixtures'
-import { closeRun, findOpenRunsByTicketId, findRunById, startRun, stopRun } from './run.queries'
+import { closeRun, findOpenRunsByTicketId, findRunById, startRun, stopRun } from './run-repository'
 
-describe('run.queries', () => {
+describe('run-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let dir: ReturnType<typeof createDb>['dir']
   let ticket: Ticket

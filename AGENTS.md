@@ -65,7 +65,7 @@ src/
   <component>/
     entry-points/    doors, named for the mechanism: cli/, daemon/
     domain/          flows first (start/, cancel/), services second (lease/)
-    data-access/     intent-named queries over db/sqlite/schema
+    data-access/     `<entity>-repository.ts`: intent-named queries over db/sqlite/schema
     adapters/        implementations of contract.ts (integration components only)
     contract.ts      what an adapter must provide
     index.ts         the public interface

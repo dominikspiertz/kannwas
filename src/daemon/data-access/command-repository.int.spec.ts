@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTestCommand } from './command.fixtures'
-import { dequeueNextCommand, enqueueCommand, recordCommandError } from './command.queries'
+import { dequeueNextCommand, enqueueCommand, recordCommandError } from './command-repository'
 
-describe('command.queries', () => {
+describe('command-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let dir: ReturnType<typeof createDb>['dir']
 

@@ -1,1 +1,1 @@
-export { getBoardState, saveBoardState } from './board.queries'
+export { getBoardState, saveBoardState } from './board-repository'

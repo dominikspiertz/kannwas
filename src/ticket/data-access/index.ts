@@ -3,5 +3,5 @@ export {
   createChecklistItem,
   findChecklistItemsByTicketId,
   satisfyChecklistItem,
-} from './checklist-item.queries'
-export { createTicket, findTicketById } from './ticket.queries'
+} from './checklist-item-repository'
+export { createTicket, findTicketById } from './ticket-repository'

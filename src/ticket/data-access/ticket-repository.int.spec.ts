@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTestTicket } from './ticket.fixtures'
-import { createTicket, findTicketById } from './ticket.queries'
+import { createTicket, findTicketById } from './ticket-repository'
 
-describe('ticket.queries', () => {
+describe('ticket-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let dir: ReturnType<typeof createDb>['dir']
 

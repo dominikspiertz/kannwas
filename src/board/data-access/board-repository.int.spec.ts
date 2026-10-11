@@ -3,9 +3,9 @@ import { count } from 'drizzle-orm'
 import { board } from '../../db/sqlite'
 import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTestBoardState } from './board.fixtures'
-import { getBoardState, saveBoardState } from './board.queries'
+import { getBoardState, saveBoardState } from './board-repository'
 
-describe('board.queries', () => {
+describe('board-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let dir: ReturnType<typeof createDb>['dir']
 

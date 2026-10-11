@@ -1,1 +1,1 @@
-export { dequeueNextCommand, enqueueCommand, recordCommandError } from './command.queries'
+export { dequeueNextCommand, enqueueCommand, recordCommandError } from './command-repository'

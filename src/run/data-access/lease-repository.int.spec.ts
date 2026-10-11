@@ -11,11 +11,11 @@ import {
   releaseLease,
   removeExpiredLeases,
   renewLease,
-} from './lease.queries'
+} from './lease-repository'
 import { createTestRun } from './run.fixtures'
-import { startRun } from './run.queries'
+import { startRun } from './run-repository'
 
-describe('lease.queries', () => {
+describe('lease-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let dir: ReturnType<typeof createDb>['dir']
   let run: ReturnType<typeof startRun>

@@ -4,11 +4,11 @@ export {
   releaseLease,
   removeExpiredLeases,
   renewLease,
-} from './lease.queries'
+} from './lease-repository'
 export {
   closeRun,
   findOpenRunsByTicketId,
   findRunById,
   startRun,
   stopRun,
-} from './run.queries'
+} from './run-repository'

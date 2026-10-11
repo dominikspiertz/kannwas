@@ -9,11 +9,11 @@ import {
   createChecklistItem,
   findChecklistItemsByTicketId,
   satisfyChecklistItem,
-} from './checklist-item.queries'
+} from './checklist-item-repository'
 import { createTestTicket } from './ticket.fixtures'
-import { createTicket } from './ticket.queries'
+import { createTicket } from './ticket-repository'
 
-describe('checklist-item.queries', () => {
+describe('checklist-item-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let dir: ReturnType<typeof createDb>['dir']
   let ticket: ReturnType<typeof createTicket>

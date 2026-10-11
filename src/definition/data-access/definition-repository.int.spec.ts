@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createDb, destroyDb } from '../../shared/utils/testing/db/sqlite'
 import { createTestDefinition } from './definition.fixtures'
-import { findDefinitionByHash, putDefinitionIfAbsent } from './definition.queries'
+import { findDefinitionByHash, putDefinitionIfAbsent } from './definition-repository'
 
-describe('definition.queries', () => {
+describe('definition-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let dir: ReturnType<typeof createDb>['dir']
 
