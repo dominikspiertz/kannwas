@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { ConfigState, parseConfig } from '../../../definition'
-import { createTestConfig } from '../../../definition/domain/schema/schema.fixtures'
+import { createTestConfig } from '../../../definition/domain/config-schema.fixtures'
 import type { FilePath } from '../../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { writeInstance } from './instance'

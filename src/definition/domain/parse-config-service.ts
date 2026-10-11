@@ -1,16 +1,14 @@
 import { z } from 'zod'
-import { configSchema, configVersion } from '../schema'
 import type { ParseConfigResult } from './config.types'
 import { ConfigState } from './config.types'
+import { configSchema, configVersion } from './config-schema'
 
 const mappingSchema = z.record(z.string(), z.unknown())
 const futureSchema = z.looseObject({ version: z.int().gt(configVersion) })
 
-export const parseConfig = (text: string): ParseConfigResult => {
-  let document: ReturnType<typeof Bun.YAML.parse>
-
+const readYaml = (configText: string) => {
   try {
-    document = Bun.YAML.parse(text)
+    return { document: Bun.YAML.parse(configText) }
   } catch (error) {
     if (error instanceof SyntaxError) {
       return {
@@ -21,6 +19,16 @@ export const parseConfig = (text: string): ParseConfigResult => {
 
     throw error
   }
+}
+
+export const parseConfig = (configText: string): ParseConfigResult => {
+  const yamlResult = readYaml(configText)
+
+  if (!('document' in yamlResult)) {
+    return yamlResult
+  }
+
+  const { document } = yamlResult
 
   if (document === null) {
     return { state: ConfigState.Empty }
@@ -34,16 +42,20 @@ export const parseConfig = (text: string): ParseConfigResult => {
     return { issues: [{ message, path: '' }], state: ConfigState.Invalid }
   }
 
-  const { data: newer, success: isNewerVersion } = futureSchema.safeParse(document)
+  const { data: futureConfig, success: isNewerVersion } = futureSchema.safeParse(document)
 
   if (isNewerVersion) {
-    return { state: ConfigState.Future, version: newer.version }
+    return { state: ConfigState.Future, version: futureConfig.version }
   }
 
-  const { data: config, error: invalid, success } = configSchema.safeParse(document)
+  const {
+    data: config,
+    error: schemaError,
+    success: isSchemaValid,
+  } = configSchema.safeParse(document)
 
-  if (!success) {
-    const issues = invalid.issues.map(({ message, path }) => ({
+  if (!isSchemaValid) {
+    const issues = schemaError.issues.map(({ message, path }) => ({
       message,
       path: z.core.toDotPath(path),
     }))

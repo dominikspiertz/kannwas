@@ -1,2 +1,5 @@
-export * from './config'
-export * from './schema'
+export type { ConfigIssue, ParseConfigResult } from './config.types'
+export { ConfigState } from './config.types'
+export { configSchema, configVersion } from './config-schema'
+export type { Config, ResolvedConfig } from './config-schema.types'
+export { parseConfig } from './parse-config-service'

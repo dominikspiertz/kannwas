@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import { configVersion } from '../schema'
-import { parseConfig } from './config'
 import { ConfigState } from './config.types'
+import { configVersion } from './config-schema'
+import { parseConfig } from './parse-config-service'
 
 const minimal = `
 version: ${configVersion}
@@ -12,7 +12,7 @@ stages:
     label: Doing
 `
 
-describe('config', () => {
+describe('parse-config-service', () => {
   describe('parseConfig', () => {
     it('loads a minimal file and fills the policy defaults', () => {
       const result = parseConfig(minimal)

@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { configSchema } from './schema'
+import type { configSchema } from './config-schema'
 
 export type Config = z.input<typeof configSchema>
 

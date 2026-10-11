@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'bun:test'
+import { z } from 'zod'
+import { configSchema } from './config-schema'
+import { createTestConfig } from './config-schema.fixtures'
+
+describe('config-schema', () => {
+  describe('configSchema', () => {
+    it('accepts a minimal config', () => {
+      const config = createTestConfig()
+
+      const { success } = configSchema.safeParse(config)
+
+      expect(success).toBe(true)
+    })
+
+    it('accepts every optional section', () => {
+      const config = createTestConfig({
+        policy: { runs: { idleTimeout: '10m', maxConcurrent: 1 } },
+        providers: [{ id: 'claude-cli', options: { binary: 'claude' } }],
+        repo: { baseBranch: 'main' },
+      })
+
+      const { success } = configSchema.safeParse(config)
+
+      expect(success).toBe(true)
+    })
+
+    it('accepts a stage with no agent as a human stage', () => {
+      const config = createTestConfig({ stages: [{ id: 'review', label: 'Review' }] })
+
+      const { success } = configSchema.safeParse(config)
+
+      expect(success).toBe(true)
+    })
+
+    it.each([
+      ['an unknown top-level key', { extra: true }],
+      ['a version this schema does not describe', { version: 2 }],
+      ['no board', { board: undefined }],
+      ['an empty adapter name', { board: { adapter: '' } }],
+      ['no stages', { stages: [] }],
+      ['a stage with no label', { stages: [{ id: 'doing' }] }],
+      ['a stage id with uppercase letters', { stages: [{ id: 'Doing', label: 'Doing' }] }],
+      ['a stage id that starts with a digit', { stages: [{ id: '1st', label: 'First' }] }],
+      ['an unknown stage key', { stages: [{ handle: '@a', id: 'doing', label: 'Doing' }] }],
+      ['an unknown policy section', { policy: { run: {} } }],
+      ['an unknown policy key', { policy: { runs: { leaseTtl: '10m' } } }],
+      ['a policy duration that is not a string', { policy: { runs: { idleTimeout: 900_000 } } }],
+      ['a concurrency below one', { policy: { runs: { maxConcurrent: 0 } } }],
+      ['a negative rework limit', { policy: { runs: { maxReworks: -1 } } }],
+      ['a provider with no id', { providers: [{ options: {} }] }],
+      ['an unknown repo key', { repo: { branch: 'main' } }],
+    ])('refuses %s', (_, change) => {
+      const config = { ...createTestConfig(), ...change }
+
+      const { success } = configSchema.safeParse(config)
+
+      expect(success).toBe(false)
+    })
+
+    it('refuses two stages with one id', () => {
+      const config = createTestConfig({
+        stages: [
+          { id: 'doing', label: 'Doing' },
+          { id: 'doing', label: 'Again' },
+        ],
+      })
+
+      const result = configSchema.safeParse(config)
+
+      expect(result.error?.issues).toMatchObject([
+        { message: 'Stage ids must be unique.', path: ['stages'] },
+      ])
+    })
+
+    it.each([
+      ['a bare number', '15', 'has no unit'],
+      ['a negative duration', '-5m', 'not a positive duration'],
+      ['a zero duration', '0s', 'not a positive duration'],
+      ['words', 'soon', 'not a positive duration'],
+    ])('refuses %s as a duration', (_, value, message) => {
+      const config = createTestConfig({ policy: { runs: { idleTimeout: value } } })
+
+      const result = configSchema.safeParse(config)
+
+      expect(result.error?.issues).toMatchObject([
+        { message: expect.stringContaining(message), path: ['policy', 'runs', 'idleTimeout'] },
+      ])
+    })
+
+    it('accepts a compound duration', () => {
+      const config = createTestConfig({ policy: { runs: { timeout: '1h 30m' } } })
+
+      const { success } = configSchema.safeParse(config)
+
+      expect(success).toBe(true)
+    })
+
+    it('publishes a duration as a plain string', () => {
+      const published = z.toJSONSchema(configSchema, { io: 'input' })
+
+      expect(published).toMatchObject({
+        properties: {
+          policy: { properties: { runs: { properties: { timeout: { type: 'string' } } } } },
+        },
+      })
+    })
+
+    it('fills every policy default when the section is absent', () => {
+      const config = createTestConfig()
+
+      const resolved = configSchema.parse(config)
+
+      expect(resolved).toMatchObject({
+        policy: {
+          daemon: { tickInterval: '1s' },
+          retention: { runs: '180d' },
+          runs: { idleTimeout: '15m', maxConcurrent: 2, timeout: '2h' },
+        },
+      })
+    })
+
+    it('keeps a value the file sets over its default', () => {
+      const config = createTestConfig({ policy: { runs: { idleTimeout: '10m' } } })
+
+      const resolved = configSchema.parse(config)
+
+      expect(resolved).toMatchObject({
+        policy: { daemon: { tickInterval: '1s' }, runs: { idleTimeout: '10m', maxConcurrent: 2 } },
+      })
+    })
+
+    it('publishes a schema that does not require the policy section', () => {
+      const published = z.toJSONSchema(configSchema, { io: 'input' })
+      expect(published.required).not.toContain('policy')
+    })
+
+    it('publishes a schema that refuses unknown keys', () => {
+      const published = z.toJSONSchema(configSchema, { io: 'input' })
+      expect(published.additionalProperties).toBe(false)
+    })
+  })
+})

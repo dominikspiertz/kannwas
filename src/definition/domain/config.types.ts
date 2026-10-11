@@ -1,4 +1,4 @@
-import type { ResolvedConfig } from '../schema'
+import type { ResolvedConfig } from './config-schema.types'
 
 export const ConfigState = {
   Empty: 'empty',

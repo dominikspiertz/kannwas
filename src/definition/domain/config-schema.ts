@@ -1,7 +1,7 @@
 import parseDuration from 'parse-duration'
 import { z } from 'zod'
 
-const slug = /^[a-z][a-z0-9-]*$/
+const stageIdPattern = /^[a-z][a-z0-9-]*$/
 const defaultMaxReworks = 3
 const defaultMaxTurns = 200
 
@@ -94,7 +94,7 @@ const stageSchema = z.strictObject({
     .min(1)
     .optional()
     .describe('The agent file that runs here. Absent means a human stage.'),
-  id: z.string().regex(slug).describe('Internal and permanent. Never displayed.'),
+  id: z.string().regex(stageIdPattern).describe('Internal and permanent. Never displayed.'),
   label: z.string().min(1).describe('The board column. Cosmetic.'),
   terminal: z.boolean().optional().describe('The card is finished here.'),
 })
