@@ -56,28 +56,39 @@ Types: `feat`, `fix`, `chore`, `ci`, `refactor`, `spike`.
 
 ## Layout
 
-Feature-first. One folder per domain concept, each with an `index.ts` nothing reaches past. Place
-every new file by this tree and its naming rules; never invent a structure.
+Feature-first: one folder per component, each with an `index.ts` that nothing reaches past. Design
+source: the Node.js best-practices list and its Practica reference app, last checked 2026-10-11.
 
 ```
 src/
   db/sqlite/         schema, connection, migrations — all dialect-specific
   <component>/
     entry-points/    doors, named for the mechanism: cli/, daemon/
-    domain/          flows first (start/, cancel/), services second (lease/)
-    data-access/     `<entity>-repository.ts`: intent-named queries over db/sqlite/schema
+    domain/          flat files, one per role (below)
+    data-access/     <entity>-repository.ts: intent-named queries over db/sqlite/schema
     adapters/        implementations of contract.ts (integration components only)
     contract.ts      what an adapter must provide
     index.ts         the public interface
   cli/               parser, registry, and commands that span components
-  shared/            errors/, utils/ — knows nothing about components
-  assets/            static files shipped in the binary; `build.ts` embeds it, `assetsDir` finds it
+  shared/            errors/, utils/ (paths, ids, file, testing) — knows nothing about components
+  assets/            static files shipped in the binary
   main.ts            composition root
 ```
 
-A folder inside a component is a **concept** unless it is `entry-points/`, `domain/`,
-`data-access/` or `adapters/`. Files are named for their concept — `lease/lease.ts`, never
-`lease/index.ts`.
+Name a file for its role. A dash gives the role in the app, a dot names a companion:
+
+| Name | Holds |
+| --- | --- |
+| `load-config-use-case.ts` | a flow that reads as a short story and calls named steps |
+| `parse-config-service.ts` | pure logic a flow calls |
+| `config-file-client.ts` | I/O that is not the database |
+| `config-schema.ts` | the shape of valid data and every rule a schema can state |
+| `run-repository.ts` | queries over one table |
+| `config-schema.types.ts`, `lease-service.types.ts` | types of one file, named after it |
+| `config.types.ts`, `config.errors.ts`, `config.fixtures.ts` | types, errors and fixtures of the whole concept, named after it |
+| `parse-config-service.spec.ts`, `*.int.spec.ts` | the spec of the file beside it |
+
+Place every new file by this tree; when a case is not covered, ask.
 
 ## Rules
 
@@ -93,60 +104,60 @@ A folder inside a component is a **concept** unless it is `entry-points/`, `doma
 
 ## Exports
 
-Leaf barrels curate with named exports; barrels above forward with `export *`.
+A segment's `index.ts` curates named exports; the barrel above it forwards with `export *`.
 
 ```ts
-// domain/start/index.ts   — the gate
-export { startRun } from './start'
-export type { StartInput } from './start.types'
+// domain/index.ts    — the gate
+export { startRun } from './start-run-use-case'
+export type { StartInput } from './start-run.types'
 
-// domain/index.ts         — plumbing
-export * from './start'
+// <component>/index.ts — plumbing
+export * from './domain'
 ```
 
-Named exports only, no default exports. `adapters/` stays out of the barrel chain.
+Use named exports. Keep `adapters/` out of the barrel chain.
 
 ## Style
 
-Biome is both formatter and linter, configured in `biome.json`. No Prettier, no ESLint. Lint runs
-the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwaitInLoops` and
-`style/noTernary` are the only rules switched off.
+Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` severity.
 
-- **Bun APIs, never `node:` imports** — `Bun.file()`, `Bun.Glob`, `Bun.spawn`, `Bun.$`, `bun:sqlite`.
-  One exception: `rename` in `shared/utils/file/file.ts`, because Bun has no rename API.
-- TypeScript, `strict`, no semicolons, single quotes.
-- Destructure whenever possible — parameters, results, objects — and keep lines short but readable.
-- Never retype a member another type owns. Derive a function's types from it —
-  `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>` — narrow with `Pick`/`Omit`, add only new members.
-- `interface` over `type` for object shapes, composed with `extends` (also `Omit`/`Pick`), never `&`.
-  `type` only for unions, mapped/conditional types, function signatures and bare aliases.
-- Errors: the base `AppError` is in `shared/errors/`; a specific error extends it beside the flow that
-  throws it (`lease.errors.ts`). Domain throws operational errors, data-access lets the DB throw.
-- No type assertions: no `as X`, no `as const`, no `<X>value`. Annotate the declaration with a type
-  derived from its consumer (`Parameters<typeof fn>[]`), fix the type at its source, or validate
-  unknown input with a schema. `satisfies` is allowed.
-- No `enum`. A fixed set of named states is a const object with PascalCase members and a derived
-  type, in the owning concept's `.types.ts`: `export const ConfigState = { Empty: 'empty' } as const`
-  and `export type ConfigState = (typeof ConfigState)[keyof typeof ConfigState]`. That is the only
-  place `as const` is allowed. Use `ConfigState.Empty`, never the string `'empty'`.
-- Call a library's own API inline. No local wrappers around it (`duration()`, `section()`): a reader
-  should see the library call, even when that repeats a line.
-- Spread what the body does not name: `({ now, ttl, ...lease })`, then `{ ...lease, expiresAt }`.
-- Object arguments are `payload` (data to write), `input` (what a flow is asked), `options`
-  (optional tuning) or `command` (a dequeued command). `props` is React-only; never `params`/`dto`.
+- Use Bun APIs: `Bun.file()`, `Bun.Glob`, `Bun.spawn`, `Bun.$`, `bun:sqlite`. The one `node:` import is
+  `rename` in `shared/utils/file/file.ts`.
+- Write TypeScript `strict`, without semicolons, with single quotes, as `const` arrows. Use a
+  `function` declaration for an assertion function (`asserts x is T`).
+- Destructure parameters, results and objects. Spread what the body does not name.
+- Derive a type from its owner: `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>`, `Pick`/`Omit`.
+- Declare object shapes as `interface` and compose with `extends`. Use `type` for unions, mapped and
+  conditional types, and function signatures.
+- Narrow unknown input with a schema, a type derived from its consumer, or `satisfies`.
+- Declare a fixed set of named states as a const object with PascalCase members and a derived type, in
+  the concept's `.types.ts`: `ConfigState.Empty`. This is the one place `as const` is used.
+- Call a library's own API inline; keep a helper for logic the library lacks.
+- Mark every function that returns a Promise `async`.
+- Throw an `AppError` subclass from the domain, in `<concept>.errors.ts`; data-access lets the DB throw.
+- Name an object argument `payload` (data to write), `input` (what a flow is asked), `options`
+  (optional tuning) or `command` (a dequeued command).
+- Name a variable for what it holds: `configFiles`, not `existing`. Qualify a result by its process:
+  `inspectionResult`. Start a boolean with `is`/`has`/`can`/`should`/`was` and state the true case.
+  Name a function with a verb and its object: `writeKannwasFile`.
+- Spell words out, except the ones people say: `db`, `id`, `ms`, `pid`, `ttl`, `config`, `repo`,
+  `env`, `msg`, `req`, `res`, `tmp`, `cb`, `url`, `uuid`, `json`, `yaml`, `cli`, `api`, `http`, `sql`,
+  and `Dir` ending a compound name (`projectDir`).
+- Build a location under a project with `shared/utils/paths` (`resolveInstanceDir(projectDir)`).
 - Import by the shortest path that is not a deep import: if a barrel exports it, use the barrel.
-- Types live with the concept that owns them: `start.types.ts`, never a shared `types.ts`.
-- Finders are `find<What>By<Key>` with the property taken as the key: `findLeaseByTicketId`, never
-  `findLeaseByTicket`.
-- Concept folders singular (`lease/`), containers plural (`adapters/`, `utils/`).
-- Role suffixes follow cardinality: `lease.types.ts` holds several types, so it is plural.
-- Name only what the path has not already said: `db/sqlite/schema/run.ts`, not `run.schema.ts`.
+- Name a finder `find<What>By<Key>` after the property it takes: `findLeaseByTicketId`.
+- Name a concept folder in the singular and a container in the plural (`adapters/`, `utils/`); name a
+  file by what the path has not said; name a companion by cardinality (`lease-service.types.ts` holds several types).
 
 ## Testing
 
 - **Bun-native APIs only** — `mock()`, `spyOn()`, `mock.module()`, `setSystemTime()`. The `vi` and
   `jest` globals are migration shims and are not used here.
 - Tests live beside what they test as `*.spec.ts`. There is no `test/` directory.
+- `src/setup-tests.ts` restores and clears every mock after each test; a spec relies on it.
+- A test sets a spy's return or implementation with the `Once` variant (`mockResolvedValueOnce`,
+  `mockReturnValueOnce`, `mockImplementationOnce`), so each call is explicit. The plain variant is
+  the default a `beforeEach` sets.
 - Prefer **component tests**: drive a component through its `index.ts` against a real in-memory
   SQLite with fake adapters injected.
 - A test that runs its target for real, with nothing mocked, is named `*.int.spec.ts` — a reader
@@ -168,7 +179,7 @@ the `all` preset at `error` severity; `suspicious/noConsole`, `performance/noAwa
 - **Time**: `freezeClock()` in `beforeEach` returns the frozen `Date.now()`, `advanceClock(ms)` moves
   it, `restoreClock()` in `afterEach` (`shared/utils/testing/clock`). Never a literal timestamp, never
   a direct `setSystemTime`.
-- Never call a real provider, a real network, or a real model in a test.
+- Fake every provider, network and model in a test.
 
 ## Dependencies
 
