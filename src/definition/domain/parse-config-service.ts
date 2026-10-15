@@ -2,12 +2,13 @@ import { YAML } from 'bun'
 import { z } from 'zod'
 import type { ParseConfigResult } from './config.types'
 import { ConfigState } from './config.types'
+import type { ReadableConfigFile } from './config-file-client.types'
 import { configSchema, configVersion } from './config-schema'
 
 const mappingSchema = z.record(z.string(), z.unknown())
 const futureSchema = z.looseObject({ version: z.int().gt(configVersion) })
 
-const readYaml = (configText: string) => {
+const readYaml = (configText: ReadableConfigFile['text']) => {
   try {
     return { document: YAML.parse(configText) }
   } catch (error) {
@@ -22,7 +23,7 @@ const readYaml = (configText: string) => {
   }
 }
 
-export const parseConfig = (configText: string): ParseConfigResult => {
+export const parseConfig = (configText: ReadableConfigFile['text']): ParseConfigResult => {
   const yamlResult = readYaml(configText)
 
   if (!('document' in yamlResult)) {

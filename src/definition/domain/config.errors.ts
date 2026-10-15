@@ -1,9 +1,7 @@
 import { AppError } from '../../shared/errors'
-import type { InspectConfigResult, ValidConfig } from './config.types'
+import type { UnusableConfig } from './config.types'
 import { ConfigState } from './config.types'
 import { configVersion } from './config-schema'
-
-type UnusableConfig = Exclude<InspectConfigResult, ValidConfig>
 
 export class InvalidConfigError extends AppError {
   readonly unusableConfig: UnusableConfig

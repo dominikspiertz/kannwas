@@ -58,3 +58,5 @@ export type InspectConfigResult =
   | AmbiguousConfig
   | UnreadableConfig
   | UninitializedConfig
+
+export type UnusableConfig = Exclude<InspectConfigResult, ValidConfig>

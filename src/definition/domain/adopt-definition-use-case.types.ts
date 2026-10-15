@@ -1,5 +1,6 @@
 import type { Definition } from '../../db/sqlite'
 import type { ParseConfigResult, ValidConfig } from './config.types'
+import type { ReadableConfigFile } from './config-file-client.types'
 import type { HashDefinitionInput } from './hash-service.types'
 
 export const AdoptionState = {
@@ -12,7 +13,7 @@ export type AdoptionState = (typeof AdoptionState)[keyof typeof AdoptionState]
 
 export interface AdoptConfigInput {
   agentFiles: HashDefinitionInput['agentFiles']
-  configText: string
+  configText: ReadableConfigFile['text']
   now: number
 }
 
