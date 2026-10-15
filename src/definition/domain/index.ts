@@ -3,5 +3,7 @@ export type { ConfigIssue, InspectConfigResult, ParseConfigResult } from './conf
 export { ConfigState } from './config.types'
 export { configSchema, configVersion } from './config-schema'
 export type { Config, ResolvedConfig } from './config-schema.types'
+export { hashDefinition } from './hash-service'
+export type { HashDefinitionInput } from './hash-service.types'
 export { inspectConfig, loadConfig } from './load-config-use-case'
 export { parseConfig } from './parse-config-service'

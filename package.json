@@ -20,6 +20,7 @@
     "@clack/prompts": "^1.8.1",
     "@sindresorhus/slugify": "^3.0.1",
     "cac": "^7.0.0",
+    "canonicalize": "^5.1.0",
     "drizzle-orm": "^0.45.3",
     "parse-duration": "^2.1.9",
     "zod": "^4.6.5"
