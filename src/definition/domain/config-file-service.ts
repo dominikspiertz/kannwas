@@ -1,6 +1,6 @@
 import { YAML } from 'bun'
-import { configVersion } from '../../definition'
 import type { RenderConfigFileInput } from './config-file-service.types'
+import { configVersion } from './config-schema'
 
 const trailingSpaces = / +$/gm
 

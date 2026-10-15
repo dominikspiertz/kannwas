@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
-import { configSchema } from '../../definition'
 import { renderConfigFile } from './config-file-service'
+import { configSchema } from './config-schema'
 import { createStages } from './stage-service'
 
 describe('config-file-service', () => {

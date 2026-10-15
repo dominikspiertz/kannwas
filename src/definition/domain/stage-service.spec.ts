@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { configSchema } from '../../definition'
+import { configSchema } from './config-schema'
 import { createStages } from './stage-service'
 
 describe('stage-service', () => {

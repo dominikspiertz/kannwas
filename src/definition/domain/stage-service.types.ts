@@ -1,4 +1,4 @@
-import type { Config } from '../../definition'
+import type { Config } from './config-schema.types'
 
 export type Stage = Config['stages'][number]
 
