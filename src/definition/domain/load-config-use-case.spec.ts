@@ -11,7 +11,8 @@ import { inspectConfig, loadConfig } from './load-config-use-case'
 const projectDir = '/project'
 const yamlPath = `${resolveInstanceDir(projectDir)}/config.yaml`
 const ymlPath = `${resolveInstanceDir(projectDir)}/config.yml`
-const configText = YAML.stringify(createTestConfig())
+const testConfig = createTestConfig()
+const configText = YAML.stringify(testConfig)
 
 describe('load-config-use-case', () => {
   describe('inspectConfig', () => {
@@ -102,7 +103,7 @@ describe('load-config-use-case', () => {
 
       const { board } = await loadConfig(projectDir)
 
-      expect(board).toMatchObject({ adapter: 'backlog-md' })
+      expect(board).toMatchObject(testConfig.board)
     })
 
     it.each<[string, ConfigFileRead[]]>([

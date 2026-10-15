@@ -7,6 +7,7 @@ export const createTestConfig = (overrides: Partial<Config> = {}): Config => {
     board: { adapter: 'backlog-md', options: { dir: faker.system.directoryPath() } },
     stages: [
       { id: faker.string.alpha({ casing: 'lower', length: 8 }), label: faker.lorem.words(2) },
+      { id: faker.string.alpha({ casing: 'lower', length: 8 }), label: faker.lorem.words(2) },
       {
         id: faker.string.alpha({ casing: 'lower', length: 8 }),
         label: faker.lorem.words(2),

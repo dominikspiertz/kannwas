@@ -1,19 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { YAML } from 'bun'
 import type { FilePath } from '../../shared/utils'
 import { resolveInstanceDir } from '../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../shared/utils/testing/dir'
 import { InvalidConfigError } from './config.errors'
+import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
 import { inspectConfig, loadConfig } from './load-config-use-case'
 
-const validConfig = `
-version: 1
-board:
-  adapter: backlog-md
-stages:
-  - id: todo
-    label: To Do
-`
+const testConfig = createTestConfig()
+const validConfig = YAML.stringify(testConfig)
 
 describe('load-config-use-case', () => {
   let projectDir: FilePath
@@ -51,7 +47,7 @@ describe('load-config-use-case', () => {
 
       const { board } = await loadConfig(projectDir)
 
-      expect(board).toMatchObject({ adapter: 'backlog-md' })
+      expect(board).toMatchObject(testConfig.board)
     })
 
     it('throws InvalidConfigError for a broken file on disk', async () => {

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'bun:test'
+import { createTestConfig } from './config.fixtures'
 import { configSchema } from './config-schema'
 import { createStages } from './stage-service'
 
 describe('stage-service', () => {
   describe('createStages', () => {
-    const statuses = ['To Do', 'In Progress', 'Done']
+    const statuses = createTestConfig().stages.map(({ label }) => label)
 
     it.each([
       ['a plain status', 'Done', 'done'],
