@@ -1,3 +1,9 @@
+export { adoptConfig } from './adopt-definition-use-case'
+export type {
+  AdoptConfigInput,
+  AdoptConfigResult,
+} from './adopt-definition-use-case.types'
+export { AdoptionState } from './adopt-definition-use-case.types'
 export { InvalidConfigError } from './config.errors'
 export type { ConfigIssue, InspectConfigResult, ParseConfigResult } from './config.types'
 export { ConfigState } from './config.types'
