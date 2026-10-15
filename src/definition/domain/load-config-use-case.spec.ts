@@ -1,4 +1,5 @@
 import { describe, expect, it, spyOn } from 'bun:test'
+import { YAML } from 'bun'
 import { resolveInstanceDir } from '../../shared/utils'
 import { InvalidConfigError } from './config.errors'
 import { createTestConfig } from './config.fixtures'
@@ -10,7 +11,7 @@ import { inspectConfig, loadConfig } from './load-config-use-case'
 const projectDir = '/project'
 const yamlPath = `${resolveInstanceDir(projectDir)}/config.yaml`
 const ymlPath = `${resolveInstanceDir(projectDir)}/config.yml`
-const configText = Bun.YAML.stringify(createTestConfig())
+const configText = YAML.stringify(createTestConfig())
 
 describe('load-config-use-case', () => {
   describe('inspectConfig', () => {

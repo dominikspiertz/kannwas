@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { Glob } from 'bun'
 import { createTempDir, destroyTempDir } from '../testing/dir'
 import { writeFileAtomic } from './file'
 import type { FileContent, FilePath } from './file.types'
@@ -11,7 +12,7 @@ describe('file', () => {
     let path: FilePath
 
     const listTempDirFiles = async () =>
-      Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: tempDir, dot: true }))
+      Array.fromAsync(new Glob('**/*').scan({ cwd: tempDir, dot: true }))
 
     beforeEach(() => {
       tempDir = createTempDir()

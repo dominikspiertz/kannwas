@@ -1,1 +1,2 @@
-export const createId = () => Bun.randomUUIDv7()
+import { randomUUIDv7 } from 'bun'
+export const createId = () => randomUUIDv7()

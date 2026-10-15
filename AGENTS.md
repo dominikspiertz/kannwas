@@ -122,8 +122,10 @@ Use named exports. Keep `adapters/` out of the barrel chain.
 
 Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` severity.
 
-- Use Bun APIs: `Bun.file()`, `Bun.Glob`, `Bun.spawn`, `Bun.$`, `bun:sqlite`. The one `node:` import is
-  `rename` in `shared/utils/file/file.ts`.
+- Use Bun APIs: `Bun.file()`, `Bun.spawn`, `Bun.$`, `bun:sqlite`. The one `node:` import is
+  `rename` in `shared/utils/file/file.ts`. Import a Bun symbol that names itself from `'bun'`
+  (`CryptoHasher`, `YAML`, `Glob`, `BunFile`, `randomUUIDv7`); call a generic verb through the
+  namespace (`Bun.file`, `Bun.write`, `Bun.$`).
 - Write TypeScript `strict`, without semicolons, with single quotes, as `const` arrows. Use a
   `function` declaration for an assertion function (`asserts x is T`).
 - Destructure parameters, results and objects. Spread what the body does not name.

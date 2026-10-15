@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { YAML } from 'bun'
 import { configSchema } from '../../definition'
 import { renderConfigFile } from './config-file-service'
 import { createStages } from './stage-service'
@@ -34,7 +35,7 @@ describe('config-file-service', () => {
 
     it('renders a file the config schema accepts', () => {
       const text = renderConfigFile({ board, stages: createStages(['To Do', 'Done']) })
-      expect(configSchema.safeParse(Bun.YAML.parse(text)).success).toBe(true)
+      expect(configSchema.safeParse(YAML.parse(text)).success).toBe(true)
     })
 
     it.each([
@@ -44,7 +45,7 @@ describe('config-file-service', () => {
       ['a number', '1.0'],
     ])('keeps a label with %s a string', (_description, label) => {
       const text = renderConfigFile({ board, stages: [{ id: 'review', label }] })
-      expect(Bun.YAML.parse(text)).toMatchObject({ stages: [{ label }] })
+      expect(YAML.parse(text)).toMatchObject({ stages: [{ label }] })
     })
   })
 })

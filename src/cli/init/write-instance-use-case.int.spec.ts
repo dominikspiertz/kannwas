@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { Glob } from 'bun'
 import { ConfigState, parseConfig } from '../../definition'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import type { FilePath } from '../../shared/utils'
@@ -14,7 +15,7 @@ describe('write-instance-use-case', () => {
 
     const listProjectFiles = async () => {
       const projectFiles = await Array.fromAsync(
-        new Bun.Glob('**/*').scan({ cwd: projectDir, dot: true })
+        new Glob('**/*').scan({ cwd: projectDir, dot: true })
       )
 
       return projectFiles.sort()

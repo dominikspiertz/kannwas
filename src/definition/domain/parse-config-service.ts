@@ -1,3 +1,4 @@
+import { YAML } from 'bun'
 import { z } from 'zod'
 import type { ParseConfigResult } from './config.types'
 import { ConfigState } from './config.types'
@@ -8,7 +9,7 @@ const futureSchema = z.looseObject({ version: z.int().gt(configVersion) })
 
 const readYaml = (configText: string) => {
   try {
-    return { document: Bun.YAML.parse(configText) }
+    return { document: YAML.parse(configText) }
   } catch (error) {
     if (error instanceof SyntaxError) {
       return {
