@@ -5,12 +5,14 @@ import { resolveInstanceDir } from '../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../shared/utils/testing/dir'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
+import { renderConfigFile } from './config-file-service'
+import { writeInstanceFiles } from './instance-file-client'
 import { parseConfig } from './parse-config-service'
-import { writeInstance } from './write-instance-use-case'
 
-describe('write-instance-use-case', () => {
-  describe('writeInstance', () => {
+describe('instance-file-client', () => {
+  describe('writeInstanceFiles', () => {
     const { board, stages } = createTestConfig()
+    const configText = renderConfigFile({ board, stages })
 
     let projectDir: FilePath
 
@@ -31,7 +33,7 @@ describe('write-instance-use-case', () => {
     })
 
     it('writes the schema, the gitignore and the config, config last', async () => {
-      const { written } = await writeInstance({ board, projectDir, stages })
+      const { written } = await writeInstanceFiles({ configText, projectDir })
 
       expect(written).toEqual([
         `${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`,
@@ -41,7 +43,7 @@ describe('write-instance-use-case', () => {
     })
 
     it('writes a config that loads with no issues', async () => {
-      await writeInstance({ board, projectDir, stages })
+      await writeInstanceFiles({ configText, projectDir })
 
       const result = parseConfig(
         await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).text()
@@ -51,7 +53,7 @@ describe('write-instance-use-case', () => {
     })
 
     it('leaves no temporary file behind', async () => {
-      await writeInstance({ board, projectDir, stages })
+      await writeInstanceFiles({ configText, projectDir })
 
       expect(await listProjectFiles()).toEqual([
         '.kannwas/.gitignore',
@@ -64,7 +66,7 @@ describe('write-instance-use-case', () => {
       const gitignorePath = `${resolveInstanceDir(projectDir)}/.gitignore`
       await Bun.write(gitignorePath, 'mine\n')
 
-      const { written, skipped } = await writeInstance({ board, projectDir, stages })
+      const { written, skipped } = await writeInstanceFiles({ configText, projectDir })
 
       expect(await Bun.file(gitignorePath).text()).toBe('mine\n')
       expect(skipped).toEqual([gitignorePath])
@@ -74,7 +76,7 @@ describe('write-instance-use-case', () => {
     it('completes an interrupted run on the second call', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`, '{}\n')
 
-      const { written } = await writeInstance({ board, projectDir, stages })
+      const { written } = await writeInstanceFiles({ configText, projectDir })
 
       expect(written).toEqual([
         `${resolveInstanceDir(projectDir)}/.gitignore`,
