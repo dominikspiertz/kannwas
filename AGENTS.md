@@ -63,13 +63,13 @@ source: the Node.js best-practices list and its Practica reference app, last che
 src/
   db/sqlite/         schema, connection, migrations — all dialect-specific
   <component>/
-    entry-points/    doors, named for the mechanism: cli/, daemon/
+    entry-points/    doors, named for the mechanism: cli/, daemon/; one file per command or handler
     domain/          flat files, one per role (below)
     data-access/     <entity>-repository.ts: intent-named queries over db/sqlite/schema
     adapters/        implementations of contract.ts (integration components only)
     contract.ts      what an adapter must provide
     index.ts         the public interface
-  cli/               parser, registry, and commands that span components
+  cli/               the shell: parser and registry, which collects each component's entry-points/cli
   shared/            errors/, utils/ (paths, ids, file, testing) — knows nothing about components
   assets/            static files shipped in the binary
   main.ts            composition root
@@ -87,6 +87,11 @@ Name a file for its role. A dash gives the role in the app, a dot names a compan
 | `config-schema.types.ts`, `lease-service.types.ts` | types of one file, named after it |
 | `config.types.ts`, `config.errors.ts`, `config.fixtures.ts` | types, errors and fixtures of the whole concept, named after it |
 | `parse-config-service.spec.ts`, `*.int.spec.ts` | the spec of the file beside it |
+
+An entry point only adapts: it reads arguments, validates them, calls one flow in `domain/` and prints
+the result. Logic a second door could need (the daemon, `doctor`) lives in `domain/`, never in a command.
+A flow that spans components belongs to the component that owns the concept; it reaches the others
+through their `index.ts`. `main.ts` starts the doors, so no component has its own process entry.
 
 Place every new file by this tree; when a case is not covered, ask.
 
