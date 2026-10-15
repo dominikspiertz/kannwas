@@ -139,6 +139,10 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Derive a type from its owner: `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>`, `Pick`/`Omit`.
 - Declare object shapes as `interface` and compose with `extends`. Use `type` for unions, mapped and
   conditional types, and function signatures.
+- Declare a type in the concept's `.types.ts` when it is an object with two or more members, a
+  composition of other types, or used by another file. Keep it inline only when one step derives it from
+  its owner (`Partial<Ticket>`, `Config['stages']`, `Pick<AppErrorOptions, 'cause'>`) or it is an array of
+  a named type.
 - Narrow unknown input with a schema, a type derived from its consumer, or `satisfies`.
 - Declare a fixed set of named states as a const object with PascalCase members and a derived type, in
   the concept's `.types.ts`: `ConfigState.Empty`. This is the one place `as const` is used.
@@ -189,6 +193,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - **Time**: `freezeClock()` in `beforeEach` returns the frozen `Date.now()`, `advanceClock(ms)` moves
   it, `restoreClock()` in `afterEach` (`shared/utils/testing/clock`). Never a literal timestamp, never
   a direct `setSystemTime`.
+- Build a test's data from the fixtures (`createTestConfig()`); write a literal only for the value the
+  test is about.
 - Fake every provider, network and model in a test.
 
 ## Dependencies
