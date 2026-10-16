@@ -72,10 +72,10 @@ src/
       index.ts         the public interface
   db/                  the neutral door to the store: `export *` of the engine below
   db/sqlite/           the engine: schema, connection, migrations — all dialect-specific
-  cli/                 the shell: the parser that runs the command map `main.ts` hands it
+  cli/                 the shape of the command line: the parser, and cli.ts, which maps each component's commands to names and exports `runCli`
   shared/              errors/, utils/ (paths, ids, file, error, testing) — knows nothing about components
   assets/              static files shipped in the binary
-  main.ts              composition root: names the adapters and the commands, starts the doors
+  main.ts              composition root: names the adapters, starts the doors (`runCli`, the daemon)
 ```
 
 Name a file for its role. A dash gives the role in the app, a dot names a companion:
@@ -95,7 +95,7 @@ An entry point only adapts: it reads arguments, validates them, calls one flow i
 the result. Logic a second door could need (the daemon, `doctor`) lives in `domain/`, never in a command.
 A flow that spans components belongs to the component that owns the concept; it reaches the others
 through their `index.ts`. `main.ts` starts the doors, so no component has its own process entry. `cli/`
-is not a component: it holds the parser, and the commands come from each component's `entry-points/cli`.
+is not a component: it only gives the command line its shape, and each component exports its own commands from `entry-points/cli`.
 
 Place every new file by this tree; when a case is not covered, ask.
 
@@ -153,7 +153,9 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Declare a fixed set of named states as a const object with PascalCase members and a derived type, in
   the concept's `.types.ts`: `ConfigState.Empty`. This is the one place `as const` is used.
 - Call a library's own API inline; keep a helper for logic the library lacks.
-- Mark every function that returns a Promise `async`.
+- Mark every function that returns a Promise `async`, except one that only hands back another
+  function's Promise and has nothing that can throw first (`runCli`): `useAwait` rejects an `async`
+  function without an `await`, and the caller awaits it.
 - Keep a `try` body to one call and put the work in a function of its own; a `catch` handles the
   error with one call, or undoes what was done and then rethrows. Never nest one `try` in another.
 - Throw one `AppError` subclass per flow from the domain, in `<concept>.errors.ts`, and tell its causes
