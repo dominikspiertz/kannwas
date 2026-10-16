@@ -6,7 +6,12 @@ import { createTempDir, destroyTempDir } from '../../shared/utils/testing/dir'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
 import { renderConfigFile } from './config-file-service'
-import { listInstanceFiles, writeInstanceFiles } from './instance-file-client'
+import {
+  listInstanceFiles,
+  removeInstanceDir,
+  removeInstanceFiles,
+  writeInstanceFiles,
+} from './instance-file-client'
 import { parseConfig } from './parse-config-service'
 
 describe('instance-file-client', () => {
@@ -91,6 +96,24 @@ describe('instance-file-client', () => {
       ])
     })
 
+    it('removes the files it already wrote when a later file cannot be written', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore/keep`, '')
+
+      await Promise.allSettled([writeInstanceFiles({ configText, projectDir })])
+
+      expect(
+        await Bun.file(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`).exists()
+      ).toBe(false)
+    })
+
+    it('throws the error of the file that could not be written', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore/keep`, '')
+
+      const writeAgain = writeInstanceFiles({ configText, projectDir })
+
+      await expect(writeAgain).rejects.toThrow()
+    })
+
     it('completes an interrupted run on the second call', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`, '{}\n')
 
@@ -126,6 +149,50 @@ describe('instance-file-client', () => {
       const instanceFiles = await listInstanceFiles(projectDir)
 
       expect(instanceFiles.sort()).toEqual(['.gitignore', 'schema/kannwas.schema.json'])
+    })
+  })
+
+  describe('removeInstanceFiles', () => {
+    let projectDir: FilePath
+
+    beforeEach(() => {
+      projectDir = createTempDir()
+    })
+
+    afterEach(async () => {
+      await destroyTempDir(projectDir)
+    })
+
+    it('removes the files it is given, and ignores one that is already gone', async () => {
+      const keptPath = `${resolveInstanceDir(projectDir)}/kept`
+      const removedPath = `${resolveInstanceDir(projectDir)}/removed`
+      await Bun.write(keptPath, '')
+      await Bun.write(removedPath, '')
+
+      await removeInstanceFiles([removedPath, `${resolveInstanceDir(projectDir)}/gone`])
+
+      expect(await Bun.file(removedPath).exists()).toBe(false)
+    })
+
+    it('leaves the other files alone', async () => {
+      const keptPath = `${resolveInstanceDir(projectDir)}/kept`
+      await Bun.write(keptPath, '')
+
+      await removeInstanceFiles([`${resolveInstanceDir(projectDir)}/gone`])
+
+      expect(await Bun.file(keptPath).exists()).toBe(true)
+    })
+  })
+
+  describe('removeInstanceDir', () => {
+    it('removes the instance directory with everything in it', async () => {
+      const projectDir = createTempDir()
+      await Bun.write(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`, '')
+
+      await removeInstanceDir(projectDir)
+
+      expect(await listInstanceFiles(projectDir)).toEqual([])
+      await destroyTempDir(projectDir)
     })
   })
 })
