@@ -1,5 +1,5 @@
 import { runCli } from './cli'
-import { runInitCommand } from './definition'
+import { runInitCommand } from './components/definition'
 
 // TEMPORARY: the board adapter does not exist yet, so init gets a fixed board and its statuses
 const board = { adapter: 'backlog-md' }

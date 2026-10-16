@@ -1,0 +1,42 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { count } from 'drizzle-orm'
+import { board } from '../../../db/sqlite'
+import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
+import { createTestBoardState } from './board.fixtures'
+import { getBoardState, saveBoardState } from './board-repository'
+
+describe('board-repository', () => {
+  let db: ReturnType<typeof createDb>['db']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
+
+  beforeEach(() => {
+    ;({ db, tempDir } = createDb())
+  })
+
+  afterEach(async () => {
+    await destroyDb({ db, tempDir })
+  })
+
+  it('saves board state that is then read back', () => {
+    const payload = createTestBoardState()
+
+    saveBoardState(db, payload)
+    const found = getBoardState(db)
+
+    expect(found).toEqual(payload)
+  })
+
+  it('replaces the previous state rather than keeping a second row', () => {
+    saveBoardState(db, createTestBoardState())
+    saveBoardState(db, createTestBoardState())
+
+    const [result] = db.select({ count: count() }).from(board).all()
+
+    expect(result?.count).toBe(1)
+  })
+
+  it('returns nothing when no board state has ever been saved', () => {
+    const found = getBoardState(db)
+    expect(found).toBeUndefined()
+  })
+})
