@@ -62,15 +62,33 @@ describe('instance-file-client', () => {
       ])
     })
 
-    it('leaves a file that already exists alone and reports it', async () => {
+    it('leaves a file that already exists alone', async () => {
       const gitignorePath = `${resolveInstanceDir(projectDir)}/.gitignore`
       await Bun.write(gitignorePath, 'mine\n')
 
-      const { written, skipped } = await writeInstanceFiles({ configText, projectDir })
+      await writeInstanceFiles({ configText, projectDir })
 
       expect(await Bun.file(gitignorePath).text()).toBe('mine\n')
+    })
+
+    it('reports a file that already exists as skipped', async () => {
+      const gitignorePath = `${resolveInstanceDir(projectDir)}/.gitignore`
+      await Bun.write(gitignorePath, 'mine\n')
+
+      const { skipped } = await writeInstanceFiles({ configText, projectDir })
+
       expect(skipped).toEqual([gitignorePath])
-      expect(written).toHaveLength(2)
+    })
+
+    it('reports the other files as written', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'mine\n')
+
+      const { written } = await writeInstanceFiles({ configText, projectDir })
+
+      expect(written).toEqual([
+        `${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`,
+        `${resolveInstanceDir(projectDir)}/config.yaml`,
+      ])
     })
 
     it('completes an interrupted run on the second call', async () => {

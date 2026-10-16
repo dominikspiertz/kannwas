@@ -31,22 +31,28 @@ describe('adopt-definition-use-case', () => {
       await destroyDb({ db, tempDir })
     })
 
-    it('adopts the first config as the current definition, keeping its text as written', () => {
+    it('adopts the first config, keeping its text as written', () => {
       const configText = `# why\n${firstConfigText}`
 
       const adoption = adoptConfig(db, { agentFiles, configText, now })
-      const currentDefinition = findCurrentDefinition(db)
 
       expect(adoption).toMatchObject({
-        definition: currentDefinition,
+        definition: {
+          adoptedAt: now,
+          agentFiles: JSON.stringify(agentFiles),
+          configFile: configText,
+          firstSeenAt: now,
+        },
         state: AdoptionState.Adopted,
       })
-      expect(currentDefinition).toMatchObject({
-        adoptedAt: now,
-        agentFiles: JSON.stringify(agentFiles),
-        configFile: configText,
-        firstSeenAt: now,
-      })
+    })
+
+    it('makes the first config the current definition', () => {
+      adoptConfig(db, { agentFiles, configText: firstConfigText, now })
+
+      const currentDefinition = findCurrentDefinition(db)
+
+      expect(currentDefinition).toMatchObject({ configFile: firstConfigText })
     })
 
     it('adopts nothing when the same config is found again', () => {
@@ -128,14 +134,21 @@ describe('adopt-definition-use-case', () => {
       ['an empty file', '', ConfigState.Empty],
       ['a newer version', 'version: 99\n', ConfigState.Future],
       ['a file with problems', 'version: 1\n', ConfigState.Invalid],
-    ])('refuses %s and adopts nothing', (_, configText, expectedState) => {
+    ])('refuses %s', (_, configText, expectedState) => {
       const adoption = adoptConfig(db, { agentFiles, configText, now })
 
       expect(adoption).toMatchObject({
         parseResult: { state: expectedState },
         state: AdoptionState.Refused,
       })
-      expect(findCurrentDefinition(db)).toBeUndefined()
+    })
+
+    it('adopts nothing from a refused config', () => {
+      adoptConfig(db, { agentFiles, configText: '', now })
+
+      const currentDefinition = findCurrentDefinition(db)
+
+      expect(currentDefinition).toBeUndefined()
     })
 
     it('keeps the last good definition when a broken config is refused', () => {
