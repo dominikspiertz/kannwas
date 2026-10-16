@@ -219,6 +219,9 @@ dist
 # Local playground, never committed
 /dev/
 
+# Temp files bun build --compile leaves in the working directory (oven-sh/bun#14020)
+*.bun-build
+
 # Gatsby files
 .cache/
 # Comment in the public line in if your project uses Gatsby and not Next.js
