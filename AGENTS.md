@@ -61,7 +61,8 @@ source: the Node.js best-practices list and its Practica reference app, last che
 
 ```
 src/
-  db/sqlite/         schema, connection, migrations — all dialect-specific
+  db/                the neutral door to the store: `export *` of the engine below
+  db/sqlite/         the engine: schema, connection, migrations — all dialect-specific
   <component>/
     entry-points/    doors, named for the mechanism: cli/, daemon/; one file per command or handler
     domain/          flat files, one per role (below)
@@ -98,8 +99,10 @@ Place every new file by this tree; when a case is not covered, ask.
 ## Rules
 
 1. Every component has an `index.ts`; nothing imports past it into another component's internals.
-2. The tables in `db/sqlite/schema` are imported only from a `data-access/` folder. Its value-set
-   const objects (`TicketStatus`, `RunOutcome`, … in `*.types.ts`) are imported from anywhere.
+2. `db/sqlite` and the Drizzle tables are named only by a `data-access/` folder and the SQLite test
+   helpers. Everything else imports `db` and reaches the store through `Store`, `openStore`,
+   `migrateStore`, `closeStore`, `storeExists` and `locateStore`, the entity types and the value sets
+   (`TicketStatus`, …).
 3. No module imports its own component's barrel — siblings go by direct path.
 4. Only `main.ts` names a concrete adapter.
 5. `daemon/` imports components; no component imports `daemon/`.
@@ -148,7 +151,11 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   the concept's `.types.ts`: `ConfigState.Empty`. This is the one place `as const` is used.
 - Call a library's own API inline; keep a helper for logic the library lacks.
 - Mark every function that returns a Promise `async`.
-- Throw an `AppError` subclass from the domain, in `<concept>.errors.ts`; data-access lets the DB throw.
+- Keep a `try` body and a `catch` body to one call each: put the work in a function of its own, and
+  never nest one `try` in another.
+- Throw one `AppError` subclass per flow from the domain, in `<concept>.errors.ts`, and tell its causes
+  apart with a const-object field (`problem`, `state`), not with a class each; data-access lets the DB
+  throw.
 - Name an object argument `payload` (data to write), `input` (what a flow is asked), `options`
   (optional tuning) or `command` (a dequeued command).
 - Name a variable for what it holds: `configFiles`, not `existing`. Qualify a result by its process:
@@ -157,6 +164,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Spell words out, except the ones people say: `db`, `id`, `ms`, `pid`, `ttl`, `config`, `repo`,
   `env`, `msg`, `req`, `res`, `tmp`, `cb`, `url`, `uuid`, `json`, `yaml`, `cli`, `api`, `http`, `sql`,
   and `Dir` ending a compound name (`projectDir`).
+- Carry the concept `store` until the code touches SQLite. A flow takes `store: Store` and opens one
+  with `openStore(projectDir)`; only `db/sqlite` and the repositories name SQLite (`openDb`, `db`).
 - Build a location under a project with `shared/utils/paths` (`resolveInstanceDir(projectDir)`).
 - Import by the shortest path that is not a deep import: if a barrel exports it, use the barrel.
 - Name a finder `find<What>By<Key>` after the property it takes: `findLeaseByTicketId`.
@@ -181,6 +190,7 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   in `<component>/data-access/*.fixtures.ts` and build entity data, never values shaped for one test.
 - The top-level `describe` is the file under test (`'lease'`); a nested `describe` per exported
   function (`'acquireLease'`) holds its cases, even when there is only one.
+- Write one `expect` per `it`; several assertions over one setup are separate `it` blocks.
 - Arrange, act, assert, blank lines between the stages. A body of two lines or fewer has no blank
   line; a longer one has one before the assertion. The act is never inside `expect(...)`: wrap a
   throwing call in a named closure (`const acquireAgain = () => …`) and pass it by name.
