@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import type { FilePath } from '../../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
-import { closeStore, locateStore, migrateStore, openStore, storeExists } from './store'
+import { closeStore, locateStore, migrateStore, openStore, removeStore, storeExists } from './store'
 
 describe('store', () => {
   let projectDir: FilePath
@@ -62,6 +62,30 @@ describe('store', () => {
       const queryClosedStore = () => store.$client.query('select 1').get()
 
       expect(queryClosedStore).toThrow()
+    })
+  })
+
+  describe('removeStore', () => {
+    it('removes the store file', async () => {
+      await Bun.write(`${projectDir}/.kannwas/keep`, '')
+      closeStore(openStore(projectDir))
+
+      await removeStore(projectDir)
+
+      expect(await storeExists(projectDir)).toBe(false)
+    })
+
+    it('removes the files that sit beside the store', async () => {
+      await Bun.write(`${locateStore(projectDir)}-companion`, '')
+
+      await removeStore(projectDir)
+
+      expect(await Bun.file(`${locateStore(projectDir)}-companion`).exists()).toBe(false)
+    })
+
+    it('does nothing for a project without a store', async () => {
+      const removal = removeStore(projectDir)
+      await expect(removal).resolves.toBeUndefined()
     })
   })
 })
