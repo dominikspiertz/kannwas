@@ -1,4 +1,4 @@
-import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
+import type { Store } from '../../db'
 import { adoptDefinition, findCurrentDefinition } from '../data-access'
 import type { AdoptConfigInput, AdoptConfigResult } from './adopt-definition-use-case.types'
 import { AdoptionState } from './adopt-definition-use-case.types'
@@ -7,7 +7,7 @@ import { hashDefinition } from './hash-service'
 import { parseConfig } from './parse-config-service'
 
 export const adoptConfig = (
-  db: BunSQLiteDatabase,
+  store: Store,
   { agentFiles, configText, now }: AdoptConfigInput
 ): AdoptConfigResult => {
   const parseResult = parseConfig(configText)
@@ -17,13 +17,13 @@ export const adoptConfig = (
   }
 
   const hash = hashDefinition({ agentFiles, config: parseResult.config })
-  const currentDefinition = findCurrentDefinition(db)
+  const currentDefinition = findCurrentDefinition(store)
 
   if (currentDefinition?.hash === hash) {
     return { definition: currentDefinition, state: AdoptionState.Unchanged }
   }
 
-  const definition = adoptDefinition(db, {
+  const definition = adoptDefinition(store, {
     adoptedAt: now,
     agentFiles: JSON.stringify(agentFiles),
     configFile: configText,

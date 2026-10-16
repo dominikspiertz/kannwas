@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import type { FilePath } from '../../../shared/utils'
+import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
+import { closeStore, locateStore, migrateStore, openStore, storeExists } from './store'
+
+describe('store', () => {
+  let projectDir: FilePath
+
+  beforeEach(() => {
+    projectDir = createTempDir()
+  })
+
+  afterEach(async () => {
+    await destroyTempDir(projectDir)
+  })
+
+  describe('locateStore', () => {
+    it('puts the store in the instance directory of the project', () => {
+      const storeLocation = locateStore(projectDir)
+      expect(storeLocation).toBe(`${projectDir}/.kannwas/project.db`)
+    })
+  })
+
+  describe('storeExists', () => {
+    it('reports a project without a store', async () => {
+      const exists = await storeExists(projectDir)
+      expect(exists).toBe(false)
+    })
+
+    it('reports a project whose store was opened', async () => {
+      await Bun.write(`${projectDir}/.kannwas/keep`, '')
+      closeStore(openStore(projectDir))
+
+      const exists = await storeExists(projectDir)
+
+      expect(exists).toBe(true)
+    })
+  })
+
+  describe('migrateStore', () => {
+    it('creates the tables, so the store can be queried', async () => {
+      await Bun.write(`${projectDir}/.kannwas/keep`, '')
+      const store = openStore(projectDir)
+
+      migrateStore(store)
+      const tableNames = store.$client
+        .query<{ name: string }, []>("select name from sqlite_master where type = 'table'")
+        .all()
+        .map(({ name }) => name)
+      closeStore(store)
+
+      expect(tableNames).toContain('definition')
+    })
+  })
+
+  describe('closeStore', () => {
+    it('closes the store, so it can no longer be queried', async () => {
+      await Bun.write(`${projectDir}/.kannwas/keep`, '')
+      const store = openStore(projectDir)
+      closeStore(store)
+
+      const queryClosedStore = () => store.$client.query('select 1').get()
+
+      expect(queryClosedStore).toThrow()
+    })
+  })
+})

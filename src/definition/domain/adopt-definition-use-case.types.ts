@@ -1,4 +1,4 @@
-import type { Definition } from '../../db/sqlite'
+import type { Definition } from '../../db'
 import type { ParseConfigResult, ValidConfig } from './config.types'
 import type { ReadableConfigFile } from './config-file-client.types'
 import type { HashDefinitionInput } from './hash-service.types'

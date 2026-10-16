@@ -1,13 +1,12 @@
 import { intro, log, outro } from '@clack/prompts'
-import { migrate, openDb } from './db/sqlite'
-import { resolveDbPath } from './shared/utils'
+import { migrateStore, openStore } from './db'
 
 intro('kannwas')
 
-log.step('opening database')
-const db = openDb(resolveDbPath(process.cwd()))
+log.step('opening the store')
+const store = openStore(process.cwd())
 
-log.step('migrating database')
-migrate(db)
+log.step('migrating the store')
+migrateStore(store)
 
 outro('startup complete')
