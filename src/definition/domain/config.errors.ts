@@ -8,7 +8,7 @@ export class InvalidConfigError extends AppError {
 
   static describe(unusableConfig: UnusableConfig) {
     switch (unusableConfig.state) {
-      case ConfigState.Uninitialized:
+      case ConfigState.Missing:
         return 'There is no Kannwas config in this project. Run "kannwas init" to create one.'
       case ConfigState.Ambiguous:
         return `Both config.yaml and config.yml exist, so Kannwas cannot tell which one to use. Remove one of them: ${unusableConfig.paths.join(', ')}`

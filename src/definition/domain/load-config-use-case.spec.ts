@@ -32,7 +32,7 @@ describe('load-config-use-case', () => {
 
       const inspectionResult = await inspectConfig(projectDir)
 
-      expect(inspectionResult).toEqual({ state: ConfigState.Uninitialized })
+      expect(inspectionResult).toEqual({ state: ConfigState.Missing })
     })
 
     it('names both files when both exist', async () => {
@@ -133,7 +133,7 @@ describe('load-config-use-case', () => {
       const loadAgain = loadConfig(projectDir)
 
       await expect(loadAgain).rejects.toMatchObject({
-        unusableConfig: { state: ConfigState.Uninitialized },
+        unusableConfig: { state: ConfigState.Missing },
       })
     })
   })

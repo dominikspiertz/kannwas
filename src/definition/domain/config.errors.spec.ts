@@ -8,7 +8,7 @@ describe('config.errors', () => {
     it.each([
       [
         'a missing config',
-        { state: ConfigState.Uninitialized },
+        { state: ConfigState.Missing },
         'There is no Kannwas config in this project. Run "kannwas init" to create one.',
       ],
       [

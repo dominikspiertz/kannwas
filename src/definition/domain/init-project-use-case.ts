@@ -38,7 +38,7 @@ export const initProject = async ({
     return { state: InitState.AlreadyInitialized }
   }
 
-  if (inspectionResult.state !== ConfigState.Uninitialized) {
+  if (inspectionResult.state !== ConfigState.Missing) {
     return { inspectionResult, state: InitState.Refused }
   }
 

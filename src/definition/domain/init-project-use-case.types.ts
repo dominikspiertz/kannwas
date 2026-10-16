@@ -1,5 +1,5 @@
 import type { AdoptConfigResult } from './adopt-definition-use-case.types'
-import type { InspectConfigResult, UninitializedConfig, ValidConfig } from './config.types'
+import type { InspectConfigResult, MissingConfig, ValidConfig } from './config.types'
 import type { Config } from './config-schema.types'
 import type {
   WriteInstanceFilesInput,
@@ -35,7 +35,7 @@ export interface AlreadyInitializedProject {
 }
 
 export interface RefusedProject {
-  inspectionResult: Exclude<InspectConfigResult, UninitializedConfig | ValidConfig>
+  inspectionResult: Exclude<InspectConfigResult, MissingConfig | ValidConfig>
   state: typeof InitState.Refused
 }
 

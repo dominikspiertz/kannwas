@@ -10,7 +10,7 @@ const chooseConfigFile = (configFileReads: ConfigFileRead[]) => {
   const [configFile] = configFiles
 
   if (!configFile) {
-    return { state: ConfigState.Uninitialized }
+    return { state: ConfigState.Missing }
   }
 
   if (configFiles.length > 1) {

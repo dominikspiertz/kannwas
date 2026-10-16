@@ -6,7 +6,7 @@ export const ConfigState = {
   Future: 'future',
   Invalid: 'invalid',
   Loaded: 'loaded',
-  Uninitialized: 'uninitialized',
+  Missing: 'missing',
   Unreadable: 'unreadable',
 } as const
 
@@ -49,14 +49,14 @@ export interface UnreadableConfig {
   message: string
 }
 
-export interface UninitializedConfig {
-  state: typeof ConfigState.Uninitialized
+export interface MissingConfig {
+  state: typeof ConfigState.Missing
 }
 
 export type InspectConfigResult =
   | ParseConfigResult
   | AmbiguousConfig
   | UnreadableConfig
-  | UninitializedConfig
+  | MissingConfig
 
 export type UnusableConfig = Exclude<InspectConfigResult, ValidConfig>
