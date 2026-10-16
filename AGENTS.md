@@ -101,7 +101,7 @@ Place every new file by this tree; when a case is not covered, ask.
 1. Every component has an `index.ts`; nothing imports past it into another component's internals.
 2. `db/sqlite` and the Drizzle tables are named only by a `data-access/` folder and the SQLite test
    helpers. Everything else imports `db` and reaches the store through `Store`, `openStore`,
-   `migrateStore`, `closeStore`, `storeExists` and `locateStore`, the entity types and the value sets
+   `migrateStore`, `closeStore`, `storeExists`, `locateStore` and `removeStore`, the entity types and the value sets
    (`TicketStatus`, …).
 3. No module imports its own component's barrel — siblings go by direct path.
 4. Only `main.ts` names a concrete adapter.
@@ -156,6 +156,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Throw one `AppError` subclass per flow from the domain, in `<concept>.errors.ts`, and tell its causes
   apart with a const-object field (`problem`, `state`), not with a class each; data-access lets the DB
   throw.
+- Keep a helper for an error's message in the class as a `static` method. Turn a thrown `unknown` into
+  an `Error` with `convertToError` from `shared/utils`.
 - Name an object argument `payload` (data to write), `input` (what a flow is asked), `options`
   (optional tuning) or `command` (a dequeued command).
 - Name a variable for what it holds: `configFiles`, not `existing`. Qualify a result by its process:
