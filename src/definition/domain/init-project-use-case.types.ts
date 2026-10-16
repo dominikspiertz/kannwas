@@ -1,6 +1,10 @@
-import type { AdoptConfigResult } from './adopt-definition-use-case.types'
-import type { InspectConfigResult, MissingConfig, ValidConfig } from './config.types'
+import type { ValidConfig } from './config.types'
 import type { Config } from './config-schema.types'
+import type {
+  HalfInitializedProject,
+  InspectProjectResult,
+  UninitializedProject,
+} from './inspect-project-use-case.types'
 import type {
   WriteInstanceFilesInput,
   WriteInstanceFilesResult,
@@ -21,12 +25,7 @@ export interface InitProjectInput extends Pick<WriteInstanceFilesInput, 'project
   statuses: StageStatus[]
 }
 
-export interface AdoptInNewStoreInput
-  extends Pick<InitProjectInput, 'now' | 'projectDir'>,
-    Pick<WriteInstanceFilesInput, 'configText'> {}
-
 export interface InitializedProject extends Pick<WriteInstanceFilesResult, 'written'> {
-  adoption: AdoptConfigResult
   state: typeof InitState.Initialized
 }
 
@@ -35,7 +34,10 @@ export interface AlreadyInitializedProject {
 }
 
 export interface RefusedProject {
-  inspectionResult: Exclude<InspectConfigResult, MissingConfig | ValidConfig>
+  inspectionResult: Exclude<
+    InspectProjectResult,
+    UninitializedProject | HalfInitializedProject | ValidConfig
+  >
   state: typeof InitState.Refused
 }
 
