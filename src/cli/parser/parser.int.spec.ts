@@ -1,16 +1,16 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import { runCli } from './parser'
+import { runParser } from './parser'
 import { CliExitCode } from './parser.types'
 
 const exitCodeOfHandler = 7
 const argvPrefix = ['bun', 'kannwas']
 
 describe('parser', () => {
-  describe('runCli', () => {
+  describe('runParser', () => {
     it('runs the handler of the command it is given and returns its exit code', async () => {
       const commands = { init: async () => exitCodeOfHandler }
 
-      const exitCode = await runCli({ argv: [...argvPrefix, 'init'], commands })
+      const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
 
       expect(exitCode).toBe(exitCodeOfHandler)
     })
@@ -19,7 +19,7 @@ describe('parser', () => {
       const runOther = spyOn({ run: async () => CliExitCode.Success }, 'run')
       const commands = { init: async () => CliExitCode.Success, other: runOther }
 
-      await runCli({ argv: [...argvPrefix, 'init'], commands })
+      await runParser({ argv: [...argvPrefix, 'init'], commands })
 
       expect(runOther).not.toHaveBeenCalled()
     })
@@ -27,7 +27,7 @@ describe('parser', () => {
     it('fails for a command it does not know', async () => {
       spyOn(console, 'info').mockReturnValueOnce()
 
-      const exitCode = await runCli({ argv: [...argvPrefix, 'nope'], commands: {} })
+      const exitCode = await runParser({ argv: [...argvPrefix, 'nope'], commands: {} })
 
       expect(exitCode).toBe(CliExitCode.Failure)
     })
@@ -35,7 +35,7 @@ describe('parser', () => {
     it('prints the help for a command it does not know', async () => {
       const print = spyOn(console, 'info').mockReturnValueOnce()
 
-      await runCli({ argv: [...argvPrefix, 'nope'], commands: {} })
+      await runParser({ argv: [...argvPrefix, 'nope'], commands: {} })
 
       expect(print).toHaveBeenCalledWith(expect.stringContaining('Usage:'))
     })
@@ -43,7 +43,7 @@ describe('parser', () => {
     it('succeeds for --help without running a handler', async () => {
       spyOn(console, 'info').mockReturnValueOnce()
 
-      const exitCode = await runCli({ argv: [...argvPrefix, '--help'], commands: {} })
+      const exitCode = await runParser({ argv: [...argvPrefix, '--help'], commands: {} })
 
       expect(exitCode).toBe(CliExitCode.Success)
     })

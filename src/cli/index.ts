@@ -1,1 +1,1 @@
-export * from './parser'
+export { runCli } from './cli'

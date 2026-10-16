@@ -1,3 +1,3 @@
-export { runCli } from './parser'
-export type { CommandHandler, RunCliInput } from './parser.types'
+export { runParser } from './parser'
+export type { CommandHandler, RunParserInput } from './parser.types'
 export { CliExitCode } from './parser.types'

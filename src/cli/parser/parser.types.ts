@@ -7,7 +7,7 @@ export type CliExitCode = (typeof CliExitCode)[keyof typeof CliExitCode]
 
 export type CommandHandler = () => Promise<number>
 
-export interface RunCliInput {
+export interface RunParserInput {
   argv: string[]
   commands: Record<string, CommandHandler>
 }
