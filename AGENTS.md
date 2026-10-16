@@ -151,8 +151,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   the concept's `.types.ts`: `ConfigState.Empty`. This is the one place `as const` is used.
 - Call a library's own API inline; keep a helper for logic the library lacks.
 - Mark every function that returns a Promise `async`.
-- Keep a `try` body and a `catch` body to one call each: put the work in a function of its own, and
-  never nest one `try` in another.
+- Keep a `try` body to one call and put the work in a function of its own; a `catch` handles the
+  error with one call, or undoes what was done and then rethrows. Never nest one `try` in another.
 - Throw one `AppError` subclass per flow from the domain, in `<concept>.errors.ts`, and tell its causes
   apart with a const-object field (`problem`, `state`), not with a class each; data-access lets the DB
   throw.
