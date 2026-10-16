@@ -1,12 +1,12 @@
-import { intro, log, outro } from '@clack/prompts'
-import { migrateStore, openStore } from './db'
+import { runCli } from './cli'
+import { runInitCommand } from './definition'
 
-intro('kannwas')
+// TEMPORARY: the board adapter does not exist yet, so init gets a fixed board and its statuses
+const board = { adapter: 'backlog-md' }
+const statuses = ['To Do', 'In Progress', 'Done']
 
-log.step('opening the store')
-const store = openStore(process.cwd())
+const commands = {
+  init: async () => runInitCommand({ board, now: Date.now(), projectDir: process.cwd(), statuses }),
+}
 
-log.step('migrating the store')
-migrateStore(store)
-
-outro('startup complete')
+process.exitCode = await runCli({ argv: Bun.argv, commands })
