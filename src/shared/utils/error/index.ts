@@ -1,0 +1,1 @@
+export { convertToError } from './error'

@@ -1,15 +1,55 @@
-import type { Store } from '../../db'
-import { closeStore, locateStore, migrateStore, openStore } from '../../db'
+import {
+  closeStore,
+  locateStore,
+  migrateStore,
+  openStore,
+  removeStore,
+  storeExists,
+} from '../../db'
+import { convertToError } from '../../shared/utils'
 import { adoptConfig } from './adopt-definition-use-case'
 import { ConfigState } from './config.types'
 import { renderConfigFile } from './config-file-service'
 import { InitStoreError } from './init.errors'
-import type { InitProjectInput, InitProjectResult } from './init-project-use-case.types'
+import type {
+  InitProjectInput,
+  InitProjectResult,
+  RemoveInitLeftoversInput,
+  SetupStoreInput,
+} from './init-project-use-case.types'
 import { InitState } from './init-project-use-case.types'
 import { inspectProject } from './inspect-project-use-case'
 import { ProjectState } from './inspect-project-use-case.types'
-import { writeInstanceFiles } from './instance-file-client'
+import { removeInstanceDir, removeInstanceFiles, writeInstanceFiles } from './instance-file-client'
 import { createStages } from './stage-service'
+
+const setupStore = ({ configText, now, projectDir }: SetupStoreInput) => {
+  const store = openStore(projectDir)
+
+  try {
+    migrateStore(store)
+    adoptConfig(store, { agentFiles: {}, configText, now })
+  } finally {
+    closeStore(store)
+  }
+}
+
+const removeInitLeftovers = async ({
+  hasExistingStore,
+  isUninitialized,
+  projectDir,
+  written,
+}: RemoveInitLeftoversInput) => {
+  await removeInstanceFiles(written)
+
+  if (!hasExistingStore) {
+    await removeStore(projectDir)
+  }
+
+  if (isUninitialized) {
+    await removeInstanceDir(projectDir)
+  }
+}
 
 export const initProject = async ({
   board,
@@ -31,21 +71,26 @@ export const initProject = async ({
     return { inspectionResult, state: InitState.Refused }
   }
 
+  const hasExistingStore = await storeExists(projectDir)
   const configText = renderConfigFile({ board, stages: createStages(statuses) })
   const { written } = await writeInstanceFiles({ configText, projectDir })
 
-  let store: Store | undefined
-
   try {
-    store = openStore(projectDir)
-    migrateStore(store)
-    adoptConfig(store, { agentFiles: {}, configText, now })
+    setupStore({ configText, now, projectDir })
   } catch (error) {
-    throw new InitStoreError({ cause: error, storeLocation: locateStore(projectDir) })
-  } finally {
-    if (store) {
-      closeStore(store)
-    }
+    const isUninitialized = inspectionResult.state === ProjectState.Uninitialized
+
+    const [rollbackResult] = await Promise.allSettled([
+      removeInitLeftovers({ hasExistingStore, isUninitialized, projectDir, written }),
+    ])
+    const rollbackCause =
+      rollbackResult.status === 'rejected' ? convertToError(rollbackResult.reason) : undefined
+
+    throw new InitStoreError({
+      cause: error,
+      rollbackCause,
+      storeLocation: locateStore(projectDir),
+    })
   }
 
   return { state: InitState.Initialized, written }

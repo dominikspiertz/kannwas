@@ -25,6 +25,17 @@ export interface InitProjectInput extends Pick<WriteInstanceFilesInput, 'project
   statuses: StageStatus[]
 }
 
+export interface SetupStoreInput
+  extends Pick<InitProjectInput, 'now' | 'projectDir'>,
+    Pick<WriteInstanceFilesInput, 'configText'> {}
+
+export interface RemoveInitLeftoversInput
+  extends Pick<InitProjectInput, 'projectDir'>,
+    Pick<WriteInstanceFilesResult, 'written'> {
+  hasExistingStore: boolean
+  isUninitialized: boolean
+}
+
 export interface InitializedProject extends Pick<WriteInstanceFilesResult, 'written'> {
   state: typeof InitState.Initialized
 }

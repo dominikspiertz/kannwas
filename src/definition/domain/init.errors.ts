@@ -2,13 +2,24 @@ import { AppError } from '../../shared/errors'
 import type { InitStoreErrorInput } from './init.types'
 
 export class InitStoreError extends AppError {
-  constructor({ cause, storeLocation }: InitStoreErrorInput) {
-    const reason = cause instanceof Error ? cause.message : String(cause)
+  readonly rollbackCause?: Error
 
-    super(
-      'init-store-failed',
-      `Kannwas wrote the project files, but could not set up its store (${storeLocation}): ${reason}. Fix the problem and run "kannwas up" to finish the setup.`,
-      { cause }
-    )
+  static describeReason(reason: unknown) {
+    return reason instanceof Error ? reason.message : String(reason)
+  }
+
+  static describe({ cause, rollbackCause, storeLocation }: InitStoreErrorInput) {
+    const failure = `Kannwas could not set up its store (${storeLocation}): ${InitStoreError.describeReason(cause)}.`
+
+    if (rollbackCause === undefined) {
+      return `${failure} Nothing was changed. Fix the problem and run "kannwas init" again.`
+    }
+
+    return `${failure} It could not undo its changes either: ${rollbackCause.message}. Remove the .kannwas directory by hand and run "kannwas init" again.`
+  }
+
+  constructor(input: InitStoreErrorInput) {
+    super('init-store-failed', InitStoreError.describe(input), { cause: input.cause })
+    this.rollbackCause = input.rollbackCause
   }
 }

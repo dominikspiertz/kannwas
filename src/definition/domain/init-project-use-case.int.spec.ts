@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
+import * as db from '../../db'
 import { closeStore, locateStore, migrateStore, openStore } from '../../db'
 import type { FilePath } from '../../shared/utils'
 import { resolveInstanceDir } from '../../shared/utils'
@@ -161,20 +162,75 @@ describe('init-project-use-case', () => {
       })
     })
 
-    it('tells what failed when the store cannot be set up after the files were written', async () => {
-      await Bun.write(`${locateStore(projectDir)}/keep`, '')
+    it('tells what failed when the store cannot be set up', async () => {
+      spyOn(db, 'openStore').mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
 
       const initializeAgain = initProject({ board, now, projectDir, statuses })
 
       await expect(initializeAgain).rejects.toThrow(InitStoreError)
     })
 
-    it('keeps the written files when the store cannot be set up', async () => {
-      await Bun.write(`${locateStore(projectDir)}/keep`, '')
+    it('takes the whole instance directory away again when a new project fails', async () => {
+      spyOn(db, 'openStore').mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
 
       await Promise.allSettled([initProject({ board, now, projectDir, statuses })])
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(true)
+      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/.gitignore`).exists()).toBe(false)
+    })
+
+    it('removes the config marker again when a half-initialized project fails', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
+      spyOn(db, 'openStore').mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
+
+      await Promise.allSettled([initProject({ board, now, projectDir, statuses })])
+
+      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+    })
+
+    it('keeps the files that were there before when a half-initialized project fails', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
+      spyOn(db, 'openStore').mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
+
+      await Promise.allSettled([initProject({ board, now, projectDir, statuses })])
+
+      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/.gitignore`).text()).toBe('kept\n')
+    })
+
+    it('keeps a store that existed before when the setup fails', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
+      const store = openStore(projectDir)
+      migrateStore(store)
+      closeStore(store)
+      spyOn(db, 'openStore').mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
+
+      await Promise.allSettled([initProject({ board, now, projectDir, statuses })])
+
+      expect(await Bun.file(locateStore(projectDir)).exists()).toBe(true)
+    })
+
+    it('tells that the undo failed too when the files cannot be removed', async () => {
+      spyOn(db, 'openStore').mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
+      spyOn(db, 'removeStore').mockRejectedValueOnce(new Error('permission denied'))
+
+      const initializeAgain = initProject({ board, now, projectDir, statuses })
+
+      await expect(initializeAgain).rejects.toThrow(
+        expect.objectContaining({
+          rollbackCause: expect.objectContaining({ message: 'permission denied' }),
+        })
+      )
     })
 
     it('refuses a project that has both config.yaml and config.yml', async () => {
