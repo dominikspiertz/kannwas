@@ -56,24 +56,26 @@ Types: `feat`, `fix`, `chore`, `ci`, `refactor`, `spike`.
 
 ## Layout
 
-Feature-first: one folder per component, each with an `index.ts` that nothing reaches past. Design
-source: the Node.js best-practices list and its Practica reference app, last checked 2026-10-11.
+Feature-first: one folder per component under `src/components/`, each with an `index.ts` that nothing
+reaches past. Design source: the Node.js best-practices list (2026 edition) and its Practica reference
+app, last checked 2026-10-16.
 
 ```
 src/
-  db/                the neutral door to the store: `export *` of the engine below
-  db/sqlite/         the engine: schema, connection, migrations — all dialect-specific
-  <component>/
-    entry-points/    doors, named for the mechanism: cli/, daemon/; one file per command or handler
-    domain/          flat files, one per role (below)
-    data-access/     <entity>-repository.ts: intent-named queries over db/sqlite/schema
-    adapters/        implementations of contract.ts (integration components only)
-    contract.ts      what an adapter must provide
-    index.ts         the public interface
-  cli/               the shell: parser and registry, which collects each component's entry-points/cli
-  shared/            errors/, utils/ (paths, ids, file, testing) — knows nothing about components
-  assets/            static files shipped in the binary
-  main.ts            composition root
+  components/
+    <component>/
+      entry-points/    doors, named for the mechanism: cli/, daemon/; one file per command or handler
+      domain/          flat files, one per role (below)
+      data-access/     <entity>-repository.ts: intent-named queries over db/sqlite/schema
+      adapters/        implementations of contract.ts (integration components only)
+      contract.ts      what an adapter must provide
+      index.ts         the public interface
+  db/                  the neutral door to the store: `export *` of the engine below
+  db/sqlite/           the engine: schema, connection, migrations — all dialect-specific
+  cli/                 the shell: the parser that runs the command map `main.ts` hands it
+  shared/              errors/, utils/ (paths, ids, file, error, testing) — knows nothing about components
+  assets/              static files shipped in the binary
+  main.ts              composition root: names the adapters and the commands, starts the doors
 ```
 
 Name a file for its role. A dash gives the role in the app, a dot names a companion:
@@ -92,7 +94,8 @@ Name a file for its role. A dash gives the role in the app, a dot names a compan
 An entry point only adapts: it reads arguments, validates them, calls one flow in `domain/` and prints
 the result. Logic a second door could need (the daemon, `doctor`) lives in `domain/`, never in a command.
 A flow that spans components belongs to the component that owns the concept; it reaches the others
-through their `index.ts`. `main.ts` starts the doors, so no component has its own process entry.
+through their `index.ts`. `main.ts` starts the doors, so no component has its own process entry. `cli/`
+is not a component: it holds the parser, and the commands come from each component's `entry-points/cli`.
 
 Place every new file by this tree; when a case is not covered, ask.
 
@@ -105,7 +108,7 @@ Place every new file by this tree; when a case is not covered, ask.
    (`TicketStatus`, …).
 3. No module imports its own component's barrel — siblings go by direct path.
 4. Only `main.ts` names a concrete adapter.
-5. `daemon/` imports components; no component imports `daemon/`.
+5. `components/daemon` may import other components; no other component imports it.
 6. `shared/` never imports a component.
 7. No `index.ts` contains logic.
 
