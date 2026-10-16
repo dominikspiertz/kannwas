@@ -6,7 +6,7 @@ import { createTempDir, destroyTempDir } from '../../shared/utils/testing/dir'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
 import { renderConfigFile } from './config-file-service'
-import { writeInstanceFiles } from './instance-file-client'
+import { listInstanceFiles, writeInstanceFiles } from './instance-file-client'
 import { parseConfig } from './parse-config-service'
 
 describe('instance-file-client', () => {
@@ -100,6 +100,32 @@ describe('instance-file-client', () => {
         `${resolveInstanceDir(projectDir)}/.gitignore`,
         `${resolveInstanceDir(projectDir)}/config.yaml`,
       ])
+    })
+  })
+
+  describe('listInstanceFiles', () => {
+    let projectDir: FilePath
+
+    beforeEach(() => {
+      projectDir = createTempDir()
+    })
+
+    afterEach(async () => {
+      await destroyTempDir(projectDir)
+    })
+
+    it('lists nothing when the instance directory does not exist', async () => {
+      const instanceFiles = await listInstanceFiles(projectDir)
+      expect(instanceFiles).toEqual([])
+    })
+
+    it('lists the files in the instance directory, hidden ones and nested ones too', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, '')
+      await Bun.write(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`, '')
+
+      const instanceFiles = await listInstanceFiles(projectDir)
+
+      expect(instanceFiles.sort()).toEqual(['.gitignore', 'schema/kannwas.schema.json'])
     })
   })
 })

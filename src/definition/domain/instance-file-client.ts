@@ -1,3 +1,4 @@
+import { Glob } from 'bun'
 import { assetsDir, resolveInstanceDir, writeFileAtomic } from '../../shared/utils'
 import type {
   WriteInstanceFilesInput,
@@ -26,4 +27,20 @@ export const writeInstanceFiles = async ({ configText, projectDir }: WriteInstan
   }
 
   return writeInstanceFilesResult
+}
+
+export const listInstanceFiles = async (projectDir: WriteInstanceFilesInput['projectDir']) => {
+  try {
+    return await Array.fromAsync(
+      new Glob('**/*').scan({ cwd: resolveInstanceDir(projectDir), dot: true })
+    )
+  } catch (error) {
+    const isDirMissing = error instanceof Error && 'code' in error && error.code === 'ENOENT'
+
+    if (isDirMissing) {
+      return []
+    }
+
+    throw error
+  }
 }
