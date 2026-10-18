@@ -150,6 +150,14 @@ describe('instance-file-client', () => {
 
       expect(instanceFiles.sort()).toEqual(['.gitignore', 'schema/kannwas.schema.json'])
     })
+
+    it('rethrows an error that is not a missing directory', async () => {
+      await Bun.write(resolveInstanceDir(projectDir), '')
+
+      const listFiles = listInstanceFiles(projectDir)
+
+      await expect(listFiles).rejects.toThrow(expect.objectContaining({ code: 'ENOTDIR' }))
+    })
   })
 
   describe('removeInstanceFiles', () => {

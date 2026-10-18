@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, spyOn } from 'bun:test'
+import { YAML } from 'bun'
 import { ConfigState } from './config.types'
 import { configVersion } from './config-schema'
 import { parseConfig } from './parse-config-service'
@@ -80,6 +81,16 @@ describe('parse-config-service', () => {
       const result = parseConfig(`${minimal}extra: true\npolicy:\n  runs:\n    maxTurns: 0\n`)
 
       expect(result).toMatchObject({ issues: [{ path: 'policy.runs.maxTurns' }, { path: '' }] })
+    })
+
+    it('rethrows an error that is not a syntax error', () => {
+      spyOn(YAML, 'parse').mockImplementationOnce(() => {
+        throw new TypeError('not yaml')
+      })
+
+      const parse = () => parseConfig(minimal)
+
+      expect(parse).toThrow(TypeError)
     })
   })
 })

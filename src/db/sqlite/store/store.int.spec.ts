@@ -87,5 +87,13 @@ describe('store', () => {
       const removal = removeStore(projectDir)
       await expect(removal).resolves.toBeUndefined()
     })
+
+    it('rethrows an error that is not a missing directory', async () => {
+      await Bun.write(`${projectDir}/.kannwas`, '')
+
+      const removal = removeStore(projectDir)
+
+      await expect(removal).rejects.toThrow(expect.objectContaining({ code: 'ENOTDIR' }))
+    })
   })
 })
