@@ -3,5 +3,9 @@ telemetry = false
 [test]
 coverage = true
 coveragePathIgnorePatterns = ["src/db/sqlite/schema/**"]
+coverageReporter = ["text", "lcov"]
 coverageThreshold = { lines = 0.99, functions = 0.99 }
 preload = ["./src/setup-tests.ts"]
+
+[test.reporter]
+junit = "coverage/junit.xml"
