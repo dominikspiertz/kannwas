@@ -19,7 +19,7 @@ bun test               # tests (a builtin — there is no `test` script)
 bun run lint           # biome: formatting and lint rules in one pass
 bun run lint:fix       # the same, applying every safe fix
 bun run typecheck      # tsc --noEmit
-bun run build:dev      # a binary for this machine → dist/kannwas
+bun run build:local    # a binary for this machine → dist/kannwas
 bun run build:release  # a binary for each of the eight supported platforms
 ```
 

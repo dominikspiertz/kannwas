@@ -7,7 +7,7 @@
   "author": "Dominik Spiertz",
   "type": "module",
   "scripts": {
-    "build:dev": "NODE_ENV=development bun run build.ts",
+    "build:local": "NODE_ENV=development bun run build.ts",
     "build:release": "bun run build.ts",
     "db:generate": "drizzle-kit generate",
     "dev": "cd dev && bun --watch run ../src/main.ts",
