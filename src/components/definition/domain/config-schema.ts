@@ -5,7 +5,9 @@ const stageIdPattern = /^[a-z0-9][a-z0-9-]*$/
 const defaultMaxReworks = 3
 const defaultMaxTurns = 200
 
-// a bare number is milliseconds to parse-duration, and a negative one parses
+/**
+ * A bare number is milliseconds to parse-duration, and a negative one parses.
+ */
 const durationSchema = z
   .string()
   .refine(value => Number.isNaN(Number(value)), {
