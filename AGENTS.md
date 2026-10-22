@@ -67,15 +67,13 @@ src/
       entry-points/    doors, named for the mechanism: cli/, daemon/; one file per command or handler
       domain/          flat files, one per role (below)
       data-access/     <entity>-repository.ts: intent-named queries over db/sqlite/schema
-      adapters/        implementations of contract.ts (integration components only)
-      contract.ts      what an adapter must provide
       index.ts         the public interface
   db/                  the neutral door to the store: `export *` of the engine below
   db/sqlite/           the engine: schema, connection, migrations — all dialect-specific
   cli/                 the shape of the command line: the parser, and cli.ts, which maps each component's commands to names and exports `runCli`; error-handler/ is the one place a command's error is judged
   shared/              errors/, utils/ (paths, ids, file, error, testing) — knows nothing about components
   assets/              static files shipped in the binary
-  main.ts              composition root: names the adapters, starts the doors (`runCli`, the daemon)
+  main.ts              starts the doors (`runCli`, the daemon)
 ```
 
 Name a file for its role. A dash gives the role in the app, a dot names a companion:
@@ -107,7 +105,7 @@ Place every new file by this tree; when a case is not covered, ask.
    `migrateStore`, `closeStore`, `storeExists`, `locateStore` and `removeStore`, the entity types and the value sets
    (`TicketStatus`, …).
 3. No module imports its own component's barrel — siblings go by direct path.
-4. Only `main.ts` names a concrete adapter.
+4. A component names the clients of its external systems in one registry file in its `domain/` (`registry-service.ts`). Nothing else does.
 5. `components/daemon` may import other components; no other component imports it.
 6. `shared/` never imports a component.
 7. No `index.ts` contains logic.
@@ -127,7 +125,7 @@ export type { StartInput } from './start-run.types'
 export * from './domain'
 ```
 
-Use named exports. Keep `adapters/` out of the barrel chain.
+Use named exports.
 
 ## Style
 
@@ -178,7 +176,7 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Build a location under a project with `shared/utils/paths` (`resolveInstanceDir(projectDir)`).
 - Import by the shortest path that is not a deep import: if a barrel exports it, use the barrel.
 - Name a finder `find<What>By<Key>` after the property it takes: `findLeaseByTicketId`.
-- Name a concept folder in the singular and a container in the plural (`adapters/`, `utils/`); name a
+- Name a concept folder in the singular and a container in the plural (`components/`, `utils/`); name a
   file by what the path has not said; name a companion by cardinality (`lease-service.types.ts` holds several types).
 
 ## Testing
@@ -191,11 +189,11 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   `mockReturnValueOnce`, `mockImplementationOnce`), so each call is explicit. The plain variant is
   the default a `beforeEach` sets.
 - Prefer **component tests**: drive a component through its `index.ts` against a real in-memory
-  SQLite with fake adapters injected.
+  SQLite, with a fake client returned by a spy on the component's registry.
 - A test that runs its target for real, with nothing mocked, is named `*.int.spec.ts` — a reader
   knows from the filename alone where mocking is expected and where it isn't. Naming only: it runs
   in the same `bun test` as everything else, no separate command, no gate.
-- Fakes are real implementations of a contract (`adapters/fake/`), not mocks. Entity builders live
+- Fakes are real implementations of a contract, built in the component's `domain/*.fixtures.ts` (`createTestBoard`), not mocks. Entity builders live
   in `<component>/data-access/*.fixtures.ts` and build entity data, never values shaped for one test.
 - The top-level `describe` is the file under test (`'lease'`); a nested `describe` per exported
   function (`'acquireLease'`) holds its cases, even when there is only one.
