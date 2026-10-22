@@ -89,6 +89,10 @@ Name a file for its role. A dash gives the role in the app, a dot names a compan
 | `config.types.ts`, `config.errors.ts`, `config.fixtures.ts` | types, errors and fixtures of the whole concept, named after it |
 | `parse-config-service.spec.ts`, `*.int.spec.ts` | the spec of the file beside it |
 
+A flow calls both services and clients; a service never calls a client. The one exception is the
+object that implements an external system: a board's client composes its own config client and
+parser, because nothing reaches it except through the registry.
+
 An entry point only adapts: it reads arguments, validates them, calls one flow in `domain/` and prints
 the result. Logic a second door could need (the daemon, `doctor`) lives in `domain/`, never in a command.
 A flow that spans components belongs to the component that owns the concept; it reaches the others
