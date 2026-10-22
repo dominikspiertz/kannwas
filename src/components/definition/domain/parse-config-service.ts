@@ -1,5 +1,5 @@
-import { YAML } from 'bun'
 import { z } from 'zod'
+import { yamlTextSchema } from '../../../shared/utils'
 import type { ParseConfigResult } from './config.types'
 import { ConfigState } from './config.types'
 import type { ReadableConfigFile } from './config-file-client.types'
@@ -8,29 +8,18 @@ import { configSchema, configVersion } from './config-schema'
 const mappingSchema = z.record(z.string(), z.unknown())
 const futureSchema = z.looseObject({ version: z.int().gt(configVersion) })
 
-const readYaml = (configText: ReadableConfigFile['text']) => {
-  try {
-    return { document: YAML.parse(configText) }
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      return {
-        issues: [{ message: error.message, path: '' }],
-        state: ConfigState.Invalid,
-      }
-    }
-
-    throw error
-  }
-}
-
 export const parseConfig = (configText: ReadableConfigFile['text']): ParseConfigResult => {
-  const yamlResult = readYaml(configText)
+  const {
+    data: document,
+    error: yamlError,
+    success: isYamlReadable,
+  } = yamlTextSchema.safeParse(configText)
 
-  if (!('document' in yamlResult)) {
-    return yamlResult
+  if (!isYamlReadable) {
+    const issues = yamlError.issues.map(({ message }) => ({ message, path: '' }))
+
+    return { issues, state: ConfigState.Invalid }
   }
-
-  const { document } = yamlResult
 
   if (document === null) {
     return { state: ConfigState.Empty }
