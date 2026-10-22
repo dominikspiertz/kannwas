@@ -18,6 +18,6 @@ const readConfigFile = async (path: string): Promise<ConfigFileRead> => {
 }
 
 export const readConfigFiles = async (projectDir: string) =>
-  Promise.all(
+  await Promise.all(
     configFileNames.map(name => readConfigFile(`${resolveInstanceDir(projectDir)}/${name}`))
   )

@@ -5,11 +5,11 @@ import { runParser } from './parser'
 const board = { adapter: 'backlog-md' }
 const statuses = ['To Do', 'In Progress', 'Done']
 
-export const runCli = () => {
+export const runCli = async () => {
   const commands = {
     init: async () =>
       runInitCommand({ board, now: Date.now(), projectDir: process.cwd(), statuses }),
   }
 
-  return runParser({ argv: Bun.argv, commands })
+  return await runParser({ argv: Bun.argv, commands })
 }

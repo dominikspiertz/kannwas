@@ -153,9 +153,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Declare a fixed set of named states as a const object with PascalCase members and a derived type, in
   the concept's `.types.ts`: `ConfigState.Empty`. This is the one place `as const` is used.
 - Call a library's own API inline; keep a helper for logic the library lacks.
-- Mark every function that returns a Promise `async`, except one that only hands back another
-  function's Promise and has nothing that can throw first (`runCli`): `useAwait` rejects an `async`
-  function without an `await`, and the caller awaits it.
+- Mark every function that returns a Promise `async` and `return await` it (2026 list, 2.12): a
+  Promise handed back without `await` leaves the function out of the stack trace.
 - Keep a `try` body to one call and put the work in a function of its own; a `catch` handles the
   error with one call, or undoes what was done and then rethrows. Never nest one `try` in another.
 - Throw one `AppError` subclass per flow from the domain, in `<concept>.errors.ts`, and tell its causes
