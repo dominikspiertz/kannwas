@@ -5,6 +5,8 @@ import type { FilePath } from '../../../shared/utils'
 import { resolveInstanceDir } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
+import { BoardProblem, BoardSourceState } from '../../board'
+import { createTestBoard } from '../../board/domain/board.fixtures'
 import { findCurrentDefinition } from '../data-access'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
@@ -14,8 +16,9 @@ import { InitState } from './init-project-use-case.types'
 import { ProjectState } from './inspect-project-use-case.types'
 import { loadConfig } from './load-config-use-case'
 
-const { board, stages } = createTestConfig()
+const { stages } = createTestConfig()
 const statuses = stages.map(({ label }) => label)
+const board = createTestBoard({ source: { state: BoardSourceState.Found, statuses } })
 
 describe('init-project-use-case', () => {
   describe('initProject', () => {
@@ -43,12 +46,36 @@ describe('init-project-use-case', () => {
     })
 
     it('initializes an empty directory', async () => {
-      const initialization = await initProject({ board, now, projectDir, statuses })
+      const initialization = await initProject({ board, now, projectDir })
       expect(initialization).toMatchObject({ state: InitState.Initialized })
     })
 
+    it('refuses a board that is unavailable', async () => {
+      const unavailableBoard = createTestBoard({
+        source: { hint: 'Run init.', state: BoardSourceState.Missing },
+      })
+
+      const initializeWithoutBoard = initProject({ board: unavailableBoard, now, projectDir })
+
+      await expect(initializeWithoutBoard).rejects.toThrow(
+        expect.objectContaining({
+          unavailableBoard: expect.objectContaining({ problem: BoardProblem.SourceMissing }),
+        })
+      )
+    })
+
+    it('writes nothing when the board is unavailable', async () => {
+      const unavailableBoard = createTestBoard({
+        source: { hint: 'Run init.', state: BoardSourceState.Missing },
+      })
+
+      await Promise.allSettled([initProject({ board: unavailableBoard, now, projectDir })])
+
+      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+    })
+
     it('writes a config that loads, with the stages of the given statuses', async () => {
-      await initProject({ board, now, projectDir, statuses })
+      await initProject({ board, now, projectDir })
 
       const config = await loadConfig(projectDir)
 
@@ -56,7 +83,7 @@ describe('init-project-use-case', () => {
     })
 
     it('writes the instance files, the config last', async () => {
-      const initialization = await initProject({ board, now, projectDir, statuses })
+      const initialization = await initProject({ board, now, projectDir })
 
       expect(initialization).toMatchObject({
         written: [
@@ -68,7 +95,7 @@ describe('init-project-use-case', () => {
     })
 
     it('keeps the first definition in the store it creates', async () => {
-      await initProject({ board, now, projectDir, statuses })
+      await initProject({ board, now, projectDir })
 
       const existingDefinition = readExistingDefinition()
 
@@ -76,9 +103,9 @@ describe('init-project-use-case', () => {
     })
 
     it('does nothing in a project that is already initialized', async () => {
-      await initProject({ board, now, projectDir, statuses })
+      await initProject({ board, now, projectDir })
 
-      const second = await initProject({ board, now, projectDir, statuses })
+      const second = await initProject({ board, now, projectDir })
 
       expect(second).toEqual({ state: InitState.AlreadyInitialized })
     })
@@ -86,7 +113,7 @@ describe('init-project-use-case', () => {
     it('finishes an interrupted init, keeping the files that are already there', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
 
-      const initialization = await initProject({ board, now, projectDir, statuses })
+      const initialization = await initProject({ board, now, projectDir })
 
       expect(initialization).toMatchObject({
         written: [
@@ -102,7 +129,7 @@ describe('init-project-use-case', () => {
       migrateStore(store)
       closeStore(store)
 
-      const initialization = await initProject({ board, now, projectDir, statuses })
+      const initialization = await initProject({ board, now, projectDir })
 
       expect(initialization).toMatchObject({ state: InitState.Initialized })
     })
@@ -114,7 +141,7 @@ describe('init-project-use-case', () => {
     ])('refuses %s', async (_, configText, expectedState) => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
 
-      const initialization = await initProject({ board, now, projectDir, statuses })
+      const initialization = await initProject({ board, now, projectDir })
 
       expect(initialization).toMatchObject({
         inspectionResult: { state: expectedState },
@@ -125,16 +152,16 @@ describe('init-project-use-case', () => {
     it('creates no store for a refused config', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, '')
 
-      await initProject({ board, now, projectDir, statuses })
+      await initProject({ board, now, projectDir })
 
       expect(await Bun.file(locateStore(projectDir)).exists()).toBe(false)
     })
 
     it('refuses a damaged project, whose config is gone but whose store has a definition', async () => {
-      await initProject({ board, now, projectDir, statuses })
+      await initProject({ board, now, projectDir })
       await Bun.$`rm ${resolveInstanceDir(projectDir)}/config.yaml`
 
-      const initialization = await initProject({ board, now, projectDir, statuses })
+      const initialization = await initProject({ board, now, projectDir })
 
       expect(initialization).toMatchObject({
         inspectionResult: { state: ProjectState.Damaged },
@@ -143,10 +170,10 @@ describe('init-project-use-case', () => {
     })
 
     it('writes no config for a damaged project', async () => {
-      await initProject({ board, now, projectDir, statuses })
+      await initProject({ board, now, projectDir })
       await Bun.$`rm ${resolveInstanceDir(projectDir)}/config.yaml`
 
-      await initProject({ board, now, projectDir, statuses })
+      await initProject({ board, now, projectDir })
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
@@ -154,7 +181,7 @@ describe('init-project-use-case', () => {
     it('refuses a project whose existing store cannot be read', async () => {
       await Bun.write(locateStore(projectDir), 'not a database')
 
-      const initialization = await initProject({ board, now, projectDir, statuses })
+      const initialization = await initProject({ board, now, projectDir })
 
       expect(initialization).toMatchObject({
         inspectionResult: { state: ProjectState.StoreUnreadable },
@@ -167,7 +194,7 @@ describe('init-project-use-case', () => {
         throw new Error('disk full')
       })
 
-      const initializeAgain = initProject({ board, now, projectDir, statuses })
+      const initializeAgain = initProject({ board, now, projectDir })
 
       await expect(initializeAgain).rejects.toThrow(InitStoreError)
     })
@@ -177,7 +204,7 @@ describe('init-project-use-case', () => {
         throw new Error('disk full')
       })
 
-      await Promise.allSettled([initProject({ board, now, projectDir, statuses })])
+      await Promise.allSettled([initProject({ board, now, projectDir })])
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/.gitignore`).exists()).toBe(false)
     })
@@ -188,7 +215,7 @@ describe('init-project-use-case', () => {
         throw new Error('disk full')
       })
 
-      await Promise.allSettled([initProject({ board, now, projectDir, statuses })])
+      await Promise.allSettled([initProject({ board, now, projectDir })])
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
@@ -199,7 +226,7 @@ describe('init-project-use-case', () => {
         throw new Error('disk full')
       })
 
-      await Promise.allSettled([initProject({ board, now, projectDir, statuses })])
+      await Promise.allSettled([initProject({ board, now, projectDir })])
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/.gitignore`).text()).toBe('kept\n')
     })
@@ -213,7 +240,7 @@ describe('init-project-use-case', () => {
         throw new Error('disk full')
       })
 
-      await Promise.allSettled([initProject({ board, now, projectDir, statuses })])
+      await Promise.allSettled([initProject({ board, now, projectDir })])
 
       expect(await Bun.file(locateStore(projectDir)).exists()).toBe(true)
     })
@@ -224,7 +251,7 @@ describe('init-project-use-case', () => {
       })
       spyOn(db, 'removeStore').mockRejectedValueOnce(new Error('permission denied'))
 
-      const initializeAgain = initProject({ board, now, projectDir, statuses })
+      const initializeAgain = initProject({ board, now, projectDir })
 
       await expect(initializeAgain).rejects.toThrow(
         expect.objectContaining({
@@ -237,7 +264,7 @@ describe('init-project-use-case', () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, 'a: 1\n')
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yml`, 'a: 1\n')
 
-      const initialization = await initProject({ board, now, projectDir, statuses })
+      const initialization = await initProject({ board, now, projectDir })
 
       expect(initialization).toMatchObject({
         inspectionResult: { state: ConfigState.Ambiguous },

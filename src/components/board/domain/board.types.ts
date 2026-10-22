@@ -1,0 +1,90 @@
+import type { FilePath } from '../../../shared/utils'
+
+export interface BoardTool {
+  executable: string
+  minimumVersion: string
+}
+
+export const BoardSourceState = {
+  Found: 'found',
+  Invalid: 'invalid',
+  Missing: 'missing',
+} as const
+
+export type BoardSourceState = (typeof BoardSourceState)[keyof typeof BoardSourceState]
+
+export interface FoundBoardSource {
+  state: typeof BoardSourceState.Found
+  statuses: string[]
+}
+
+export interface InvalidBoardSource {
+  message: string
+  state: typeof BoardSourceState.Invalid
+}
+
+export interface MissingBoardSource {
+  hint: string
+  state: typeof BoardSourceState.Missing
+}
+
+export type InspectSourceResult = FoundBoardSource | InvalidBoardSource | MissingBoardSource
+
+export interface Board {
+  name: string
+  /**
+   * Present when the board is driven through a program on this machine.
+   */
+  tool?: BoardTool
+  inspectSource: (projectDir: FilePath) => Promise<InspectSourceResult>
+}
+
+export const BoardProblem = {
+  SourceInvalid: 'source-invalid',
+  SourceMissing: 'source-missing',
+  ToolBroken: 'tool-broken',
+  ToolMissing: 'tool-missing',
+  ToolTooOld: 'tool-too-old',
+} as const
+
+export type BoardProblem = (typeof BoardProblem)[keyof typeof BoardProblem]
+
+export interface ToolMissingBoard {
+  problem: typeof BoardProblem.ToolMissing
+  tool: BoardTool
+}
+
+export interface ToolBrokenBoard {
+  message: string
+  problem: typeof BoardProblem.ToolBroken
+  tool: BoardTool
+}
+
+export interface ToolTooOldBoard {
+  problem: typeof BoardProblem.ToolTooOld
+  tool: BoardTool
+  version: string
+}
+
+export interface SourceMissingBoard {
+  boardName: Board['name']
+  hint: string
+  problem: typeof BoardProblem.SourceMissing
+}
+
+export interface SourceInvalidBoard {
+  boardName: Board['name']
+  message: string
+  problem: typeof BoardProblem.SourceInvalid
+}
+
+export type UnavailableBoard =
+  | ToolMissingBoard
+  | ToolBrokenBoard
+  | ToolTooOldBoard
+  | SourceMissingBoard
+  | SourceInvalidBoard
+
+export interface CreateTestBoardOptions extends Partial<Pick<Board, 'name' | 'tool'>> {
+  source?: InspectSourceResult
+}

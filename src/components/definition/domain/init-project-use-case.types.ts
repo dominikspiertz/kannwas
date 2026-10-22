@@ -1,5 +1,5 @@
+import type { Board } from '../../board'
 import type { ValidConfig } from './config.types'
-import type { Config } from './config-schema.types'
 import type {
   HalfInitializedProject,
   InspectProjectResult,
@@ -9,7 +9,6 @@ import type {
   WriteInstanceFilesInput,
   WriteInstanceFilesResult,
 } from './instance-file-client.types'
-import type { StageStatus } from './stage-service.types'
 
 export const InitState = {
   AlreadyInitialized: 'already-initialized',
@@ -20,9 +19,8 @@ export const InitState = {
 export type InitState = (typeof InitState)[keyof typeof InitState]
 
 export interface InitProjectInput extends Pick<WriteInstanceFilesInput, 'projectDir'> {
-  board: Config['board']
+  board: Board
   now: number
-  statuses: StageStatus[]
 }
 
 export interface SetupStoreInput

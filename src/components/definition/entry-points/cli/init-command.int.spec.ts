@@ -6,13 +6,18 @@ import type { FilePath } from '../../../../shared/utils'
 import { resolveInstanceDir } from '../../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../../shared/utils/testing/dir'
+import * as boardModule from '../../../board'
+import { BoardSourceState, BoardUnavailableError } from '../../../board'
+import { createTestBoard } from '../../../board/domain/board.fixtures'
 import { createTestConfig } from '../../domain/config.fixtures'
 import { InitStoreError } from '../../domain/init.errors'
+import { loadConfig } from '../../domain/load-config-use-case'
 import { runInitCommand } from './init-command'
 import { InitExitCode } from './init-command.types'
 
-const { board, stages } = createTestConfig()
+const { stages } = createTestConfig()
 const statuses = stages.map(({ label }) => label)
+const board = createTestBoard({ source: { state: BoardSourceState.Found, statuses } })
 
 describe('init-command', () => {
   describe('runInitCommand', () => {
@@ -22,6 +27,8 @@ describe('init-command', () => {
     beforeEach(() => {
       projectDir = createTempDir()
       now = freezeClock()
+      spyOn(boardModule, 'listBoards').mockReturnValue([board])
+      spyOn(clack, 'select').mockResolvedValue(board)
       spyOn(clack, 'confirm').mockResolvedValue(true)
       spyOn(clack.log, 'error').mockReturnValue()
       spyOn(clack.log, 'info').mockReturnValue()
@@ -34,41 +41,109 @@ describe('init-command', () => {
       await destroyTempDir(projectDir)
     })
 
+    it('asks which board the project uses', async () => {
+      await runInitCommand({ now, projectDir })
+
+      expect(clack.select).toHaveBeenCalledWith({
+        message: 'Which board does this project use?',
+        options: [{ hint: 'found in this directory', label: board.name, value: board }],
+      })
+    })
+
+    it('offers every board and says which has its data here', async () => {
+      const emptyBoard = createTestBoard({
+        name: 'empty',
+        source: { hint: 'Run init.', state: BoardSourceState.Missing },
+      })
+
+      spyOn(boardModule, 'listBoards').mockReturnValueOnce([emptyBoard, board])
+
+      await runInitCommand({ now, projectDir })
+
+      expect(clack.select).toHaveBeenCalledWith(
+        expect.objectContaining({
+          options: [
+            { hint: 'not found in this directory yet', label: 'empty', value: emptyBoard },
+            { hint: 'found in this directory', label: board.name, value: board },
+          ],
+        })
+      )
+    })
+
+    it('says when the config of a board cannot be read', async () => {
+      const brokenBoard = createTestBoard({
+        source: { message: 'bad yaml', state: BoardSourceState.Invalid },
+      })
+
+      spyOn(boardModule, 'listBoards').mockReturnValueOnce([brokenBoard])
+
+      await Promise.allSettled([runInitCommand({ now, projectDir })])
+
+      expect(clack.select).toHaveBeenCalledWith(
+        expect.objectContaining({
+          options: [expect.objectContaining({ hint: 'found, but its config cannot be read' })],
+        })
+      )
+    })
+
+    it('initializes with the board that was chosen', async () => {
+      const otherBoard = createTestBoard({
+        name: 'other',
+        source: { state: BoardSourceState.Found, statuses: ['Ready', 'Done'] },
+      })
+      spyOn(clack, 'select').mockResolvedValueOnce(otherBoard)
+
+      spyOn(boardModule, 'listBoards').mockReturnValueOnce([board, otherBoard])
+
+      await runInitCommand({ now, projectDir })
+
+      const config = await loadConfig(projectDir)
+      expect(config.board.adapter).toBe('other')
+    })
+
+    it('writes nothing after the board choice is cancelled', async () => {
+      spyOn(clack, 'isCancel').mockReturnValueOnce(true)
+
+      await runInitCommand({ now, projectDir })
+
+      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+    })
+
     it('asks for the directory it is about to use', async () => {
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
       expect(clack.confirm).toHaveBeenCalledWith({
-        message: `Create a Kannwas project in ${projectDir}?`,
+        message: `Create a Kannwas project in ${projectDir} on ${board.name}?`,
       })
     })
 
     it('initializes the project after a yes and succeeds', async () => {
-      const exitCode = await runInitCommand({ board, now, projectDir, statuses })
+      const exitCode = await runInitCommand({ now, projectDir })
       expect(exitCode).toBe(InitExitCode.Success)
     })
 
     it('writes the config after a yes', async () => {
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(true)
     })
 
     it('tells where it initialized', async () => {
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
       expect(clack.log.success).toHaveBeenCalledWith(`Initialized Kannwas in ${projectDir}.`)
     })
 
     it('succeeds without changing anything after a no', async () => {
       spyOn(clack, 'confirm').mockResolvedValueOnce(false)
 
-      const exitCode = await runInitCommand({ board, now, projectDir, statuses })
+      const exitCode = await runInitCommand({ now, projectDir })
 
       expect(exitCode).toBe(InitExitCode.Success)
     })
 
     it('writes nothing after a cancel', async () => {
-      spyOn(clack, 'isCancel').mockReturnValueOnce(true)
+      spyOn(clack, 'isCancel').mockReturnValueOnce(false).mockReturnValueOnce(true)
 
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
@@ -76,23 +151,23 @@ describe('init-command', () => {
     it('writes nothing after a no', async () => {
       spyOn(clack, 'confirm').mockResolvedValueOnce(false)
 
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
 
     it('leaves an initialized project alone and succeeds', async () => {
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
-      const exitCode = await runInitCommand({ board, now, projectDir, statuses })
+      const exitCode = await runInitCommand({ now, projectDir })
 
       expect(exitCode).toBe(InitExitCode.Success)
     })
 
     it('says that the project is already initialized', async () => {
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
       expect(clack.log.info).toHaveBeenCalledWith(
         'This project is already initialized. Nothing was changed.'
@@ -102,7 +177,7 @@ describe('init-command', () => {
     it('fails for a config it must not overwrite', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, '')
 
-      const exitCode = await runInitCommand({ board, now, projectDir, statuses })
+      const exitCode = await runInitCommand({ now, projectDir })
 
       expect(exitCode).toBe(InitExitCode.Failure)
     })
@@ -113,16 +188,16 @@ describe('init-command', () => {
     ])('names %s as the reason', async (_, configText, expectedText) => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
 
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
       expect(clack.log.error).toHaveBeenCalledWith(expect.stringContaining(expectedText))
     })
 
     it('tells how to recover a damaged project', async () => {
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
       await Bun.$`rm ${resolveInstanceDir(projectDir)}/config.yaml`
 
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
       expect(clack.log.error).toHaveBeenCalledWith(
         expect.stringContaining('Restore config.yaml from version control')
@@ -132,7 +207,7 @@ describe('init-command', () => {
     it('tells where an unreadable store is', async () => {
       await Bun.write(locateStore(projectDir), 'not a database')
 
-      await runInitCommand({ board, now, projectDir, statuses })
+      await runInitCommand({ now, projectDir })
 
       expect(clack.log.error).toHaveBeenCalledWith(
         expect.stringContaining(`cannot read its existing store (${locateStore(projectDir)})`)
@@ -144,7 +219,7 @@ describe('init-command', () => {
         throw new Error('disk full')
       })
 
-      const initializeWithFullDisk = runInitCommand({ board, now, projectDir, statuses })
+      const initializeWithFullDisk = runInitCommand({ now, projectDir })
 
       await expect(initializeWithFullDisk).rejects.toThrow(InitStoreError)
     })
@@ -154,17 +229,30 @@ describe('init-command', () => {
         throw new Error('disk full')
       })
 
-      const initializeWithFullDisk = runInitCommand({ board, now, projectDir, statuses })
+      const initializeWithFullDisk = runInitCommand({ now, projectDir })
 
       await expect(initializeWithFullDisk).rejects.toThrow(
         expect.objectContaining({ message: expect.stringContaining('disk full') })
       )
     })
 
+    it('lets the error of an unavailable board reach the error handler', async () => {
+      const unavailableBoard = createTestBoard({
+        source: { hint: 'Run "backlog init" first.', state: BoardSourceState.Missing },
+      })
+
+      spyOn(boardModule, 'listBoards').mockReturnValueOnce([unavailableBoard])
+      spyOn(clack, 'select').mockResolvedValueOnce(unavailableBoard)
+
+      const initializeWithoutBoard = runInitCommand({ now, projectDir })
+
+      await expect(initializeWithoutBoard).rejects.toThrow(BoardUnavailableError)
+    })
+
     it('does not hide an error it does not know', async () => {
       spyOn(db, 'storeExists').mockRejectedValueOnce(new Error('unexpected'))
 
-      const runAgain = runInitCommand({ board, now, projectDir, statuses })
+      const runAgain = runInitCommand({ now, projectDir })
 
       await expect(runAgain).rejects.toThrow('unexpected')
     })

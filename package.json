@@ -23,12 +23,14 @@
     "canonicalize": "^5.1.0",
     "drizzle-orm": "^0.45.3",
     "parse-duration": "^2.1.9",
+    "semver": "^7.8.5",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
     "@faker-js/faker": "^10.6.0",
     "@types/bun": "^1.4.2",
+    "@types/semver": "^7.8.0",
     "drizzle-kit": "^0.31.11",
     "typescript": "^7.0.2"
   },

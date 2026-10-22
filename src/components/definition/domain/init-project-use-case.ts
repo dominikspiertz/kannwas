@@ -7,6 +7,7 @@ import {
   storeExists,
 } from '../../../db'
 import { convertToError } from '../../../shared/utils'
+import { requireBoard } from '../../board'
 import { adoptConfig } from './adopt-definition-use-case'
 import { ConfigState } from './config.types'
 import { renderConfigFile } from './config-file-service'
@@ -55,7 +56,6 @@ export const initProject = async ({
   board,
   now,
   projectDir,
-  statuses,
 }: InitProjectInput): Promise<InitProjectResult> => {
   const inspectionResult = await inspectProject(projectDir)
 
@@ -71,8 +71,12 @@ export const initProject = async ({
     return { inspectionResult, state: InitState.Refused }
   }
 
+  const { statuses } = await requireBoard({ board, projectDir })
   const hasExistingStore = await storeExists(projectDir)
-  const configText = renderConfigFile({ board, stages: createStages(statuses) })
+  const configText = renderConfigFile({
+    board: { adapter: board.name },
+    stages: createStages(statuses),
+  })
   const { written } = await writeInstanceFiles({ configText, projectDir })
 
   try {
