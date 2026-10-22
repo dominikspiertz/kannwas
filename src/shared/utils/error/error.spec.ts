@@ -13,7 +13,11 @@ describe('error', () => {
     })
 
     it('wraps a thrown non-string in an Error', () => {
-      expect(convertToError(42)).toBeInstanceOf(Error)
+      const thrownNumber = 42
+
+      const error = convertToError(thrownNumber)
+
+      expect(error).toBeInstanceOf(Error)
     })
   })
 })

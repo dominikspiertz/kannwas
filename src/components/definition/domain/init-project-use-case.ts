@@ -86,6 +86,7 @@ export const initProject = async ({
     const rollbackCause =
       rollbackResult.status === 'rejected' ? convertToError(rollbackResult.reason) : undefined
 
+    // biome-ignore lint/style/useErrorCause: InitStoreError takes the cause in its input and passes it on to AppError
     throw new InitStoreError({
       cause: error,
       rollbackCause,
