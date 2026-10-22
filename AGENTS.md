@@ -72,7 +72,7 @@ src/
       index.ts         the public interface
   db/                  the neutral door to the store: `export *` of the engine below
   db/sqlite/           the engine: schema, connection, migrations — all dialect-specific
-  cli/                 the shape of the command line: the parser, and cli.ts, which maps each component's commands to names and exports `runCli`
+  cli/                 the shape of the command line: the parser, and cli.ts, which maps each component's commands to names and exports `runCli`; error-handler/ is the one place a command's error is judged
   shared/              errors/, utils/ (paths, ids, file, error, testing) — knows nothing about components
   assets/              static files shipped in the binary
   main.ts              composition root: names the adapters, starts the doors (`runCli`, the daemon)

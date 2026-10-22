@@ -1,6 +1,5 @@
 import { confirm, isCancel, log, outro } from '@clack/prompts'
 import { InvalidConfigError } from '../../domain/config.errors'
-import { InitStoreError } from '../../domain/init.errors'
 import { initProject } from '../../domain/init-project-use-case'
 import type { InitProjectInput, RefusedProject } from '../../domain/init-project-use-case.types'
 import { InitState } from '../../domain/init-project-use-case.types'
@@ -16,16 +15,6 @@ const describeRefusal = (inspectionResult: RefusedProject['inspectionResult']) =
     default:
       return InvalidConfigError.describe(inspectionResult)
   }
-}
-
-const reportInitFailure = (error: unknown) => {
-  if (!(error instanceof InitStoreError)) {
-    throw error
-  }
-
-  log.error(error.message)
-
-  return InitExitCode.Failure
 }
 
 const initializeProject = async (input: InitProjectInput) => {
@@ -59,9 +48,5 @@ export const runInitCommand = async (input: InitProjectInput) => {
     return InitExitCode.Success
   }
 
-  try {
-    return await initializeProject(input)
-  } catch (error) {
-    return reportInitFailure(error)
-  }
+  return await initializeProject(input)
 }

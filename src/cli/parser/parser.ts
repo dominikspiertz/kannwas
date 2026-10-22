@@ -1,6 +1,15 @@
 import { cac } from 'cac'
+import { handleCliError } from '../error-handler'
 import type { RunParserInput } from './parser.types'
 import { CliExitCode } from './parser.types'
+
+const runMatchedCommand = async (cli: ReturnType<typeof cac>) => {
+  try {
+    return await cli.runMatchedCommand()
+  } catch (error) {
+    return handleCliError(error)
+  }
+}
 
 export const runParser = async ({ argv, commands }: RunParserInput): Promise<number> => {
   const cli = cac('kannwas')
@@ -14,7 +23,7 @@ export const runParser = async ({ argv, commands }: RunParserInput): Promise<num
   const { options } = cli.parse(argv, { run: false })
 
   if (cli.matchedCommand) {
-    const exitCode = await cli.runMatchedCommand()
+    const exitCode = await runMatchedCommand(cli)
 
     return exitCode
   }

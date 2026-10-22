@@ -1,4 +1,6 @@
 import { describe, expect, it, spyOn } from 'bun:test'
+import * as clack from '@clack/prompts'
+import { AppError } from '../../shared/errors'
 import { runParser } from './parser'
 import { CliExitCode } from './parser.types'
 
@@ -13,6 +15,27 @@ describe('parser', () => {
       const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
 
       expect(exitCode).toBe(exitCodeOfHandler)
+    })
+
+    it('fails when the command ends with an operational error', async () => {
+      spyOn(clack.log, 'error').mockReturnValueOnce()
+      const failingInit = spyOn({ run: async () => CliExitCode.Success }, 'run')
+      failingInit.mockRejectedValueOnce(new AppError('not-ready', 'The board is not ready.'))
+      const commands = { init: failingInit }
+
+      const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
+
+      expect(exitCode).toBe(CliExitCode.Failure)
+    })
+
+    it('does not hide an error that is a bug', async () => {
+      const brokenInit = spyOn({ run: async () => CliExitCode.Success }, 'run')
+      brokenInit.mockRejectedValueOnce(new TypeError('undefined is not a function'))
+      const commands = { init: brokenInit }
+
+      const runBrokenCommand = runParser({ argv: [...argvPrefix, 'init'], commands })
+
+      await expect(runBrokenCommand).rejects.toThrow(TypeError)
     })
 
     it('runs only the handler that matches', async () => {

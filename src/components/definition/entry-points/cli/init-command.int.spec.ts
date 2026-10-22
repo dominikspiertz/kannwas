@@ -7,6 +7,7 @@ import { resolveInstanceDir } from '../../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../../shared/utils/testing/dir'
 import { createTestConfig } from '../../domain/config.fixtures'
+import { InitStoreError } from '../../domain/init.errors'
 import { runInitCommand } from './init-command'
 import { InitExitCode } from './init-command.types'
 
@@ -138,24 +139,26 @@ describe('init-command', () => {
       )
     })
 
-    it('fails and tells why when the store cannot be set up', async () => {
+    it('lets the error of a store that cannot be set up reach the error handler', async () => {
       spyOn(db, 'openStore').mockImplementationOnce(() => {
         throw new Error('disk full')
       })
 
-      const exitCode = await runInitCommand({ board, now, projectDir, statuses })
+      const initializeWithFullDisk = runInitCommand({ board, now, projectDir, statuses })
 
-      expect(exitCode).toBe(InitExitCode.Failure)
+      await expect(initializeWithFullDisk).rejects.toThrow(InitStoreError)
     })
 
-    it('prints the reason when the store cannot be set up', async () => {
+    it('names the reason when the store cannot be set up', async () => {
       spyOn(db, 'openStore').mockImplementationOnce(() => {
         throw new Error('disk full')
       })
 
-      await runInitCommand({ board, now, projectDir, statuses })
+      const initializeWithFullDisk = runInitCommand({ board, now, projectDir, statuses })
 
-      expect(clack.log.error).toHaveBeenCalledWith(expect.stringContaining('disk full'))
+      await expect(initializeWithFullDisk).rejects.toThrow(
+        expect.objectContaining({ message: expect.stringContaining('disk full') })
+      )
     })
 
     it('does not hide an error it does not know', async () => {
