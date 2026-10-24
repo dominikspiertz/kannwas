@@ -1,5 +1,12 @@
 export { BoardUnavailableError } from './board.errors'
-export type { Board, BoardTool, InspectSourceResult, UnavailableBoard } from './board.types'
+export type {
+  AcceptanceCriteria,
+  Board,
+  BoardTicket,
+  BoardTool,
+  InspectSourceResult,
+  UnavailableBoard,
+} from './board.types'
 export { BoardProblem, BoardSourceState } from './board.types'
 export { inspectBoardTool } from './inspect-board-tool-use-case'
 export type { InspectBoardToolResult } from './inspect-board-tool-use-case.types'

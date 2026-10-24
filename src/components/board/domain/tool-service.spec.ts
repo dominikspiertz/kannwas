@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { createTestTool } from './board.fixtures'
 import { BoardToolState } from './inspect-board-tool-use-case.types'
-import type { RanToolVersion } from './tool-client.types'
+import type { RanTool } from './tool-client.types'
 import { isVersionAtLeast, judgeVersionRun, parseToolVersion } from './tool-service'
 
 describe('tool-service', () => {
@@ -42,7 +42,7 @@ describe('tool-service', () => {
     const failureExitCode = 3
 
     it('judges a current version ready', () => {
-      const ranToolVersion: RanToolVersion = {
+      const ranToolVersion: RanTool = {
         exitCode: 0,
         hasRun: true,
         stderr: '',
@@ -55,7 +55,7 @@ describe('tool-service', () => {
     })
 
     it('judges an older version too old and names it', () => {
-      const ranToolVersion: RanToolVersion = {
+      const ranToolVersion: RanTool = {
         exitCode: 0,
         hasRun: true,
         stderr: '',
@@ -68,7 +68,7 @@ describe('tool-service', () => {
     })
 
     it('judges a failing exit broken and passes on what the tool said', () => {
-      const ranToolVersion: RanToolVersion = {
+      const ranToolVersion: RanTool = {
         exitCode: failureExitCode,
         hasRun: true,
         stderr: 'cannot start',
@@ -84,7 +84,7 @@ describe('tool-service', () => {
     })
 
     it('judges a failing exit without output broken and says there was none', () => {
-      const ranToolVersion: RanToolVersion = {
+      const ranToolVersion: RanTool = {
         exitCode: failureExitCode,
         hasRun: true,
         stderr: '',
@@ -100,7 +100,7 @@ describe('tool-service', () => {
     })
 
     it('judges output that is not a version broken and echoes it in full', () => {
-      const ranToolVersion: RanToolVersion = {
+      const ranToolVersion: RanTool = {
         exitCode: 0,
         hasRun: true,
         stderr: '',

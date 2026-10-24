@@ -1,1 +1,0 @@
-export { yamlTextSchema } from './yaml'

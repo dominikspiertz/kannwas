@@ -30,6 +30,23 @@ export interface MissingBoardSource {
 
 export type InspectSourceResult = FoundBoardSource | InvalidBoardSource | MissingBoardSource
 
+export interface AcceptanceCriteria {
+  checkedCount: number
+  totalCount: number
+}
+
+export interface BoardTicket {
+  acceptanceCriteria: AcceptanceCriteria
+  assignees: string[]
+  id: string
+  labels: string[]
+  /**
+   * The board's own label for the column, not a stage id.
+   */
+  status: string
+  title: string
+}
+
 export interface Board {
   name: string
   /**
@@ -37,6 +54,10 @@ export interface Board {
    */
   tool?: BoardTool
   inspectSource: (projectDir: FilePath) => Promise<InspectSourceResult>
+  /**
+   * Every ticket on the board. Throws BoardUnavailableError when the source or the program cannot be used.
+   */
+  snapshot: (projectDir: FilePath) => Promise<BoardTicket[]>
 }
 
 export const BoardProblem = {

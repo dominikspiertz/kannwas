@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { backlogMdConfigTextSchema } from './backlog-md-config-schema'
 import type { ParseBacklogMdConfigResult } from './backlog-md-config-service.types'
 import { BacklogMdConfigState } from './backlog-md-config-service.types'
+import { backlogMdConfigTextSchema } from './backlog-md-schema'
 
 export const parseBacklogMdConfig = (configText: string): ParseBacklogMdConfigResult => {
   const {

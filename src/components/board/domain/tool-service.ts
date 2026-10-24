@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { BoardTool } from './board.types'
 import type { InspectBoardToolResult } from './inspect-board-tool-use-case.types'
 import { BoardToolState } from './inspect-board-tool-use-case.types'
-import type { RanToolVersion } from './tool-client.types'
+import type { RanTool } from './tool-client.types'
 
 const toolVersionSchema = z.string().transform((text, context) => {
   const version = valid(text)
@@ -25,7 +25,7 @@ export const isVersionAtLeast = (version: string, minimumVersion: string) =>
 export const judgeVersionRun = (
   { minimumVersion }: BoardTool,
   path: string,
-  { exitCode, stderr, stdout }: RanToolVersion
+  { exitCode, stderr, stdout }: RanTool
 ): InspectBoardToolResult => {
   if (exitCode !== 0) {
     const reason = stderr || 'no output'
