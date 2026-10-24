@@ -141,7 +141,9 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   namespace (`Bun.file`, `Bun.write`, `Bun.$`).
 - Write TypeScript `strict`, without semicolons, with single quotes, as `const` arrows. Use a
   `function` declaration for an assertion function (`asserts x is T`).
-- Destructure parameters, results and objects. Spread what the body does not name.
+- Destructure parameters, results and objects. Spread what the body does not name. Write the spread
+  first in an object literal, so a named key overrides it; Biome has no rule for this, review it.
+  The one exception is an object whose key order is the output (`createStages` feeds `config.yaml`).
 - Put a blank line before and after a statement that spans several lines, and before a `return` or
   `throw` that follows other statements.
 - Derive a type from its owner: `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>`, `Pick`/`Omit`.
