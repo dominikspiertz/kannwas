@@ -49,7 +49,7 @@ not where the code moved.
 
 ```
 chore: set up the bun and typescript toolchain
-fix: prevent a second agent starting on a card that is already running
+fix: prevent a second agent starting on a ticket that is already running
 ```
 
 Types: `feat`, `fix`, `chore`, `ci`, `refactor`, `spike`.
