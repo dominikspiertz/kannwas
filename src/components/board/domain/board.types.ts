@@ -108,4 +108,5 @@ export type UnavailableBoard =
 
 export interface CreateTestBoardOptions extends Partial<Pick<Board, 'name' | 'tool'>> {
   source?: InspectSourceResult
+  tickets?: BoardTicket[]
 }

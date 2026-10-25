@@ -8,3 +8,6 @@ export const createTicket = (db: BunSQLiteDatabase, payload: typeof ticket.$infe
 
 export const findTicketById = (db: BunSQLiteDatabase, id: Ticket['id']) =>
   db.select().from(ticket).where(eq(ticket.id, id)).get()
+
+export const findTicketByExternalId = (db: BunSQLiteDatabase, externalId: Ticket['externalId']) =>
+  db.select().from(ticket).where(eq(ticket.externalId, externalId)).get()

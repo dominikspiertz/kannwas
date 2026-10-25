@@ -42,10 +42,11 @@ export const createTestBacklogMdTask = (overrides: Partial<BacklogMdTask> = {}):
 export const createTestBoard = ({
   name = 'test-board',
   source = { state: BoardSourceState.Found, statuses: ['To Do', 'In Progress', 'Done'] },
+  tickets = [],
   tool,
 }: CreateTestBoardOptions = {}): Board => ({
   inspectSource: async () => source,
   name,
-  snapshot: async () => [],
+  snapshot: async () => tickets,
   tool,
 })

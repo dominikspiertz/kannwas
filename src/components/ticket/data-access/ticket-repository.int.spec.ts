@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { createTestTicket } from './ticket.fixtures'
-import { createTicket, findTicketById } from './ticket-repository'
+import { createTicket, findTicketByExternalId, findTicketById } from './ticket-repository'
 
 describe('ticket-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -26,6 +26,20 @@ describe('ticket-repository', () => {
 
   it('finds no ticket for an id that was never created', () => {
     const found = findTicketById(db, 'missing')
+    expect(found).toBeUndefined()
+  })
+
+  it('finds a ticket by the id its board gave it', () => {
+    const payload = createTestTicket()
+    createTicket(db, payload)
+
+    const found = findTicketByExternalId(db, payload.externalId)
+
+    expect(found).toEqual(payload)
+  })
+
+  it('finds no ticket for an external id that was never linked', () => {
+    const found = findTicketByExternalId(db, 'TASK-0')
     expect(found).toBeUndefined()
   })
 })

@@ -13,6 +13,8 @@ export type { InspectBoardToolResult } from './inspect-board-tool-use-case.types
 export { BoardToolState } from './inspect-board-tool-use-case.types'
 export { inspectBoards } from './inspect-boards-use-case'
 export type { InspectBoardsInput, InspectedBoard } from './inspect-boards-use-case.types'
+export { reconcileBoard } from './reconcile-use-case'
+export type { ReconcileBoardInput, ReconcileBoardResult } from './reconcile-use-case.types'
 export { listBoards } from './registry-service'
 export { requireBoard } from './require-board-use-case'
 export type { RequireBoardInput, RequireBoardResult } from './require-board-use-case.types'
