@@ -11,7 +11,7 @@ describe('daemon.errors', () => {
       [
         'a store another process holds',
         { problem: DaemonProblem.StoreLocked, storeLocation },
-        'Another process holds the store (/project/.kannwas/project.db). Only one "kannwas up" runs per project, so stop the other one first.',
+        'Another process holds the store (/project/.kannwas/project.db). If another "kannwas up" runs for this project, stop it first.',
       ],
       [
         'a store that is gone',
