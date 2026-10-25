@@ -73,7 +73,7 @@ src/
   cli/                 the shape of the command line: the parser, and cli.ts, which maps each component's commands to names and exports `runCli`; error-handler/ is the one place a command's error is judged
   shared/              errors/, utils/ (paths, ids, file, error, testing) — knows nothing about components
   assets/              static files shipped in the binary
-  main.ts              starts the doors (`runCli`, the daemon)
+  main.ts              runs the command line (`runCli`); the daemon starts from `kannwas up`
 ```
 
 Name a file for its role. A dash gives the role in the app, a dot names a companion:
@@ -96,8 +96,9 @@ parser, because nothing reaches it except through the registry.
 An entry point only adapts: it reads arguments, validates them, calls one flow in `domain/` and prints
 the result. Logic a second door could need (the daemon, `doctor`) lives in `domain/`, never in a command.
 A flow that spans components belongs to the component that owns the concept; it reaches the others
-through their `index.ts`. `main.ts` starts the doors, so no component has its own process entry. `cli/`
-is not a component: it only gives the command line its shape, and each component exports its own commands from `entry-points/cli`.
+through their `index.ts`. `main.ts` only runs `runCli`, so no component has its own process entry:
+the daemon is the `up` command of `components/daemon`. `cli/` is not a component: it only gives the
+command line its shape, and each component exports its own commands from `entry-points/cli`.
 
 Place every new file by this tree; when a case is not covered, ask.
 
@@ -139,6 +140,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   `rename` in `shared/utils/file/file.ts`. Import a Bun symbol that names itself from `'bun'`
   (`CryptoHasher`, `YAML`, `Glob`, `BunFile`, `randomUUIDv7`); call a generic verb through the
   namespace (`Bun.file`, `Bun.write`, `Bun.$`).
+- Import by name. A star import (`import * as x`) is for a module a spec spies on, `biome.json` allows it
+  in specs only; elsewhere give a clashing name an alias (`openStore as openDbStore`).
 - Write TypeScript `strict`, without semicolons, with single quotes, as `const` arrows. Use a
   `function` declaration for an assertion function (`asserts x is T`).
 - Destructure parameters, results and objects. Spread what the body does not name. Write the spread
