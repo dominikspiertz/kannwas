@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, spyOn } from 'bun:test'
+import * as Canonicalize from 'canonicalize'
 import { TicketStatus } from '../../../db'
 import { createTestBoardTicket } from './board.fixtures'
 import { createTicketPayload, fingerprintBoardTicket } from './board-ticket-service'
@@ -14,6 +15,14 @@ describe('board-ticket-service', () => {
       const boardTicket = createTestBoardTicket({ status: 'To Do' })
       const moved = { ...boardTicket, status: 'Done' }
       expect(fingerprintBoardTicket(moved)).not.toBe(fingerprintBoardTicket(boardTicket))
+    })
+
+    it('throws when the board ticket canonicalizes to nothing', () => {
+      spyOn(Canonicalize, 'default').mockReturnValueOnce(undefined)
+
+      const fingerprintNothing = () => fingerprintBoardTicket(createTestBoardTicket())
+
+      expect(fingerprintNothing).toThrow('A board ticket must canonicalize to a string.')
     })
   })
 
