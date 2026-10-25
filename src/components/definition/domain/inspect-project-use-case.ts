@@ -1,5 +1,3 @@
-import { closeStore, locateStore, openStore, storeExists } from '../../../db'
-import { findCurrentDefinition } from '../data-access'
 import { ConfigState } from './config.types'
 import type {
   DamagedProject,
@@ -7,42 +5,32 @@ import type {
   StoreUnreadableProject,
 } from './inspect-project-use-case.types'
 import { ProjectState } from './inspect-project-use-case.types'
+import { inspectStore } from './inspect-store-use-case'
+import { StoreState } from './inspect-store-use-case.types'
 import { listInstanceFiles } from './instance-file-client'
 import { inspectConfig } from './load-config-use-case'
 
-const findExistingDefinition = (projectDir: string) => {
-  const store = openStore(projectDir)
-
-  try {
-    return findCurrentDefinition(store)
-  } finally {
-    closeStore(store)
-  }
-}
-
-const findDamagedProject = (projectDir: string): DamagedProject | undefined => {
-  const existingDefinition = findExistingDefinition(projectDir)
-
-  if (existingDefinition) {
-    return { existingDefinition, state: ProjectState.Damaged }
-  }
-}
-
-const inspectStore = async (
+const findStoreProblem = async (
   projectDir: string
 ): Promise<DamagedProject | StoreUnreadableProject | undefined> => {
-  if (!(await storeExists(projectDir))) {
-    return
-  }
+  const storeInspection = await inspectStore(projectDir)
 
-  try {
-    return findDamagedProject(projectDir)
-  } catch (error) {
-    return {
-      cause: error,
-      state: ProjectState.StoreUnreadable,
-      storeLocation: locateStore(projectDir),
-    }
+  switch (storeInspection.state) {
+    case StoreState.Missing:
+      return
+    case StoreState.Ready:
+      return storeInspection.currentDefinition
+        ? { existingDefinition: storeInspection.currentDefinition, state: ProjectState.Damaged }
+        : undefined
+    case StoreState.Locked:
+    case StoreState.Unreadable:
+      return {
+        cause: storeInspection.cause,
+        state: ProjectState.StoreUnreadable,
+        storeLocation: storeInspection.storeLocation,
+      }
+    default:
+      return storeInspection satisfies never
   }
 }
 
@@ -53,10 +41,10 @@ export const inspectProject = async (projectDir: string): Promise<InspectProject
     return configInspection
   }
 
-  const storeInspection = await inspectStore(projectDir)
+  const storeProblem = await findStoreProblem(projectDir)
 
-  if (storeInspection) {
-    return storeInspection
+  if (storeProblem) {
+    return storeProblem
   }
 
   const instanceFiles = await listInstanceFiles(projectDir)

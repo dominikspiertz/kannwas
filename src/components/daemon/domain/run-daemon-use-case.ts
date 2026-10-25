@@ -1,7 +1,8 @@
 import parseDuration from 'parse-duration'
-import { closeStore, openStore } from '../../../db'
+import { closeStore } from '../../../db'
 import { requireBoardByName } from '../../board'
 import { loadConfig } from '../../definition'
+import { openStore } from './open-store-use-case'
 import type { RunDaemonInput } from './run-daemon-use-case.types'
 import { tick } from './tick-use-case'
 
@@ -15,7 +16,7 @@ export const runDaemon = async ({ onReady, projectDir, signal }: RunDaemonInput)
   const tickInterval = parseDuration(config.policy.daemon.tickInterval)
 
   if (tickInterval) {
-    const store = openStore(projectDir)
+    const store = await openStore(projectDir)
 
     try {
       onReady()

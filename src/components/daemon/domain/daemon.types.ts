@@ -1,0 +1,27 @@
+import type { locateStore } from '../../../db'
+
+export const DaemonProblem = {
+  StoreLocked: 'store-locked',
+  StoreMissing: 'store-missing',
+  StoreUnusable: 'store-unusable',
+} as const
+
+export type DaemonProblem = (typeof DaemonProblem)[keyof typeof DaemonProblem]
+
+export interface StoreLockedDaemon {
+  problem: typeof DaemonProblem.StoreLocked
+  storeLocation: ReturnType<typeof locateStore>
+}
+
+export interface StoreMissingDaemon {
+  problem: typeof DaemonProblem.StoreMissing
+  storeLocation: ReturnType<typeof locateStore>
+}
+
+export interface StoreUnusableDaemon {
+  cause: Error
+  problem: typeof DaemonProblem.StoreUnusable
+  storeLocation: ReturnType<typeof locateStore>
+}
+
+export type UnavailableDaemon = StoreLockedDaemon | StoreMissingDaemon | StoreUnusableDaemon

@@ -1,3 +1,5 @@
+export { DaemonUnavailableError } from './daemon.errors'
+export { DaemonProblem } from './daemon.types'
 export { runDaemon } from './run-daemon-use-case'
 export type { RunDaemonInput } from './run-daemon-use-case.types'
 export { tick } from './tick-use-case'
