@@ -45,6 +45,11 @@ describe('board.errors', () => {
         },
         'Kannwas cannot read backlog-md in this directory: statuses: required',
       ],
+      [
+        'a board no adapter drives',
+        { boardName: 'jira', problem: BoardProblem.Unknown },
+        'The config names the board "jira", which Kannwas cannot drive.',
+      ],
     ])('says what is wrong for %s', (_, unavailableBoard, expectedMessage) => {
       const error = new BoardUnavailableError(unavailableBoard)
       expect(error.message).toBe(expectedMessage)

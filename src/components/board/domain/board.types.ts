@@ -66,6 +66,7 @@ export const BoardProblem = {
   ToolBroken: 'tool-broken',
   ToolMissing: 'tool-missing',
   ToolTooOld: 'tool-too-old',
+  Unknown: 'unknown',
 } as const
 
 export type BoardProblem = (typeof BoardProblem)[keyof typeof BoardProblem]
@@ -99,12 +100,18 @@ export interface SourceInvalidBoard {
   problem: typeof BoardProblem.SourceInvalid
 }
 
+export interface UnknownBoard {
+  boardName: Board['name']
+  problem: typeof BoardProblem.Unknown
+}
+
 export type UnavailableBoard =
   | ToolMissingBoard
   | ToolBrokenBoard
   | ToolTooOldBoard
   | SourceMissingBoard
   | SourceInvalidBoard
+  | UnknownBoard
 
 export interface CreateTestBoardOptions extends Partial<Pick<Board, 'name' | 'tool'>> {
   source?: InspectSourceResult

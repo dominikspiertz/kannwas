@@ -1,0 +1,31 @@
+import parseDuration from 'parse-duration'
+import { closeStore, openStore } from '../../../db'
+import { requireBoardByName } from '../../board'
+import { loadConfig } from '../../definition'
+import type { RunDaemonInput } from './run-daemon-use-case.types'
+import { tick } from './tick-use-case'
+
+/**
+ * Ticks until the signal aborts. One tick runs to its end before the next wait starts, so two
+ * ticks never overlap.
+ */
+export const runDaemon = async ({ onReady, projectDir, signal }: RunDaemonInput) => {
+  const config = await loadConfig(projectDir)
+  const board = await requireBoardByName({ name: config.board.adapter, projectDir })
+  const tickInterval = parseDuration(config.policy.daemon.tickInterval)
+
+  if (tickInterval) {
+    const store = openStore(projectDir)
+
+    try {
+      onReady()
+
+      while (!signal.aborted) {
+        await tick(store, { board, now: Date.now(), projectDir, stages: config.stages })
+        await Bun.sleep(tickInterval)
+      }
+    } finally {
+      closeStore(store)
+    }
+  }
+}

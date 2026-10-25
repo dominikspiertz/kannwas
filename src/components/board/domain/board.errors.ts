@@ -26,6 +26,8 @@ export class BoardUnavailableError extends AppError {
         return `Kannwas cannot find ${unavailableBoard.boardName} in this directory. ${unavailableBoard.hint}`
       case BoardProblem.SourceInvalid:
         return `Kannwas cannot read ${unavailableBoard.boardName} in this directory: ${unavailableBoard.message}`
+      case BoardProblem.Unknown:
+        return `The config names the board "${unavailableBoard.boardName}", which Kannwas cannot drive.`
       default:
         return unavailableBoard satisfies never
     }
