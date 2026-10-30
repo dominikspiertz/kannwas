@@ -165,8 +165,10 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   note inside a body is a `//` comment.
 - Mark every function that returns a Promise `async` and `return await` it (2026 list, 2.12): a
   Promise handed back without `await` leaves the function out of the stack trace.
-- Keep a `try` body to one call and put the work in a function of its own; a `catch` handles the
-  error with one call, or undoes what was done and then rethrows. Never nest one `try` in another.
+- Scope a `try` to one purpose: steps that need different handling go in functions of their own, one
+  `try` each, while a `try`/`finally` that only releases a resource may hold several calls. A `catch`
+  handles the error with one call, or undoes what was done and then rethrows. Never nest one `try` in
+  another.
 - Throw one `AppError` subclass per flow from the domain, in `<concept>.errors.ts`, and tell its causes
   apart with a const-object field (`problem`, `state`), not with a class each; data-access lets the DB
   throw.
