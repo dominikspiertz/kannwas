@@ -1,6 +1,7 @@
 export { DaemonUnavailableError } from './daemon.errors'
 export { DaemonProblem } from './daemon.types'
 export { runDaemon } from './run-daemon-use-case'
-export type { RunDaemonInput } from './run-daemon-use-case.types'
+export type { RunDaemonInput, RunDaemonResult } from './run-daemon-use-case.types'
+export { RunDaemonState } from './run-daemon-use-case.types'
 export { runTick } from './run-tick-use-case'
 export type { RunTickInput, RunTickResult } from './run-tick-use-case.types'

@@ -27,6 +27,11 @@ describe('daemon.errors', () => {
         },
         'Kannwas cannot use its store (/project/.kannwas/project.db): no such table: ticket. The file may be damaged or belong to another version of Kannwas.',
       ],
+      [
+        'a lock that was taken over',
+        { problem: DaemonProblem.LockLost },
+        'Another "kannwas up" took over the lock of this project while this one was not renewing it. This one stops.',
+      ],
     ])('says what is wrong for %s', (_description, unavailableDaemon, expectedMessage) => {
       const error = new DaemonUnavailableError(unavailableDaemon)
       expect(error.message).toBe(expectedMessage)

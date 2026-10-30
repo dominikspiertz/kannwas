@@ -11,7 +11,11 @@ import { InvalidConfigError } from '../../definition'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { initProject } from '../../definition/domain/init-project-use-case'
 import { findTicketByExternalId } from '../../ticket'
+import { claimDaemon, findDaemon, releaseDaemon } from '../data-access'
+import { createTestDaemon } from '../data-access/daemon.fixtures'
+import { DaemonProblem } from './daemon.types'
 import { runDaemon } from './run-daemon-use-case'
+import { RunDaemonState } from './run-daemon-use-case.types'
 
 describe('run-daemon-use-case', () => {
   const { stages } = createTestConfig()
@@ -34,6 +38,32 @@ describe('run-daemon-use-case', () => {
   const useBoard = (board: ReturnType<typeof createBoard> | undefined) =>
     // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
     spyOn(Board, 'findBoardByName').mockReturnValueOnce(board)
+
+  const otherPid = process.pid + 1
+  const msLockTtl = 60_000
+
+  // Replaces whoever holds the lock with a daemon of another process.
+  const holdLockAsOtherDaemon = () => {
+    const store = openStore(projectDir)
+    releaseDaemon(store, process.pid)
+    claimDaemon(
+      store,
+      createTestDaemon({
+        expiresAt: Date.now() + msLockTtl,
+        lastHeartbeat: Date.now(),
+        pid: otherPid,
+      })
+    )
+    closeStore(store)
+  }
+
+  const findLockHolder = () => {
+    const store = openStore(projectDir)
+    const daemon = findDaemon(store)
+    closeStore(store)
+
+    return daemon
+  }
 
   beforeEach(async () => {
     const now = freezeClock()
@@ -85,6 +115,98 @@ describe('run-daemon-use-case', () => {
       await runDaemon({ onReady, projectDir, signal: controller.signal })
 
       expect(onReady).toHaveBeenCalledTimes(1)
+    })
+
+    it('holds the lock while it ticks', async () => {
+      const board = createBoard()
+      let lockHolder: ReturnType<typeof findLockHolder>
+      spyOn(board, 'snapshot').mockImplementationOnce(() => {
+        lockHolder = findLockHolder()
+
+        return stopAfterThisTick()
+      })
+      useBoard(board)
+
+      await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(lockHolder).toMatchObject({ pid: process.pid })
+    })
+
+    it('frees the lock when it stops', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+
+      await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(findLockHolder()).toBeUndefined()
+    })
+
+    it('says it stopped when the signal aborts', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+
+      const runDaemonResult = await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(runDaemonResult).toEqual({ state: RunDaemonState.Stopped })
+    })
+
+    it('answers with the daemon that runs when another one holds the lock', async () => {
+      useBoard(createBoard())
+      holdLockAsOtherDaemon()
+
+      const runDaemonResult = await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(runDaemonResult).toMatchObject({
+        daemon: { pid: otherPid },
+        state: RunDaemonState.AlreadyRunning,
+      })
+    })
+
+    it('does not tick when another daemon holds the lock', async () => {
+      const board = createBoard()
+      const snapshot = spyOn(board, 'snapshot')
+      useBoard(board)
+      holdLockAsOtherDaemon()
+
+      await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(snapshot.mock.calls).toEqual([])
+    })
+
+    it('leaves the lock with the daemon that holds it', async () => {
+      useBoard(createBoard())
+      holdLockAsOtherDaemon()
+
+      await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(findLockHolder()).toMatchObject({ pid: otherPid })
+    })
+
+    it('stays quiet when another daemon holds the lock', async () => {
+      useBoard(createBoard())
+      holdLockAsOtherDaemon()
+
+      await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(onReady).not.toHaveBeenCalled()
+    })
+
+    it('stops when another daemon took the lock over', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => {
+        holdLockAsOtherDaemon()
+
+        return Promise.resolve([])
+      })
+      useBoard(board)
+
+      const daemon = runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      await expect(daemon).rejects.toThrow(
+        expect.objectContaining({ unavailableDaemon: { problem: DaemonProblem.LockLost } })
+      )
     })
 
     it('stays quiet when the project is refused', async () => {

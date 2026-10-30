@@ -7,6 +7,8 @@ export class DaemonUnavailableError extends AppError {
 
   static describe(unavailableDaemon: UnavailableDaemon) {
     switch (unavailableDaemon.problem) {
+      case DaemonProblem.LockLost:
+        return 'Another "kannwas up" took over the lock of this project while this one was not renewing it. This one stops.'
       case DaemonProblem.StoreLocked:
         return `Another process holds the store (${unavailableDaemon.storeLocation}). If another "kannwas up" runs for this project, stop it first.`
       case DaemonProblem.StoreMissing:

@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
+import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
+import { createTestDaemon } from './daemon.fixtures'
+import { claimDaemon, findDaemon, releaseDaemon, renewDaemon } from './daemon-repository'
+
+describe('daemon-repository', () => {
+  const msLockTtl = 5000
+  const msPastLock = msLockTtl + 1
+
+  let db: ReturnType<typeof createDb>['db']
+  let tempDir: ReturnType<typeof createDb>['tempDir']
+  let now: number
+
+  const createLiveDaemon = () =>
+    createTestDaemon({ expiresAt: now + msLockTtl, lastHeartbeat: now, startedAt: now })
+
+  beforeEach(() => {
+    ;({ db, tempDir } = createDb())
+    now = freezeClock()
+  })
+
+  afterEach(async () => {
+    restoreClock()
+    await destroyDb({ db, tempDir })
+  })
+
+  describe('claimDaemon', () => {
+    it('takes the lock when no daemon holds it', () => {
+      const payload = createLiveDaemon()
+
+      const claimed = claimDaemon(db, payload)
+
+      expect(claimed).toEqual(payload)
+    })
+
+    it('leaves the lock with a daemon that is alive', () => {
+      const holder = createLiveDaemon()
+      claimDaemon(db, holder)
+
+      const claimed = claimDaemon(db, createLiveDaemon())
+
+      expect(claimed).toBeUndefined()
+    })
+
+    it('keeps the live daemon in the lock when it refuses a second one', () => {
+      const holder = createLiveDaemon()
+      claimDaemon(db, holder)
+
+      claimDaemon(db, createLiveDaemon())
+
+      expect(findDaemon(db)).toEqual(holder)
+    })
+
+    it('takes the lock from a daemon whose lock expired', () => {
+      claimDaemon(db, createLiveDaemon())
+      const later = advanceClock(msPastLock)
+      const newcomer = createTestDaemon({
+        expiresAt: later + msLockTtl,
+        lastHeartbeat: later,
+        startedAt: later,
+      })
+
+      const claimed = claimDaemon(db, newcomer)
+
+      expect(claimed).toEqual(newcomer)
+    })
+  })
+
+  describe('findDaemon', () => {
+    it('finds no daemon when none holds the lock', () => {
+      const found = findDaemon(db)
+
+      expect(found).toBeUndefined()
+    })
+
+    it('finds the daemon that holds the lock', () => {
+      const payload = createLiveDaemon()
+      claimDaemon(db, payload)
+
+      const found = findDaemon(db)
+
+      expect(found).toEqual(payload)
+    })
+  })
+
+  describe('renewDaemon', () => {
+    it('moves the deadline of the daemon that holds the lock', () => {
+      const holder = createLiveDaemon()
+      claimDaemon(db, holder)
+      const later = advanceClock(msLockTtl)
+      const update = { expiresAt: later + msLockTtl, lastHeartbeat: later }
+
+      const renewed = renewDaemon(db, holder.pid, update)
+
+      expect(renewed).toEqual({ ...holder, ...update })
+    })
+
+    it('renews nothing for a daemon that does not hold the lock', () => {
+      const holder = createLiveDaemon()
+      claimDaemon(db, holder)
+
+      const renewed = renewDaemon(db, holder.pid + 1, {
+        expiresAt: now + msLockTtl,
+        lastHeartbeat: now,
+      })
+
+      expect(renewed).toBeUndefined()
+    })
+  })
+
+  describe('releaseDaemon', () => {
+    it('frees the lock of the daemon that holds it', () => {
+      const holder = createLiveDaemon()
+      claimDaemon(db, holder)
+
+      releaseDaemon(db, holder.pid)
+
+      expect(findDaemon(db)).toBeUndefined()
+    })
+
+    it('leaves the lock with a daemon other than the one that releases', () => {
+      const holder = createLiveDaemon()
+      claimDaemon(db, holder)
+
+      releaseDaemon(db, holder.pid + 1)
+
+      expect(findDaemon(db)).toEqual(holder)
+    })
+  })
+})

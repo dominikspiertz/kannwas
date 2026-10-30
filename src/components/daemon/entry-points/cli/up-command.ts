@@ -1,5 +1,7 @@
 import { log } from '@clack/prompts'
 import { runDaemon } from '../../domain/run-daemon-use-case'
+import type { RunDaemonResult } from '../../domain/run-daemon-use-case.types'
+import { RunDaemonState } from '../../domain/run-daemon-use-case.types'
 import type { RunUpCommandInput } from './up-command.types'
 import { UpExitCode } from './up-command.types'
 
@@ -19,12 +21,24 @@ export const runUpCommand = async ({ projectDir }: RunUpCommandInput) => {
     process.once(signalName, stopDaemon)
   }
 
+  let runDaemonResult: RunDaemonResult
+
   try {
-    await runDaemon({ onReady, projectDir, signal: controller.signal })
+    runDaemonResult = await runDaemon({ onReady, projectDir, signal: controller.signal })
   } finally {
     for (const signalName of stopSignals) {
       process.off(signalName, stopDaemon)
     }
+  }
+
+  if (runDaemonResult.state === RunDaemonState.AlreadyRunning) {
+    const { lastHeartbeat, pid, startedAt } = runDaemonResult.daemon
+
+    log.info(
+      `Already running for ${projectDir}: pid ${pid}, started ${new Date(startedAt).toISOString()}, last tick ${new Date(lastHeartbeat).toISOString()}.`
+    )
+
+    return UpExitCode.Success
   }
 
   log.success(`Stopped watching the board of ${projectDir}.`)

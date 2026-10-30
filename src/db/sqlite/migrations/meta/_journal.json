@@ -7,6 +7,13 @@
       "tag": "0000_init",
       "version": "6",
       "when": 1791188972566
+    },
+    {
+      "breakpoints": true,
+      "idx": 1,
+      "tag": "0001_daemon_lock",
+      "version": "6",
+      "when": 1793355103500
     }
   ],
   "version": "7"
