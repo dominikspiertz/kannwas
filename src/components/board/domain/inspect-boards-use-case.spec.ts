@@ -2,7 +2,7 @@ import { describe, expect, it, spyOn } from 'bun:test'
 import { createTestBoard } from './board.fixtures'
 import { BoardSourceState } from './board.types'
 import { inspectBoards } from './inspect-boards-use-case'
-import * as registryService from './registry-service'
+import * as RegistryService from './registry-service'
 
 describe('inspect-boards-use-case', () => {
   describe('inspectBoards', () => {
@@ -13,7 +13,7 @@ describe('inspect-boards-use-case', () => {
         source: { hint: 'Run init.', state: BoardSourceState.Missing },
       })
 
-      spyOn(registryService, 'listBoards').mockReturnValueOnce([emptyBoard, foundBoard])
+      spyOn(RegistryService, 'listBoards').mockReturnValueOnce([emptyBoard, foundBoard])
 
       const inspectedBoards = await inspectBoards({ projectDir: '/project' })
 

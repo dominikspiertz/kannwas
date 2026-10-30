@@ -5,7 +5,7 @@ import { backlogMdBoard } from './backlog-md-client'
 import type { BacklogMdTask } from './backlog-md-task-service.types'
 import { createTestBacklogMdTask, createTestBoardTicket } from './board.fixtures'
 import { BoardProblem } from './board.types'
-import * as toolClient from './tool-client'
+import * as ToolClient from './tool-client'
 import type { RunToolResult } from './tool-client.types'
 
 const createTaskListOutput = (tasks: BacklogMdTask[]) =>
@@ -35,7 +35,7 @@ describe('backlog-md-client', () => {
     })
 
     it('lists the tasks through the program, run in the project directory', async () => {
-      const runTool = spyOn(toolClient, 'runTool')
+      const runTool = spyOn(ToolClient, 'runTool')
       runTool.mockResolvedValueOnce({
         exitCode: 0,
         hasRun: true,
@@ -54,7 +54,7 @@ describe('backlog-md-client', () => {
 
     it('returns the tickets of the task list', async () => {
       const task = createTestBacklogMdTask()
-      spyOn(toolClient, 'runTool').mockResolvedValueOnce({
+      spyOn(ToolClient, 'runTool').mockResolvedValueOnce({
         exitCode: 0,
         hasRun: true,
         stderr: '',
@@ -86,7 +86,7 @@ describe('backlog-md-client', () => {
         'printed something else than expected',
       ],
     ])('treats %s as a broken tool', async (_, run, expectedMessage) => {
-      spyOn(toolClient, 'runTool').mockResolvedValueOnce(run)
+      spyOn(ToolClient, 'runTool').mockResolvedValueOnce(run)
 
       const snapshot = backlogMdBoard.snapshot(projectDir)
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import * as db from '../../../db'
+import * as Db from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import { resolveInstanceDir } from '../../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
@@ -12,8 +12,8 @@ describe('open-store-use-case', () => {
     let projectDir: FilePath
 
     const createStoreFile = () => {
-      const store = db.openStore(projectDir)
-      db.migrateStore(store)
+      const store = Db.openStore(projectDir)
+      Db.migrateStore(store)
 
       return store
     }
@@ -28,12 +28,12 @@ describe('open-store-use-case', () => {
     })
 
     it('opens a store that was migrated', async () => {
-      db.closeStore(createStoreFile())
+      Db.closeStore(createStoreFile())
 
       const store = await openStore(projectDir)
 
       expect(store).toBeDefined()
-      db.closeStore(store)
+      Db.closeStore(store)
     })
 
     it('refuses a project without a store file', async () => {
@@ -55,7 +55,7 @@ describe('open-store-use-case', () => {
     })
 
     it('refuses a store the migrations never reached', async () => {
-      db.closeStore(db.openStore(projectDir))
+      Db.closeStore(Db.openStore(projectDir))
 
       const openUnmigrated = openStore(projectDir)
 
@@ -73,7 +73,7 @@ describe('open-store-use-case', () => {
       const openHeld = openStore(projectDir)
 
       await expect(openHeld).rejects.toThrow(DaemonUnavailableError)
-      db.closeStore(holder)
+      Db.closeStore(holder)
     })
   })
 })

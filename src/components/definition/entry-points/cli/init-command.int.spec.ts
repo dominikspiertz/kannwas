@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
-import * as clack from '@clack/prompts'
-import * as db from '../../../../db'
+import * as ClackPrompts from '@clack/prompts'
+import * as Db from '../../../../db'
 import { locateStore } from '../../../../db'
 import type { FilePath } from '../../../../shared/utils'
 import { resolveInstanceDir } from '../../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../../shared/utils/testing/dir'
-import * as boardModule from '../../../board'
+import * as Board from '../../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../../board'
 import { createTestBoard } from '../../../board/domain/board.fixtures'
 import { createTestConfig } from '../../domain/config.fixtures'
@@ -27,13 +27,13 @@ describe('init-command', () => {
     beforeEach(() => {
       projectDir = createTempDir()
       now = freezeClock()
-      spyOn(boardModule, 'listBoards').mockReturnValue([board])
-      spyOn(clack, 'select').mockResolvedValue(board)
-      spyOn(clack, 'confirm').mockResolvedValue(true)
-      spyOn(clack.log, 'error').mockReturnValue()
-      spyOn(clack.log, 'info').mockReturnValue()
-      spyOn(clack.log, 'success').mockReturnValue()
-      spyOn(clack, 'outro').mockReturnValue()
+      spyOn(Board, 'listBoards').mockReturnValue([board])
+      spyOn(ClackPrompts, 'select').mockResolvedValue(board)
+      spyOn(ClackPrompts, 'confirm').mockResolvedValue(true)
+      spyOn(ClackPrompts.log, 'error').mockReturnValue()
+      spyOn(ClackPrompts.log, 'info').mockReturnValue()
+      spyOn(ClackPrompts.log, 'success').mockReturnValue()
+      spyOn(ClackPrompts, 'outro').mockReturnValue()
     })
 
     afterEach(async () => {
@@ -44,7 +44,7 @@ describe('init-command', () => {
     it('asks which board the project uses', async () => {
       await runInitCommand({ now, projectDir })
 
-      expect(clack.select).toHaveBeenCalledWith({
+      expect(ClackPrompts.select).toHaveBeenCalledWith({
         message: 'Which board does this project use?',
         options: [{ hint: 'found in this directory', label: board.name, value: board }],
       })
@@ -56,11 +56,11 @@ describe('init-command', () => {
         source: { hint: 'Run init.', state: BoardSourceState.Missing },
       })
 
-      spyOn(boardModule, 'listBoards').mockReturnValueOnce([emptyBoard, board])
+      spyOn(Board, 'listBoards').mockReturnValueOnce([emptyBoard, board])
 
       await runInitCommand({ now, projectDir })
 
-      expect(clack.select).toHaveBeenCalledWith(
+      expect(ClackPrompts.select).toHaveBeenCalledWith(
         expect.objectContaining({
           options: [
             { hint: 'not found in this directory yet', label: 'empty', value: emptyBoard },
@@ -75,11 +75,11 @@ describe('init-command', () => {
         source: { message: 'bad yaml', state: BoardSourceState.Invalid },
       })
 
-      spyOn(boardModule, 'listBoards').mockReturnValueOnce([brokenBoard])
+      spyOn(Board, 'listBoards').mockReturnValueOnce([brokenBoard])
 
       await Promise.allSettled([runInitCommand({ now, projectDir })])
 
-      expect(clack.select).toHaveBeenCalledWith(
+      expect(ClackPrompts.select).toHaveBeenCalledWith(
         expect.objectContaining({
           options: [expect.objectContaining({ hint: 'found, but its config cannot be read' })],
         })
@@ -91,9 +91,9 @@ describe('init-command', () => {
         name: 'other',
         source: { state: BoardSourceState.Found, statuses: ['Ready', 'Done'] },
       })
-      spyOn(clack, 'select').mockResolvedValueOnce(otherBoard)
+      spyOn(ClackPrompts, 'select').mockResolvedValueOnce(otherBoard)
 
-      spyOn(boardModule, 'listBoards').mockReturnValueOnce([board, otherBoard])
+      spyOn(Board, 'listBoards').mockReturnValueOnce([board, otherBoard])
 
       await runInitCommand({ now, projectDir })
 
@@ -102,7 +102,7 @@ describe('init-command', () => {
     })
 
     it('writes nothing after the board choice is cancelled', async () => {
-      spyOn(clack, 'isCancel').mockReturnValueOnce(true)
+      spyOn(ClackPrompts, 'isCancel').mockReturnValueOnce(true)
 
       await runInitCommand({ now, projectDir })
 
@@ -112,7 +112,7 @@ describe('init-command', () => {
     it('asks for the directory it is about to use', async () => {
       await runInitCommand({ now, projectDir })
 
-      expect(clack.confirm).toHaveBeenCalledWith({
+      expect(ClackPrompts.confirm).toHaveBeenCalledWith({
         message: `Create a Kannwas project in ${projectDir} on ${board.name}?`,
       })
     })
@@ -129,11 +129,11 @@ describe('init-command', () => {
 
     it('tells where it initialized', async () => {
       await runInitCommand({ now, projectDir })
-      expect(clack.log.success).toHaveBeenCalledWith(`Initialized Kannwas in ${projectDir}.`)
+      expect(ClackPrompts.log.success).toHaveBeenCalledWith(`Initialized Kannwas in ${projectDir}.`)
     })
 
     it('succeeds without changing anything after a no', async () => {
-      spyOn(clack, 'confirm').mockResolvedValueOnce(false)
+      spyOn(ClackPrompts, 'confirm').mockResolvedValueOnce(false)
 
       const exitCode = await runInitCommand({ now, projectDir })
 
@@ -141,7 +141,7 @@ describe('init-command', () => {
     })
 
     it('writes nothing after a cancel', async () => {
-      spyOn(clack, 'isCancel').mockReturnValueOnce(false).mockReturnValueOnce(true)
+      spyOn(ClackPrompts, 'isCancel').mockReturnValueOnce(false).mockReturnValueOnce(true)
 
       await runInitCommand({ now, projectDir })
 
@@ -149,7 +149,7 @@ describe('init-command', () => {
     })
 
     it('writes nothing after a no', async () => {
-      spyOn(clack, 'confirm').mockResolvedValueOnce(false)
+      spyOn(ClackPrompts, 'confirm').mockResolvedValueOnce(false)
 
       await runInitCommand({ now, projectDir })
 
@@ -169,7 +169,7 @@ describe('init-command', () => {
 
       await runInitCommand({ now, projectDir })
 
-      expect(clack.log.info).toHaveBeenCalledWith(
+      expect(ClackPrompts.log.info).toHaveBeenCalledWith(
         'This project is already initialized. Nothing was changed.'
       )
     })
@@ -190,7 +190,7 @@ describe('init-command', () => {
 
       await runInitCommand({ now, projectDir })
 
-      expect(clack.log.error).toHaveBeenCalledWith(expect.stringContaining(expectedText))
+      expect(ClackPrompts.log.error).toHaveBeenCalledWith(expect.stringContaining(expectedText))
     })
 
     it('tells how to recover a damaged project', async () => {
@@ -199,7 +199,7 @@ describe('init-command', () => {
 
       await runInitCommand({ now, projectDir })
 
-      expect(clack.log.error).toHaveBeenCalledWith(
+      expect(ClackPrompts.log.error).toHaveBeenCalledWith(
         expect.stringContaining('Restore config.yaml from version control')
       )
     })
@@ -209,13 +209,13 @@ describe('init-command', () => {
 
       await runInitCommand({ now, projectDir })
 
-      expect(clack.log.error).toHaveBeenCalledWith(
+      expect(ClackPrompts.log.error).toHaveBeenCalledWith(
         expect.stringContaining(`cannot read its existing store (${locateStore(projectDir)})`)
       )
     })
 
     it('lets the error of a store that cannot be set up reach the error handler', async () => {
-      spyOn(db, 'openStore').mockImplementationOnce(() => {
+      spyOn(Db, 'openStore').mockImplementationOnce(() => {
         throw new Error('disk full')
       })
 
@@ -225,7 +225,7 @@ describe('init-command', () => {
     })
 
     it('names the reason when the store cannot be set up', async () => {
-      spyOn(db, 'openStore').mockImplementationOnce(() => {
+      spyOn(Db, 'openStore').mockImplementationOnce(() => {
         throw new Error('disk full')
       })
 
@@ -241,8 +241,8 @@ describe('init-command', () => {
         source: { hint: 'Run "backlog init" first.', state: BoardSourceState.Missing },
       })
 
-      spyOn(boardModule, 'listBoards').mockReturnValueOnce([unavailableBoard])
-      spyOn(clack, 'select').mockResolvedValueOnce(unavailableBoard)
+      spyOn(Board, 'listBoards').mockReturnValueOnce([unavailableBoard])
+      spyOn(ClackPrompts, 'select').mockResolvedValueOnce(unavailableBoard)
 
       const initializeWithoutBoard = runInitCommand({ now, projectDir })
 
@@ -250,7 +250,7 @@ describe('init-command', () => {
     })
 
     it('does not hide an error it does not know', async () => {
-      spyOn(db, 'storeExists').mockRejectedValueOnce(new Error('unexpected'))
+      spyOn(Db, 'storeExists').mockRejectedValueOnce(new Error('unexpected'))
 
       const runAgain = runInitCommand({ now, projectDir })
 

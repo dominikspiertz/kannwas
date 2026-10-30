@@ -3,8 +3,8 @@ import { closeStore, openStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
-import type { Board, BoardTicket } from '../../board'
-import * as boardModule from '../../board'
+import type { BoardTicket } from '../../board'
+import * as Board from '../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../board'
 import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
 import { InvalidConfigError } from '../../definition'
@@ -31,9 +31,9 @@ describe('run-daemon-use-case', () => {
 
   const createBoard = () => createTestBoard({ source: { state: BoardSourceState.Found, statuses } })
 
-  const useBoard = (board: Board | undefined) =>
+  const useBoard = (board: ReturnType<typeof createBoard> | undefined) =>
     // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
-    spyOn(boardModule, 'findBoardByName').mockReturnValueOnce(board)
+    spyOn(Board, 'findBoardByName').mockReturnValueOnce(board)
 
   beforeEach(async () => {
     const now = freezeClock()

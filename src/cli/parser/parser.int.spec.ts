@@ -1,5 +1,5 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import * as clack from '@clack/prompts'
+import * as ClackPrompts from '@clack/prompts'
 import { AppError } from '../../shared/errors'
 import { runParser } from './parser'
 import { CliExitCode } from './parser.types'
@@ -18,7 +18,7 @@ describe('parser', () => {
     })
 
     it('fails when the command ends with an operational error', async () => {
-      spyOn(clack.log, 'error').mockReturnValueOnce()
+      spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
       const failingInit = spyOn({ run: async () => CliExitCode.Success }, 'run')
       failingInit.mockRejectedValueOnce(new AppError('not-ready', 'The board is not ready.'))
       const commands = { init: failingInit }

@@ -4,7 +4,7 @@ import { resolveInstanceDir } from '../../../shared/utils'
 import { InvalidConfigError } from './config.errors'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
-import * as configFileClient from './config-file-client'
+import * as ConfigFileClient from './config-file-client'
 import type { ConfigFileRead } from './config-file-client.types'
 import { inspectConfig, loadConfig } from './load-config-use-case'
 
@@ -17,7 +17,7 @@ const configText = YAML.stringify(testConfig)
 describe('load-config-use-case', () => {
   describe('inspectConfig', () => {
     it('reads the files of the project it is given', async () => {
-      const readConfigFiles = spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce([])
+      const readConfigFiles = spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce([])
 
       await inspectConfig(projectDir)
 
@@ -25,7 +25,7 @@ describe('load-config-use-case', () => {
     })
 
     it('reports no config when neither file exists', async () => {
-      spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce([
+      spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce([
         { exists: false, path: yamlPath },
         { exists: false, path: ymlPath },
       ])
@@ -36,7 +36,7 @@ describe('load-config-use-case', () => {
     })
 
     it('names both files when both exist', async () => {
-      spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce([
+      spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce([
         { exists: true, path: yamlPath, text: configText },
         { exists: true, path: ymlPath, text: configText },
       ])
@@ -50,7 +50,7 @@ describe('load-config-use-case', () => {
     })
 
     it('reports a file that cannot be read, with the reason', async () => {
-      spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce([
+      spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce([
         { error: new Error('permission denied'), exists: true, path: yamlPath },
         { exists: false, path: ymlPath },
       ])
@@ -68,7 +68,7 @@ describe('load-config-use-case', () => {
       ['config.yaml', yamlPath, ymlPath],
       ['config.yml', ymlPath, yamlPath],
     ])('loads the config from %s', async (_, presentPath, missingPath) => {
-      spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce([
+      spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce([
         { exists: true, path: presentPath, text: configText },
         { exists: false, path: missingPath },
       ])
@@ -83,7 +83,7 @@ describe('load-config-use-case', () => {
       ['a newer version', 'version: 99\n', ConfigState.Future],
       ['a file with problems', 'version: 1\n', ConfigState.Invalid],
     ])('hands %s to the parser', async (_, text, expectedState) => {
-      spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce([
+      spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce([
         { exists: true, path: yamlPath, text },
         { exists: false, path: ymlPath },
       ])
@@ -96,7 +96,7 @@ describe('load-config-use-case', () => {
 
   describe('loadConfig', () => {
     it('returns the resolved config', async () => {
-      spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce([
+      spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce([
         { exists: true, path: yamlPath, text: configText },
         { exists: false, path: ymlPath },
       ])
@@ -120,7 +120,7 @@ describe('load-config-use-case', () => {
       ['a newer version', [{ exists: true, path: yamlPath, text: 'version: 99\n' }]],
       ['a file with problems', [{ exists: true, path: yamlPath, text: 'version: 1\n' }]],
     ])('throws InvalidConfigError for %s', async (_, configFileReads) => {
-      spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce(configFileReads)
+      spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce(configFileReads)
 
       const loadAgain = loadConfig(projectDir)
 
@@ -128,7 +128,7 @@ describe('load-config-use-case', () => {
     })
 
     it('keeps the config state on the error it throws', async () => {
-      spyOn(configFileClient, 'readConfigFiles').mockResolvedValueOnce([])
+      spyOn(ConfigFileClient, 'readConfigFiles').mockResolvedValueOnce([])
 
       const loadAgain = loadConfig(projectDir)
 

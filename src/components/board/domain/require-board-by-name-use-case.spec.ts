@@ -2,7 +2,7 @@ import { describe, expect, it, spyOn } from 'bun:test'
 import { BoardUnavailableError } from './board.errors'
 import { createTestBoard } from './board.fixtures'
 import type { Board } from './board.types'
-import * as registryService from './registry-service'
+import * as RegistryService from './registry-service'
 import { requireBoardByName } from './require-board-by-name-use-case'
 
 describe('require-board-by-name-use-case', () => {
@@ -11,7 +11,7 @@ describe('require-board-by-name-use-case', () => {
 
     const findBoardAs = (board: Board | undefined) =>
       // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
-      spyOn(registryService, 'findBoardByName').mockReturnValueOnce(board)
+      spyOn(RegistryService, 'findBoardByName').mockReturnValueOnce(board)
 
     it('returns the board the name belongs to', async () => {
       const board = createTestBoard()

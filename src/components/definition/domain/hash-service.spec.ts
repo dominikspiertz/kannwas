@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { YAML } from 'bun'
-import * as canonicalizeModule from 'canonicalize'
+import * as Canonicalize from 'canonicalize'
 import { createTestConfig } from './config.fixtures'
 import { configSchema } from './config-schema'
 import { hashDefinition } from './hash-service'
@@ -136,7 +136,7 @@ describe('hash-service', () => {
     })
 
     it('throws when the definition canonicalizes to nothing', () => {
-      spyOn(canonicalizeModule, 'default').mockReturnValueOnce(undefined)
+      spyOn(Canonicalize, 'default').mockReturnValueOnce(undefined)
 
       const hashNothing = () => hashDefinition({ agentFiles, config })
 
