@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
@@ -17,13 +18,16 @@ describe('checklist-item-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
   let ticket: ReturnType<typeof createTicket>
+  let now: number
 
   beforeEach(() => {
     ;({ db, tempDir } = createDb())
+    now = freezeClock()
     ticket = createTicket(db, createTestTicket())
   })
 
   afterEach(async () => {
+    restoreClock()
     await destroyDb({ db, tempDir })
   })
 
@@ -58,7 +62,7 @@ describe('checklist-item-repository', () => {
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
     )
 
-    const update = { satisfiedAt: 5000, satisfiedByRun: run.id }
+    const update = { satisfiedAt: now, satisfiedByRun: run.id }
     const satisfied = satisfyChecklistItem(db, checklistItem.id, update)
 
     expect(satisfied).toEqual({ ...checklistItem, ...update })

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
@@ -19,9 +20,13 @@ describe('lease-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
   let run: ReturnType<typeof startRun>
+  let now: number
+
+  const msLeaseTtl = 5000
 
   beforeEach(() => {
     ;({ db, tempDir } = createDb())
+    now = freezeClock()
 
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
@@ -33,6 +38,7 @@ describe('lease-repository', () => {
   })
 
   afterEach(async () => {
+    restoreClock()
     await destroyDb({ db, tempDir })
   })
 
@@ -86,7 +92,7 @@ describe('lease-repository', () => {
 
   it('renews the heartbeat and expiry', () => {
     const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
-    const update = { expiresAt: 9000, lastHeartbeat: 8000 }
+    const update = { expiresAt: now + msLeaseTtl, lastHeartbeat: now }
 
     claimLease(db, payload)
     const renewed = renewLease(db, run.id, update)
@@ -95,8 +101,11 @@ describe('lease-repository', () => {
   })
 
   it('removes only the lease that is past its expiry', () => {
-    const now = 3000
-    const stale = createTestLease({ expiresAt: 1000, runId: run.id, ticketId: run.ticketId })
+    const stale = createTestLease({
+      expiresAt: now - msLeaseTtl,
+      runId: run.id,
+      ticketId: run.ticketId,
+    })
 
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
@@ -106,7 +115,11 @@ describe('lease-repository', () => {
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: liveTicket.id })
     )
 
-    const live = createTestLease({ expiresAt: 5000, runId: liveRun.id, ticketId: liveRun.ticketId })
+    const live = createTestLease({
+      expiresAt: now + msLeaseTtl,
+      runId: liveRun.id,
+      ticketId: liveRun.ticketId,
+    })
     claimLease(db, stale)
     claimLease(db, live)
     const expired = removeExpiredLeases(db, now)

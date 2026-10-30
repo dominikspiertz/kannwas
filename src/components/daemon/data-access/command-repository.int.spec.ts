@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { createTestCommand } from './command.fixtures'
 import { dequeueNextCommand, enqueueCommand, recordCommandError } from './command-repository'
@@ -6,18 +7,22 @@ import { dequeueNextCommand, enqueueCommand, recordCommandError } from './comman
 describe('command-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
+  let now: number
+
+  const msBetweenCommands = 1000
 
   beforeEach(() => {
     ;({ db, tempDir } = createDb())
+    now = freezeClock()
   })
 
   afterEach(async () => {
+    restoreClock()
     await destroyDb({ db, tempDir })
   })
 
   it('enqueues a command that is then dequeued', () => {
     const payload = createTestCommand()
-    const now = 2000
 
     enqueueCommand(db, payload)
     const dequeued = dequeueNextCommand(db, now)
@@ -26,9 +31,8 @@ describe('command-repository', () => {
   })
 
   it('dequeues the oldest unconsumed command first', () => {
-    const older = createTestCommand({ createdAt: 1000 })
-    const newer = createTestCommand({ createdAt: 2000 })
-    const now = 3000
+    const older = createTestCommand({ createdAt: now - 2 * msBetweenCommands })
+    const newer = createTestCommand({ createdAt: now - msBetweenCommands })
 
     enqueueCommand(db, newer)
     enqueueCommand(db, older)
@@ -39,8 +43,8 @@ describe('command-repository', () => {
 
   it('never dequeues the same command twice', () => {
     const payload = createTestCommand()
-    const firstClaim = 2000
-    const secondClaim = 3000
+    const firstClaim = now
+    const secondClaim = advanceClock(msBetweenCommands)
 
     enqueueCommand(db, payload)
     dequeueNextCommand(db, firstClaim)
@@ -52,18 +56,15 @@ describe('command-repository', () => {
   it('records an error on a command after it fails', () => {
     const payload = createTestCommand()
     const error = 'board adapter unreachable'
-    const claimedAt = 2000
 
     enqueueCommand(db, payload)
-    dequeueNextCommand(db, claimedAt)
+    dequeueNextCommand(db, now)
     const recorded = recordCommandError(db, payload.id, error)
 
-    expect(recorded).toEqual({ ...payload, consumedAt: claimedAt, error })
+    expect(recorded).toEqual({ ...payload, consumedAt: now, error })
   })
 
   it('dequeues nothing when the queue is empty', () => {
-    const now = 1000
-
     const dequeued = dequeueNextCommand(db, now)
 
     expect(dequeued).toBeUndefined()
