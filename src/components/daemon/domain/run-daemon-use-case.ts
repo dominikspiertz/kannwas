@@ -12,11 +12,13 @@ import { RunDaemonState } from './run-daemon-use-case.types'
 import { runTick } from './run-tick-use-case'
 
 const msLockGrace = 30_000
+const msWakeInterval = 250
 
 /**
  * Ticks until the signal aborts. One tick runs to its end before the next wait starts, so two
- * ticks never overlap. A project has one daemon: when another one holds the lock, this one ticks
- * not at all and answers with the one that does.
+ * ticks never overlap. The wait is cut into short sleeps, so a stop is seen within one of them
+ * and not after a whole tick interval. A project has one daemon: when another one holds the lock,
+ * this one ticks not at all and answers with the one that does.
  */
 export const runDaemon = async ({
   onReady,
@@ -41,10 +43,18 @@ export const runDaemon = async ({
 
       onReady()
 
+      let nextTickAt = Date.now()
+
       while (!signal.aborted) {
-        renewDaemonLock(store, { now: Date.now(), pid, ttl })
-        await runTick(store, { board, now: Date.now(), projectDir, stages: config.stages })
-        await Bun.sleep(tickInterval)
+        if (Date.now() >= nextTickAt) {
+          renewDaemonLock(store, { now: Date.now(), pid, ttl })
+          await runTick(store, { board, now: Date.now(), projectDir, stages: config.stages })
+          nextTickAt = Date.now() + tickInterval
+        }
+
+        // The sleep ends nothing: it paces the loop. A stop is seen when the loop comes back to
+        // its condition, so a short sleep makes the stop fast and a tick still waits for nextTickAt.
+        await Bun.sleep(msWakeInterval)
       }
     } finally {
       releaseDaemon(store, pid)

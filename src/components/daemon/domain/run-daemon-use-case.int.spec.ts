@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { closeStore, openStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
-import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
+import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import type { BoardTicket } from '../../board'
 import * as Board from '../../board'
@@ -22,6 +22,8 @@ describe('run-daemon-use-case', () => {
   const statuses = stages.map(({ label }) => label)
   const [firstStatus] = statuses
   const tickCount = 3
+  const msTickInterval = 1000
+  const msWakeInterval = 250
 
   let projectDir: FilePath
   let controller: AbortController
@@ -70,7 +72,11 @@ describe('run-daemon-use-case', () => {
     projectDir = createTempDir()
     controller = new AbortController()
     onReady = mock()
-    spyOn(Bun, 'sleep').mockResolvedValue()
+    spyOn(Bun, 'sleep').mockImplementation(() => {
+      advanceClock(msWakeInterval)
+
+      return Promise.resolve()
+    })
     await initProject({ board: createBoard(), now, projectDir })
   })
 
@@ -105,6 +111,43 @@ describe('run-daemon-use-case', () => {
       await runDaemon({ onReady, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual(Array.from({ length: tickCount }, () => [projectDir]))
+    })
+
+    it('waits the tick interval between two ticks', async () => {
+      const board = createBoard()
+      let firstTickAt = 0
+      let secondTickAt = 0
+      spyOn(board, 'snapshot')
+        .mockImplementationOnce(() => {
+          firstTickAt = Date.now()
+
+          return Promise.resolve([])
+        })
+        .mockImplementationOnce(() => {
+          secondTickAt = Date.now()
+
+          return stopAfterThisTick()
+        })
+      useBoard(board)
+
+      await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(secondTickAt - firstTickAt).toBe(msTickInterval)
+    })
+
+    it('stops during the wait without another tick', async () => {
+      const board = createBoard()
+      const snapshot = spyOn(board, 'snapshot').mockResolvedValueOnce([])
+      spyOn(Bun, 'sleep').mockImplementationOnce(() => {
+        controller.abort()
+
+        return Promise.resolve()
+      })
+      useBoard(board)
+
+      await runDaemon({ onReady, projectDir, signal: controller.signal })
+
+      expect(snapshot.mock.calls).toEqual([[projectDir]])
     })
 
     it('says it is ready before the first tick', async () => {
