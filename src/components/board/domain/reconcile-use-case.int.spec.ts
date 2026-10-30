@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { findTicketByExternalId } from '../../ticket'
 import { createTestBoard, createTestBoardTicket } from './board.fixtures'
+import type { Board } from './board.types'
 import { reconcileBoard } from './reconcile-use-case'
 
 describe('reconcile-use-case', () => {
   const projectDir = '/project'
-  const { stages } = createTestConfig()
-  const [firstStage] = stages
+  const firstStage = { id: 'first', label: 'First' }
+  const secondStage = { id: 'second', label: 'Second' }
+  const thirdStage = { id: 'third', label: 'Third' }
+  const stages = [firstStage, secondStage, thirdStage]
 
   let now: number
   let db: ReturnType<typeof createDb>['db']
@@ -27,16 +29,16 @@ describe('reconcile-use-case', () => {
 
   describe('reconcileBoard', () => {
     it('adopts a board ticket in the stage of its column', async () => {
-      const boardTicket = createTestBoardTicket({ status: firstStage?.label })
+      const boardTicket = createTestBoardTicket({ status: firstStage.label })
       const board = createTestBoard({ tickets: [boardTicket] })
 
       await reconcileBoard(db, { board, now, projectDir, stages })
 
-      expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({ stageId: firstStage?.id })
+      expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({ stageId: firstStage.id })
     })
 
     it('reports the tickets it adopted', async () => {
-      const boardTicket = createTestBoardTicket({ status: firstStage?.label })
+      const boardTicket = createTestBoardTicket({ status: firstStage.label })
       const board = createTestBoard({ tickets: [boardTicket] })
 
       const { adoptedTickets } = await reconcileBoard(db, { board, now, projectDir, stages })
@@ -46,7 +48,7 @@ describe('reconcile-use-case', () => {
 
     it('adopts a board ticket only once', async () => {
       const board = createTestBoard({
-        tickets: [createTestBoardTicket({ status: firstStage?.label })],
+        tickets: [createTestBoardTicket({ status: firstStage.label })],
       })
       await reconcileBoard(db, { board, now, projectDir, stages })
 
@@ -71,6 +73,109 @@ describe('reconcile-use-case', () => {
       await reconcileBoard(db, { board, now, projectDir, stages })
 
       expect(findTicketByExternalId(db, boardTicket.id)).toBeUndefined()
+    })
+
+    describe('a ticket Kannwas already knows', () => {
+      const reconcileTestBoard = (board: Board) =>
+        reconcileBoard(db, { board, now, projectDir, stages })
+
+      const adoptOnFirstStage = async () => {
+        const boardTicket = createTestBoardTicket({ status: firstStage.label })
+        const tickets = [boardTicket]
+        const board = createTestBoard({ tickets })
+        await reconcileTestBoard(board)
+
+        return { board, boardTicket, tickets }
+      }
+
+      it('takes over a move of one stage forward', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        tickets[0] = { ...boardTicket, status: secondStage.label }
+
+        await reconcileTestBoard(board)
+
+        expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({
+          boardStageId: secondStage.id,
+          stageId: secondStage.id,
+        })
+      })
+
+      it('reports the ticket it moved', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        tickets[0] = { ...boardTicket, status: secondStage.label }
+
+        const { movedTickets } = await reconcileTestBoard(board)
+
+        expect(movedTickets.map(({ externalId }) => externalId)).toEqual([boardTicket.id])
+      })
+
+      it('takes over a move back', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        tickets[0] = { ...boardTicket, status: secondStage.label }
+        await reconcileTestBoard(board)
+        tickets[0] = { ...boardTicket, status: firstStage.label }
+
+        await reconcileTestBoard(board)
+
+        expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({
+          stageId: firstStage.id,
+        })
+      })
+
+      it('takes over a move over a stage', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        tickets[0] = { ...boardTicket, status: thirdStage.label }
+
+        await reconcileTestBoard(board)
+
+        expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({
+          boardStageId: thirdStage.id,
+          stageId: thirdStage.id,
+        })
+      })
+
+      it('refreshes the board fields when only the assignee changed', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        tickets[0] = { ...boardTicket, assignees: ['@ramsay'] }
+
+        await reconcileTestBoard(board)
+
+        expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({
+          boardAssignee: '@ramsay',
+          stageId: firstStage.id,
+        })
+      })
+
+      it('reports the ticket whose board fields it refreshed', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        tickets[0] = { ...boardTicket, assignees: ['@ramsay'] }
+
+        const { refreshedTickets } = await reconcileTestBoard(board)
+
+        expect(refreshedTickets.map(({ externalId }) => externalId)).toEqual([boardTicket.id])
+      })
+
+      it('does nothing when the board did not change', async () => {
+        const { board } = await adoptOnFirstStage()
+
+        const result = await reconcileTestBoard(board)
+
+        expect(result).toEqual({
+          adoptedTickets: [],
+          movedTickets: [],
+          refreshedTickets: [],
+          unmappedBoardTickets: [],
+        })
+      })
+
+      it('leaves a ticket alone that the board moved to a column that is no stage', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        tickets[0] = { ...boardTicket, status: 'Nowhere' }
+
+        const { unmappedBoardTickets } = await reconcileTestBoard(board)
+
+        expect(unmappedBoardTickets).toEqual([tickets[0]])
+      })
     })
   })
 })

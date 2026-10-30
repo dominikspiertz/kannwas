@@ -65,7 +65,7 @@ describe('board-ticket-service', () => {
       })
     })
 
-    it('mirrors the first assignee the board shows', () => {
+    it('takes the first assignee the board shows', () => {
       const boardTicket = createTestBoardTicket({ assignees: ['@ramsay', '@stark'] })
 
       const payload = createTicketPayload({ boardTicket, now, stageId: 'to-do' })
@@ -73,7 +73,7 @@ describe('board-ticket-service', () => {
       expect(payload.boardAssignee).toBe('@ramsay')
     })
 
-    it('mirrors no assignee as an empty string', () => {
+    it('takes no assignee as an empty string', () => {
       const payload = createTicketPayload({
         boardTicket: createTestBoardTicket({ assignees: [] }),
         now,

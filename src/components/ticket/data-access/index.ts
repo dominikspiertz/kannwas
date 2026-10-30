@@ -4,4 +4,9 @@ export {
   findChecklistItemsByTicketId,
   satisfyChecklistItem,
 } from './checklist-item-repository'
-export { createTicket, findTicketByExternalId, findTicketById } from './ticket-repository'
+export {
+  createTicket,
+  findTicketByExternalId,
+  findTicketById,
+  updateTicket,
+} from './ticket-repository'

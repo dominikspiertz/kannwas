@@ -11,3 +11,9 @@ export const findTicketById = (db: BunSQLiteDatabase, id: Ticket['id']) =>
 
 export const findTicketByExternalId = (db: BunSQLiteDatabase, externalId: Ticket['externalId']) =>
   db.select().from(ticket).where(eq(ticket.externalId, externalId)).get()
+
+export const updateTicket = (
+  db: BunSQLiteDatabase,
+  id: Ticket['id'],
+  payload: Partial<typeof ticket.$inferInsert>
+) => db.update(ticket).set(payload).where(eq(ticket.id, id)).returning().get()

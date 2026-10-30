@@ -1,7 +1,8 @@
+import type { Ticket } from '../../ticket'
 import type { BoardTicket } from './board.types'
 
-export interface CreateTicketPayloadInput {
+export interface TicketPayloadInput {
   boardTicket: BoardTicket
   now: number
-  stageId: string
+  stageId: Ticket['stageId']
 }
