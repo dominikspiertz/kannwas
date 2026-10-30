@@ -40,3 +40,15 @@ export interface DaemonLockInput {
   pid: Daemon['pid']
   ttl: number
 }
+
+export const DaemonStopProblem = {
+  Denied: 'denied',
+  Timeout: 'timeout',
+} as const
+
+export type DaemonStopProblem = (typeof DaemonStopProblem)[keyof typeof DaemonStopProblem]
+
+export interface StoppedDaemonFailure {
+  daemon: Daemon
+  problem: DaemonStopProblem
+}
