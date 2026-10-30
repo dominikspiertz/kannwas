@@ -8,7 +8,7 @@ const stopSignals = ['SIGINT', 'SIGTERM'] as const
 export const runUpCommand = async ({ projectDir }: RunUpCommandInput) => {
   const controller = new AbortController()
 
-  const stop = (signalName: NodeJS.Signals) => {
+  const stopDaemon = (signalName: NodeJS.Signals) => {
     log.info(`Received ${signalName}. Finishing the current tick, then stopping.`)
     controller.abort()
   }
@@ -16,14 +16,14 @@ export const runUpCommand = async ({ projectDir }: RunUpCommandInput) => {
   const onReady = () => log.info(`Watching the board of ${projectDir}. Press Ctrl-C to stop.`)
 
   for (const signalName of stopSignals) {
-    process.once(signalName, stop)
+    process.once(signalName, stopDaemon)
   }
 
   try {
     await runDaemon({ onReady, projectDir, signal: controller.signal })
   } finally {
     for (const signalName of stopSignals) {
-      process.off(signalName, stop)
+      process.off(signalName, stopDaemon)
     }
   }
 

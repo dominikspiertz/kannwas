@@ -59,29 +59,29 @@ const snapshot: Board['snapshot'] = async projectDir => {
     })
   }
 
-  const run = await runTool({
+  const runToolResult = await runTool({
     args: ['task', 'list', '--json'],
     executable: tool.executable,
     projectDir,
   })
 
-  if (!run.hasRun) {
+  if (!runToolResult.hasRun) {
     throw new BoardUnavailableError({
-      message: run.message,
+      message: runToolResult.message,
       problem: BoardProblem.ToolBroken,
       tool,
     })
   }
 
-  if (run.exitCode !== 0) {
+  if (runToolResult.exitCode !== 0) {
     throw new BoardUnavailableError({
-      message: run.stderr.trim() || `exit code ${run.exitCode}`,
+      message: runToolResult.stderr.trim() || `exit code ${runToolResult.exitCode}`,
       problem: BoardProblem.ToolBroken,
       tool,
     })
   }
 
-  const parseBacklogMdTaskListResult = parseBacklogMdTaskList(run.stdout)
+  const parseBacklogMdTaskListResult = parseBacklogMdTaskList(runToolResult.stdout)
 
   if (parseBacklogMdTaskListResult.state === BacklogMdTaskListState.Invalid) {
     throw new BoardUnavailableError({
