@@ -4,9 +4,9 @@ import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { findTicketByExternalId } from '../../ticket'
-import { tick } from './tick-use-case'
+import { runTick } from './run-tick-use-case'
 
-describe('tick-use-case', () => {
+describe('run-tick-use-case', () => {
   const projectDir = '/project'
   const { stages } = createTestConfig()
   const [firstStage] = stages
@@ -25,12 +25,12 @@ describe('tick-use-case', () => {
     await destroyDb({ db, tempDir })
   })
 
-  describe('tick', () => {
+  describe('runTick', () => {
     it('adopts a task that appeared on the board', async () => {
       const boardTicket = createTestBoardTicket({ status: firstStage?.label })
       const board = createTestBoard({ tickets: [boardTicket] })
 
-      await tick(db, { board, now, projectDir, stages })
+      await runTick(db, { board, now, projectDir, stages })
 
       expect(findTicketByExternalId(db, boardTicket.id)).toBeDefined()
     })
@@ -39,10 +39,10 @@ describe('tick-use-case', () => {
       const boardTicket = createTestBoardTicket({ status: firstStage?.label })
       const tickets = [createTestBoardTicket({ status: firstStage?.label })]
       const board = createTestBoard({ tickets })
-      await tick(db, { board, now, projectDir, stages })
+      await runTick(db, { board, now, projectDir, stages })
       tickets.push(boardTicket)
 
-      await tick(db, { board, now, projectDir, stages })
+      await runTick(db, { board, now, projectDir, stages })
 
       expect(findTicketByExternalId(db, boardTicket.id)).toBeDefined()
     })

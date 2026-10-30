@@ -4,7 +4,7 @@ import { requireBoardByName } from '../../board'
 import { loadConfig } from '../../definition'
 import { openStore } from './open-store-use-case'
 import type { RunDaemonInput } from './run-daemon-use-case.types'
-import { tick } from './tick-use-case'
+import { runTick } from './run-tick-use-case'
 
 /**
  * Ticks until the signal aborts. One tick runs to its end before the next wait starts, so two
@@ -22,7 +22,7 @@ export const runDaemon = async ({ onReady, projectDir, signal }: RunDaemonInput)
       onReady()
 
       while (!signal.aborted) {
-        await tick(store, { board, now: Date.now(), projectDir, stages: config.stages })
+        await runTick(store, { board, now: Date.now(), projectDir, stages: config.stages })
         await Bun.sleep(tickInterval)
       }
     } finally {

@@ -1,7 +1,7 @@
 import type { ReconcileBoardInput, ReconcileBoardResult } from '../../board'
 
-export type TickInput = ReconcileBoardInput
+export type RunTickInput = ReconcileBoardInput
 
-export interface TickResult {
+export interface RunTickResult {
   reconciliation: ReconcileBoardResult
 }
