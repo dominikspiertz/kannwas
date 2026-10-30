@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { putDefinitionIfAbsent } from '../../definition'
+import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
@@ -24,7 +24,7 @@ describe('lease-repository', () => {
     ;({ db, tempDir } = createDb())
 
     const definitionPayload = createTestDefinition()
-    putDefinitionIfAbsent(db, definitionPayload)
+    adoptDefinition(db, definitionPayload)
     const ticket = createTicket(db, createTestTicket())
     run = startRun(
       db,
@@ -49,7 +49,7 @@ describe('lease-repository', () => {
 
     claimLease(db, first)
     const definitionPayload = createTestDefinition()
-    putDefinitionIfAbsent(db, definitionPayload)
+    adoptDefinition(db, definitionPayload)
     const secondTicket = createTicket(db, createTestTicket())
     const secondRun = startRun(
       db,
@@ -99,7 +99,7 @@ describe('lease-repository', () => {
     const stale = createTestLease({ expiresAt: 1000, runId: run.id, ticketId: run.ticketId })
 
     const definitionPayload = createTestDefinition()
-    putDefinitionIfAbsent(db, definitionPayload)
+    adoptDefinition(db, definitionPayload)
     const liveTicket = createTicket(db, createTestTicket())
     const liveRun = startRun(
       db,

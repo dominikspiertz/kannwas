@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { putDefinitionIfAbsent } from '../../definition'
+import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { startRun } from '../../run'
 import { createTestRun } from '../../run/data-access/run.fixtures'
@@ -52,7 +52,7 @@ describe('checklist-item-repository', () => {
 
     createChecklistItem(db, checklistItem)
     const definitionPayload = createTestDefinition()
-    putDefinitionIfAbsent(db, definitionPayload)
+    adoptDefinition(db, definitionPayload)
     const run = startRun(
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })

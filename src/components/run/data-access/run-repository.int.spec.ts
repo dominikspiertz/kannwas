@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { RunOutcome, RunStopReason } from '../../../db/sqlite'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { putDefinitionIfAbsent } from '../../definition'
+import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createTicket, type Ticket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
@@ -18,7 +18,7 @@ describe('run-repository', () => {
     ;({ db, tempDir } = createDb())
 
     const definitionPayload = createTestDefinition()
-    putDefinitionIfAbsent(db, definitionPayload)
+    adoptDefinition(db, definitionPayload)
     ticket = createTicket(db, createTestTicket())
     definitionHash = definitionPayload.hash
   })

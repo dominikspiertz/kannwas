@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { putDefinitionIfAbsent } from '../../definition'
+import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
@@ -21,7 +21,7 @@ describe('lease-service', () => {
 
   const startRunForNewTicket = () => {
     const definitionPayload = createTestDefinition()
-    putDefinitionIfAbsent(db, definitionPayload)
+    adoptDefinition(db, definitionPayload)
     const { id: ticketId } = createTicket(db, createTestTicket())
 
     return startRun(db, createTestRun({ definitionHash: definitionPayload.hash, ticketId }))
