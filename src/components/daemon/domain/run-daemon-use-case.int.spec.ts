@@ -66,7 +66,7 @@ describe('run-daemon-use-case', () => {
 
     it('ticks until the signal aborts', async () => {
       const board = createBoard()
-      spyOn(board, 'snapshot')
+      const snapshot = spyOn(board, 'snapshot')
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
         .mockImplementationOnce(() => stopAfterThisTick())
@@ -74,7 +74,7 @@ describe('run-daemon-use-case', () => {
 
       await runDaemon({ onReady, projectDir, signal: controller.signal })
 
-      expect(board.snapshot).toHaveBeenCalledTimes(tickCount)
+      expect(snapshot.mock.calls).toEqual(Array.from({ length: tickCount }, () => [projectDir]))
     })
 
     it('says it is ready before the first tick', async () => {

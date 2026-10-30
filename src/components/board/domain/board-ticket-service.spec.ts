@@ -1,6 +1,7 @@
-import { describe, expect, it, spyOn } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import * as Canonicalize from 'canonicalize'
 import { TicketStatus } from '../../../db'
+import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTestBoardTicket } from './board.fixtures'
 import { createTicketPayload, fingerprintBoardTicket } from './board-ticket-service'
 
@@ -27,7 +28,15 @@ describe('board-ticket-service', () => {
   })
 
   describe('createTicketPayload', () => {
-    const now = 1000
+    let now: number
+
+    beforeEach(() => {
+      now = freezeClock()
+    })
+
+    afterEach(() => {
+      restoreClock()
+    })
 
     it('links the ticket to the board ticket and places it in the stage', () => {
       const boardTicket = createTestBoardTicket({ id: 'TASK-7' })
