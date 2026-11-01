@@ -4,22 +4,21 @@ import { AppError } from '../../shared/errors'
 import { runParser } from './parser'
 import { CliExitCode } from './parser.types'
 
-const exitCodeOfHandler = 7
 const argvPrefix = ['bun', 'kannwas']
 
 describe('parser', () => {
   describe('runParser', () => {
-    it('runs the handler of the command it is given and returns its exit code', async () => {
-      const commands = { init: async () => exitCodeOfHandler }
+    it('succeeds when the handler of the command it is given finishes', async () => {
+      const commands = { init: async () => undefined }
 
       const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
 
-      expect(exitCode).toBe(exitCodeOfHandler)
+      expect(exitCode).toBe(CliExitCode.Success)
     })
 
     it('fails when the command ends with an operational error', async () => {
       spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
-      const failingInit = spyOn({ run: async () => CliExitCode.Success }, 'run')
+      const failingInit = spyOn({ run: async () => undefined }, 'run')
       failingInit.mockRejectedValueOnce(new AppError('not-ready', 'The board is not ready.'))
       const commands = { init: failingInit }
 
@@ -29,7 +28,7 @@ describe('parser', () => {
     })
 
     it('does not hide an error that is a bug', async () => {
-      const brokenInit = spyOn({ run: async () => CliExitCode.Success }, 'run')
+      const brokenInit = spyOn({ run: async () => undefined }, 'run')
       brokenInit.mockRejectedValueOnce(new TypeError('undefined is not a function'))
       const commands = { init: brokenInit }
 
@@ -39,8 +38,8 @@ describe('parser', () => {
     })
 
     it('runs only the handler that matches', async () => {
-      const runOther = spyOn({ run: async () => CliExitCode.Success }, 'run')
-      const commands = { init: async () => CliExitCode.Success, other: runOther }
+      const runOther = spyOn({ run: async () => undefined }, 'run')
+      const commands = { init: async () => undefined, other: runOther }
 
       await runParser({ argv: [...argvPrefix, 'init'], commands })
 

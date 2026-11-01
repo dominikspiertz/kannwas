@@ -5,7 +5,9 @@ import { CliExitCode } from './parser.types'
 
 const runMatchedCommand = async (cli: ReturnType<typeof cac>) => {
   try {
-    return await cli.runMatchedCommand()
+    await cli.runMatchedCommand()
+
+    return CliExitCode.Success
   } catch (error) {
     return handleCliError(error)
   }

@@ -4,7 +4,6 @@ import { BoardSourceState, inspectBoards } from '../../../board'
 import { initProject } from '../../domain/init-project-use-case'
 import { InitState } from '../../domain/init-project-use-case.types'
 import type { RunInitCommandInput } from './init-command.types'
-import { InitExitCode } from './init-command.types'
 
 const describeBoardSource = ({ source }: InspectedBoard) => {
   switch (source.state) {
@@ -62,6 +61,4 @@ export const runInitCommand = async (input: RunInitCommandInput) => {
     default:
       return initResult satisfies never
   }
-
-  return InitExitCode.Success
 }

@@ -3,7 +3,6 @@ import { runDaemon } from '../../domain/run-daemon-use-case'
 import type { RunDaemonResult } from '../../domain/run-daemon-use-case.types'
 import { RunDaemonState } from '../../domain/run-daemon-use-case.types'
 import type { RunUpCommandInput } from './up-command.types'
-import { UpExitCode } from './up-command.types'
 
 const stopSignals = ['SIGINT', 'SIGTERM'] as const
 
@@ -46,10 +45,8 @@ export const runUpCommand = async ({ projectDir }: RunUpCommandInput) => {
       `Already running for ${projectDir}: pid ${pid}, started ${new Date(startedAt).toISOString()}, last tick ${new Date(lastHeartbeat).toISOString()}.`
     )
 
-    return UpExitCode.Success
+    return
   }
 
   log.success(`Stopped watching the board of ${projectDir}.`)
-
-  return UpExitCode.Success
 }

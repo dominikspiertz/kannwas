@@ -5,7 +5,7 @@ export const CliExitCode = {
 
 export type CliExitCode = (typeof CliExitCode)[keyof typeof CliExitCode]
 
-export type CommandHandler = () => Promise<number>
+export type CommandHandler = () => Promise<void>
 
 export interface RunParserInput {
   argv: string[]

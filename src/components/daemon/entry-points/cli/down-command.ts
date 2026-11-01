@@ -2,7 +2,6 @@ import { log } from '@clack/prompts'
 import { stopDaemon } from '../../domain/stop-daemon-use-case'
 import { StopDaemonState } from '../../domain/stop-daemon-use-case.types'
 import type { RunDownCommandInput } from './down-command.types'
-import { DownExitCode } from './down-command.types'
 
 export const runDownCommand = async ({ projectDir }: RunDownCommandInput) => {
   const stopDaemonResult = await stopDaemon({ projectDir })
@@ -22,6 +21,4 @@ export const runDownCommand = async ({ projectDir }: RunDownCommandInput) => {
     default:
       return stopDaemonResult satisfies never
   }
-
-  return DownExitCode.Success
 }

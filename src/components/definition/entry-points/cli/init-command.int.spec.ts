@@ -12,7 +12,6 @@ import { createTestConfig } from '../../domain/config.fixtures'
 import { InitError } from '../../domain/init.errors'
 import { loadConfig } from '../../domain/load-config-use-case'
 import { runInitCommand } from './init-command'
-import { InitExitCode } from './init-command.types'
 
 const { stages } = createTestConfig()
 const statuses = stages.map(({ label }) => label)
@@ -116,11 +115,6 @@ describe('init-command', () => {
       })
     })
 
-    it('initializes the project after a yes and succeeds', async () => {
-      const exitCode = await runInitCommand({ now, projectDir })
-      expect(exitCode).toBe(InitExitCode.Success)
-    })
-
     it('writes the config after a yes', async () => {
       await runInitCommand({ now, projectDir })
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(true)
@@ -129,14 +123,6 @@ describe('init-command', () => {
     it('tells where it initialized', async () => {
       await runInitCommand({ now, projectDir })
       expect(ClackPrompts.log.success).toHaveBeenCalledWith(`Initialized Kannwas in ${projectDir}.`)
-    })
-
-    it('succeeds without changing anything after a no', async () => {
-      spyOn(ClackPrompts, 'confirm').mockResolvedValueOnce(false)
-
-      const exitCode = await runInitCommand({ now, projectDir })
-
-      expect(exitCode).toBe(InitExitCode.Success)
     })
 
     it('writes nothing after a cancel', async () => {
@@ -153,14 +139,6 @@ describe('init-command', () => {
       await runInitCommand({ now, projectDir })
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
-    })
-
-    it('leaves an initialized project alone and succeeds', async () => {
-      await runInitCommand({ now, projectDir })
-
-      const exitCode = await runInitCommand({ now, projectDir })
-
-      expect(exitCode).toBe(InitExitCode.Success)
     })
 
     it('says that the project is already initialized', async () => {
