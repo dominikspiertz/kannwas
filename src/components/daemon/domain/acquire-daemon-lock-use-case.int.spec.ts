@@ -8,8 +8,8 @@ import { AcquireDaemonLockState } from './acquire-daemon-lock-use-case.types'
 describe('acquire-daemon-lock-use-case', () => {
   const msLockTtl = 5000
   const msPastLock = msLockTtl + 1
-  const firstPid = 1000
-  const secondPid = 2000
+  const firstPid = process.pid
+  const secondPid = process.ppid
 
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
@@ -62,6 +62,23 @@ describe('acquire-daemon-lock-use-case', () => {
       acquireDaemonLock(db, { now: advanceClock(1), pid: secondPid, ttl: msLockTtl })
 
       expect(findDaemon(db)).toMatchObject({ pid: firstPid })
+    })
+
+    it('takes the lock at once from a daemon whose process is gone', async () => {
+      const child = Bun.spawn(['true'])
+      await child.exited
+      acquireDaemonLock(db, { now, pid: child.pid, ttl: msLockTtl })
+
+      const acquireDaemonLockResult = acquireDaemonLock(db, {
+        now: advanceClock(1),
+        pid: secondPid,
+        ttl: msLockTtl,
+      })
+
+      expect(acquireDaemonLockResult).toMatchObject({
+        daemon: { pid: secondPid },
+        state: AcquireDaemonLockState.Acquired,
+      })
     })
 
     it('takes the lock over from a daemon that stopped renewing it', () => {

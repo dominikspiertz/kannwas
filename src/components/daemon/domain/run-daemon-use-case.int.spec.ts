@@ -41,7 +41,7 @@ describe('run-daemon-use-case', () => {
     // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
     spyOn(Board, 'findBoardByName').mockReturnValueOnce(board)
 
-  const otherPid = process.pid + 1
+  const otherPid = process.ppid
   const msLockTtl = 60_000
 
   // Replaces whoever holds the lock with a daemon of another process.
