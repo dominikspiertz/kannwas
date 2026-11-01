@@ -28,6 +28,7 @@ describe('run-daemon-use-case', () => {
   let projectDir: FilePath
   let controller: AbortController
   let onReady: () => void
+  let onTickError: (error: Error) => void
 
   const stopAfterThisTick = (tickets: BoardTicket[] = []) => {
     controller.abort()
@@ -72,6 +73,7 @@ describe('run-daemon-use-case', () => {
     projectDir = createTempDir()
     controller = new AbortController()
     onReady = mock()
+    onTickError = mock()
     spyOn(Bun, 'sleep').mockImplementation(() => {
       advanceClock(msWakeInterval)
 
@@ -92,7 +94,7 @@ describe('run-daemon-use-case', () => {
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick([boardTicket]))
       useBoard(board)
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       const store = openStore(projectDir)
       const ticket = findTicketByExternalId(store, boardTicket.id)
@@ -108,7 +110,7 @@ describe('run-daemon-use-case', () => {
         .mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual(Array.from({ length: tickCount }, () => [projectDir]))
     })
@@ -130,7 +132,7 @@ describe('run-daemon-use-case', () => {
         })
       useBoard(board)
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(secondTickAt - firstTickAt).toBe(msTickInterval)
     })
@@ -145,9 +147,56 @@ describe('run-daemon-use-case', () => {
       })
       useBoard(board)
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual([[projectDir]])
+    })
+
+    it('keeps ticking after a tick fails', async () => {
+      const board = createBoard()
+      const snapshot = spyOn(board, 'snapshot')
+        .mockRejectedValueOnce(new Error('backlog failed'))
+        .mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+
+      expect(snapshot.mock.calls).toEqual([[projectDir], [projectDir]])
+    })
+
+    it('reports the error of a tick that failed', async () => {
+      const board = createBoard()
+      const error = new Error('backlog failed')
+      spyOn(board, 'snapshot')
+        .mockRejectedValueOnce(error)
+        .mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+
+      expect(onTickError).toHaveBeenCalledWith(error)
+    })
+
+    it('waits the tick interval after a tick that failed', async () => {
+      const board = createBoard()
+      let firstTickAt = 0
+      let secondTickAt = 0
+      spyOn(board, 'snapshot')
+        .mockImplementationOnce(() => {
+          firstTickAt = Date.now()
+
+          return Promise.reject(new Error('backlog failed'))
+        })
+        .mockImplementationOnce(() => {
+          secondTickAt = Date.now()
+
+          return stopAfterThisTick()
+        })
+      useBoard(board)
+
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+
+      expect(secondTickAt - firstTickAt).toBe(msTickInterval)
     })
 
     it('says it is ready before the first tick', async () => {
@@ -155,7 +204,7 @@ describe('run-daemon-use-case', () => {
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(onReady).toHaveBeenCalledTimes(1)
     })
@@ -170,7 +219,7 @@ describe('run-daemon-use-case', () => {
       })
       useBoard(board)
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(lockHolder).toMatchObject({ pid: process.pid })
     })
@@ -180,7 +229,7 @@ describe('run-daemon-use-case', () => {
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(findLockHolder()).toBeUndefined()
     })
@@ -190,7 +239,12 @@ describe('run-daemon-use-case', () => {
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      const runDaemonResult = await runDaemon({ onReady, projectDir, signal: controller.signal })
+      const runDaemonResult = await runDaemon({
+        onReady,
+        onTickError,
+        projectDir,
+        signal: controller.signal,
+      })
 
       expect(runDaemonResult).toEqual({ state: RunDaemonState.Stopped })
     })
@@ -199,7 +253,12 @@ describe('run-daemon-use-case', () => {
       useBoard(createBoard())
       holdLockAsOtherDaemon()
 
-      const runDaemonResult = await runDaemon({ onReady, projectDir, signal: controller.signal })
+      const runDaemonResult = await runDaemon({
+        onReady,
+        onTickError,
+        projectDir,
+        signal: controller.signal,
+      })
 
       expect(runDaemonResult).toMatchObject({
         daemon: { pid: otherPid },
@@ -213,7 +272,7 @@ describe('run-daemon-use-case', () => {
       useBoard(board)
       holdLockAsOtherDaemon()
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual([])
     })
@@ -222,7 +281,7 @@ describe('run-daemon-use-case', () => {
       useBoard(createBoard())
       holdLockAsOtherDaemon()
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(findLockHolder()).toMatchObject({ pid: otherPid })
     })
@@ -231,7 +290,7 @@ describe('run-daemon-use-case', () => {
       useBoard(createBoard())
       holdLockAsOtherDaemon()
 
-      await runDaemon({ onReady, projectDir, signal: controller.signal })
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       expect(onReady).not.toHaveBeenCalled()
     })
@@ -245,7 +304,7 @@ describe('run-daemon-use-case', () => {
       })
       useBoard(board)
 
-      const daemon = runDaemon({ onReady, projectDir, signal: controller.signal })
+      const daemon = runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       await expect(daemon).rejects.toThrow(
         expect.objectContaining({ unavailableDaemon: { problem: DaemonProblem.LockLost } })
@@ -255,7 +314,12 @@ describe('run-daemon-use-case', () => {
     it('stays quiet when the project is refused', async () => {
       const emptyDir = createTempDir()
 
-      const daemon = runDaemon({ onReady, projectDir: emptyDir, signal: controller.signal })
+      const daemon = runDaemon({
+        onReady,
+        onTickError,
+        projectDir: emptyDir,
+        signal: controller.signal,
+      })
 
       await Promise.allSettled([daemon])
       expect(onReady).not.toHaveBeenCalled()
@@ -265,7 +329,7 @@ describe('run-daemon-use-case', () => {
     it('refuses a config that names a board nobody drives', async () => {
       useBoard(undefined)
 
-      const daemon = runDaemon({ onReady, projectDir, signal: controller.signal })
+      const daemon = runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
       await expect(daemon).rejects.toThrow(BoardUnavailableError)
     })
@@ -273,7 +337,12 @@ describe('run-daemon-use-case', () => {
     it('refuses a directory that is no project', async () => {
       const emptyDir = createTempDir()
 
-      const daemon = runDaemon({ onReady, projectDir: emptyDir, signal: controller.signal })
+      const daemon = runDaemon({
+        onReady,
+        onTickError,
+        projectDir: emptyDir,
+        signal: controller.signal,
+      })
 
       await expect(daemon).rejects.toThrow(InvalidConfigError)
       await destroyTempDir(emptyDir)

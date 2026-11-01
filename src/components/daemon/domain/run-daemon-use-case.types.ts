@@ -12,6 +12,10 @@ export interface RunDaemonInput {
    * the first tick is next.
    */
   onReady: () => void
+  /**
+   * Called with the error of a tick that failed. The daemon keeps running and ticks again.
+   */
+  onTickError: (error: Error) => void
   projectDir: FilePath
   signal: AbortSignal
 }

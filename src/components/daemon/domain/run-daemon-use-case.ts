@@ -1,5 +1,7 @@
 import parseDuration from 'parse-duration'
+import type { Store } from '../../../db'
 import { closeStore } from '../../../db'
+import { convertToError } from '../../../shared/utils'
 import { requireBoardByName } from '../../board'
 import { loadConfig } from '../../definition'
 import { releaseDaemon } from '../data-access'
@@ -10,18 +12,34 @@ import { renewDaemonLock } from './renew-daemon-lock-use-case'
 import type { RunDaemonInput, RunDaemonResult } from './run-daemon-use-case.types'
 import { RunDaemonState } from './run-daemon-use-case.types'
 import { runTick } from './run-tick-use-case'
+import type { RunTickInput } from './run-tick-use-case.types'
 
 const msLockGrace = 30_000
 const msWakeInterval = 250
 
+// A tick that fails is reported and the daemon goes on: the next tick runs the same pass again.
+const runTickAndReport = async (
+  store: Store,
+  input: RunTickInput,
+  onTickError: RunDaemonInput['onTickError']
+) => {
+  try {
+    await runTick(store, input)
+  } catch (error) {
+    onTickError(convertToError(error))
+  }
+}
+
 /**
  * Ticks until the signal aborts. One tick runs to its end before the next wait starts, so two
- * ticks never overlap. The wait is cut into short sleeps, so a stop is seen within one of them
- * and not after a whole tick interval. A project has one daemon: when another one holds the lock,
- * this one ticks not at all and answers with the one that does.
+ * ticks never overlap. A tick that fails is reported and does not stop the daemon. The wait is
+ * cut into short sleeps, so a stop is seen within one of them and not after a whole tick
+ * interval. A project has one daemon: when another one holds the lock, this one ticks not at
+ * all and answers with the one that does.
  */
 export const runDaemon = async ({
   onReady,
+  onTickError,
   projectDir,
   signal,
 }: RunDaemonInput): Promise<RunDaemonResult> => {
@@ -48,7 +66,11 @@ export const runDaemon = async ({
       while (!signal.aborted) {
         if (Date.now() >= nextTickAt) {
           renewDaemonLock(store, { now: Date.now(), pid, ttl })
-          await runTick(store, { board, now: Date.now(), projectDir, stages: config.stages })
+          await runTickAndReport(
+            store,
+            { board, now: Date.now(), projectDir, stages: config.stages },
+            onTickError
+          )
           nextTickAt = Date.now() + tickInterval
         }
 
