@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { resolveDbPath, resolveInstanceDir } from './paths'
+import { resolveAgentsDir, resolveDbPath, resolveInstanceDir } from './paths'
 
 const projectDir = '/project'
 
@@ -9,6 +9,14 @@ describe('paths', () => {
       const instanceDir = resolveInstanceDir(projectDir)
 
       expect(instanceDir).toBe('/project/.kannwas')
+    })
+  })
+
+  describe('resolveAgentsDir', () => {
+    it('puts the agents directory inside the instance directory', () => {
+      const agentsDir = resolveAgentsDir(projectDir)
+
+      expect(agentsDir).toBe('/project/.kannwas/agents')
     })
   })
 

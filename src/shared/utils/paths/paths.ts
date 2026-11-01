@@ -6,4 +6,6 @@ export const assetsDir = isStandaloneExecutable
 
 export const resolveInstanceDir = (projectDir: string) => `${projectDir}/.kannwas`
 
+export const resolveAgentsDir = (projectDir: string) => `${resolveInstanceDir(projectDir)}/agents`
+
 export const resolveDbPath = (projectDir: string) => `${resolveInstanceDir(projectDir)}/project.db`

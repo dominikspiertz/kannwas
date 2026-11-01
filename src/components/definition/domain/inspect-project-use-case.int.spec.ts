@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { closeStore, locateStore, migrateStore, openStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
-import { resolveInstanceDir } from '../../../shared/utils'
+import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { adoptConfig } from './adopt-definition-use-case'
@@ -84,13 +84,55 @@ describe('inspect-project-use-case', () => {
       })
     })
 
-    it('passes the state of an existing config through, without reading the store', async () => {
+    it('finds a config with an adopted definition in the store loaded', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
+      adoptExistingConfig()
+
+      const inspectionResult = await inspectProject(projectDir)
+
+      expect(inspectionResult).toMatchObject({ state: ConfigState.Loaded })
+    })
+
+    it('finds a config without a store unadopted', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
+
+      const inspectionResult = await inspectProject(projectDir)
+
+      expect(inspectionResult).toEqual({ state: ProjectState.Unadopted })
+    })
+
+    it('finds a config with a store that holds no definition unadopted', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
+      const store = openStore(projectDir)
+      migrateStore(store)
+      closeStore(store)
+
+      const inspectionResult = await inspectProject(projectDir)
+
+      expect(inspectionResult).toEqual({ state: ProjectState.Unadopted })
+    })
+
+    it('reports a store that cannot be read next to a config, with its location', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
       await Bun.write(locateStore(projectDir), 'not a database')
 
       const inspectionResult = await inspectProject(projectDir)
 
-      expect(inspectionResult).toMatchObject({ state: ConfigState.Loaded })
+      expect(inspectionResult).toMatchObject({
+        state: ProjectState.StoreUnreadable,
+        storeLocation: locateStore(projectDir),
+      })
+    })
+
+    it('finds a file where the agents folder belongs blocked', async () => {
+      await Bun.write(resolveAgentsDir(projectDir), '')
+
+      const inspectionResult = await inspectProject(projectDir)
+
+      expect(inspectionResult).toEqual({
+        agentsDir: resolveAgentsDir(projectDir),
+        state: ProjectState.AgentsBlocked,
+      })
     })
 
     it.each([

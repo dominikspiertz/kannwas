@@ -79,7 +79,7 @@ describe('run-daemon-use-case', () => {
 
       return Promise.resolve()
     })
-    await initProject({ board: createBoard(), now, projectDir })
+    await initProject({ chooseBoard: async () => createBoard(), now, projectDir })
   })
 
   afterEach(async () => {

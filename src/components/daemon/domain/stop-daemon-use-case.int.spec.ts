@@ -58,11 +58,10 @@ describe('stop-daemon-use-case', () => {
 
       return Promise.resolve()
     })
-    await initProject({
-      board: createTestBoard({ source: { state: BoardSourceState.Found, statuses: [] } }),
-      now,
-      projectDir,
+    const board = createTestBoard({
+      source: { state: BoardSourceState.Found, statuses: ['To Do', 'Done'] },
     })
+    await initProject({ chooseBoard: async () => board, now, projectDir })
   })
 
   afterEach(async () => {

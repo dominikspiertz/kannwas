@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'bun:test'
 import { locateStore } from '../../../db'
 import { AppError } from '../../../shared/errors'
-import { InitStoreError } from './init.errors'
+import { createTestDefinition } from '../data-access/definition.fixtures'
+import { ConfigState } from './config.types'
+import { InitError } from './init.errors'
+import { InitProblem } from './init.types'
+import { ProjectState } from './inspect-project-use-case.types'
 
 const storeLocation = locateStore('/project')
 
 describe('init.errors', () => {
-  describe('InitStoreError', () => {
+  describe('InitError', () => {
     it('says what failed, that nothing was changed and what to do', () => {
-      const { message } = new InitStoreError({ cause: new Error('disk full'), storeLocation })
+      const { message } = new InitError({
+        cause: new Error('disk full'),
+        problem: InitProblem.StoreFailed,
+        storeLocation,
+      })
 
       expect(message).toBe(
         'Kannwas could not set up its store (/project/.kannwas/project.db): disk full. Nothing was changed. Fix the problem and run "kannwas init" again.'
@@ -16,8 +24,9 @@ describe('init.errors', () => {
     })
 
     it('says what could not be undone and what to do by hand', () => {
-      const { message } = new InitStoreError({
+      const { message } = new InitError({
         cause: new Error('disk full'),
+        problem: InitProblem.StoreFailed,
         rollbackCause: new Error('permission denied'),
         storeLocation,
       })
@@ -30,32 +39,97 @@ describe('init.errors', () => {
     it('keeps the cause of a failed undo', () => {
       const rollbackCause = new Error('permission denied')
 
-      const error = new InitStoreError({ cause: new Error('x'), rollbackCause, storeLocation })
+      const error = new InitError({
+        cause: new Error('x'),
+        problem: InitProblem.StoreFailed,
+        rollbackCause,
+        storeLocation,
+      })
 
       expect(error.rollbackCause).toBe(rollbackCause)
     })
 
     it('names a reason that is not an Error too', () => {
-      const { message } = new InitStoreError({ cause: 'locked', storeLocation })
+      const { message } = new InitError({
+        cause: 'locked',
+        problem: InitProblem.StoreFailed,
+        storeLocation,
+      })
       expect(message).toContain('): locked.')
     })
 
     it('is an AppError', () => {
-      const error = new InitStoreError({ cause: new Error('x'), storeLocation })
+      const error = new InitError({
+        cause: new Error('x'),
+        problem: InitProblem.StoreFailed,
+        storeLocation,
+      })
       expect(error).toBeInstanceOf(AppError)
     })
 
     it('is operational and named init-store-failed', () => {
-      const error = new InitStoreError({ cause: new Error('x'), storeLocation })
+      const error = new InitError({
+        cause: new Error('x'),
+        problem: InitProblem.StoreFailed,
+        storeLocation,
+      })
       expect(error).toMatchObject({ isCatastrophic: false, name: 'init-store-failed' })
     })
 
     it('keeps its cause', () => {
       const cause = new Error('x')
 
-      const error = new InitStoreError({ cause, storeLocation })
+      const error = new InitError({ cause, problem: InitProblem.StoreFailed, storeLocation })
 
       expect(error.cause).toBe(cause)
+    })
+  })
+
+  describe('InitError for a refusal', () => {
+    it.each([
+      [
+        'a file in place of the agents folder',
+        { agentsDir: '/project/.kannwas/agents', state: ProjectState.AgentsBlocked },
+        '/project/.kannwas/agents is a file',
+      ],
+      [
+        'a config no store adopted',
+        { state: ProjectState.Unadopted },
+        'This project is not initialized',
+      ],
+      [
+        'a damaged project',
+        { existingDefinition: createTestDefinition(), state: ProjectState.Damaged },
+        'Restore config.yaml from version control',
+      ],
+      [
+        'an unreadable store',
+        { cause: new Error('x'), state: ProjectState.StoreUnreadable, storeLocation },
+        `cannot read its existing store (${storeLocation})`,
+      ],
+      ['an empty config', { state: ConfigState.Empty }, 'The config file is empty.'],
+      ['a newer config version', { state: ConfigState.Future, version: 99 }, 'format version 99'],
+    ] as const)('names %s', (_, inspectionResult, expectedText) => {
+      const { message } = new InitError({ inspectionResult, problem: InitProblem.Refused })
+
+      expect(message).toContain(expectedText)
+    })
+
+    it('keeps the inspection that was refused', () => {
+      const inspectionResult = { state: ConfigState.Empty } as const
+
+      const error = new InitError({ inspectionResult, problem: InitProblem.Refused })
+
+      expect(error.inspectionResult).toBe(inspectionResult)
+    })
+
+    it('has no cause and is named init-refused', () => {
+      const error = new InitError({
+        inspectionResult: { state: ConfigState.Empty },
+        problem: InitProblem.Refused,
+      })
+
+      expect(error).toMatchObject({ cause: undefined, name: 'init-refused' })
     })
   })
 })

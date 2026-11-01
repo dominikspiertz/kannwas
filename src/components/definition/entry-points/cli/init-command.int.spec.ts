@@ -1,16 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import * as ClackPrompts from '@clack/prompts'
 import * as Db from '../../../../db'
-import { locateStore } from '../../../../db'
 import type { FilePath } from '../../../../shared/utils'
-import { resolveInstanceDir } from '../../../../shared/utils'
+import { resolveAgentsDir, resolveInstanceDir } from '../../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../../shared/utils/testing/dir'
 import * as Board from '../../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../../board'
 import { createTestBoard } from '../../../board/domain/board.fixtures'
 import { createTestConfig } from '../../domain/config.fixtures'
-import { InitStoreError } from '../../domain/init.errors'
+import { InitError } from '../../domain/init.errors'
 import { loadConfig } from '../../domain/load-config-use-case'
 import { runInitCommand } from './init-command'
 import { InitExitCode } from './init-command.types'
@@ -174,44 +173,37 @@ describe('init-command', () => {
       )
     })
 
-    it('fails for a config it must not overwrite', async () => {
+    it('lets the refusal of a project it must not overwrite reach the error handler', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, '')
 
-      const exitCode = await runInitCommand({ now, projectDir })
+      const initializeRefusedProject = runInitCommand({ now, projectDir })
 
-      expect(exitCode).toBe(InitExitCode.Failure)
+      await expect(initializeRefusedProject).rejects.toThrow(InitError)
     })
 
-    it.each([
-      ['an empty config', '', 'The config file is empty.'],
-      ['a newer config version', 'version: 99\n', 'format version 99'],
-    ])('names %s as the reason', async (_, configText, expectedText) => {
-      await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
+    it('asks nothing of a project it refuses', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, '')
 
-      await runInitCommand({ now, projectDir })
+      await Promise.allSettled([runInitCommand({ now, projectDir })])
 
-      expect(ClackPrompts.log.error).toHaveBeenCalledWith(expect.stringContaining(expectedText))
+      expect(ClackPrompts.select).not.toHaveBeenCalled()
     })
 
-    it('tells how to recover a damaged project', async () => {
+    it('asks nothing of an initialized project', async () => {
       await runInitCommand({ now, projectDir })
-      await Bun.$`rm ${resolveInstanceDir(projectDir)}/config.yaml`
+      spyOn(ClackPrompts, 'select').mockClear()
 
       await runInitCommand({ now, projectDir })
 
-      expect(ClackPrompts.log.error).toHaveBeenCalledWith(
-        expect.stringContaining('Restore config.yaml from version control')
-      )
+      expect(ClackPrompts.select).not.toHaveBeenCalled()
     })
 
-    it('tells where an unreadable store is', async () => {
-      await Bun.write(locateStore(projectDir), 'not a database')
+    it('stops before it writes when the agents folder is blocked', async () => {
+      await Bun.write(resolveAgentsDir(projectDir), '')
 
-      await runInitCommand({ now, projectDir })
+      await Promise.allSettled([runInitCommand({ now, projectDir })])
 
-      expect(ClackPrompts.log.error).toHaveBeenCalledWith(
-        expect.stringContaining(`cannot read its existing store (${locateStore(projectDir)})`)
-      )
+      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
 
     it('lets the error of a store that cannot be set up reach the error handler', async () => {
@@ -221,7 +213,7 @@ describe('init-command', () => {
 
       const initializeWithFullDisk = runInitCommand({ now, projectDir })
 
-      await expect(initializeWithFullDisk).rejects.toThrow(InitStoreError)
+      await expect(initializeWithFullDisk).rejects.toThrow(InitError)
     })
 
     it('names the reason when the store cannot be set up', async () => {

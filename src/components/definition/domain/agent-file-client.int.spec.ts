@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import type { FilePath } from '../../../shared/utils'
 import { resolveInstanceDir } from '../../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
-import { readAgentFiles } from './agent-file-client'
+import { isAgentsDirBlocked, readAgentFiles } from './agent-file-client'
 
 describe('agent-file-client', () => {
   let projectDir: FilePath
@@ -59,6 +59,38 @@ describe('agent-file-client', () => {
       const readFiles = readAgentFiles(projectDir)
 
       await expect(readFiles).rejects.toThrow(expect.objectContaining({ code: 'ENOTDIR' }))
+    })
+  })
+
+  describe('isAgentsDirBlocked', () => {
+    it('is false when there is no agents folder', async () => {
+      const isBlocked = await isAgentsDirBlocked(projectDir)
+
+      expect(isBlocked).toBe(false)
+    })
+
+    it('is false when the agents folder exists', async () => {
+      await writeAgentFile('a.md', 'first')
+
+      const isBlocked = await isAgentsDirBlocked(projectDir)
+
+      expect(isBlocked).toBe(false)
+    })
+
+    it('is true when a file sits in place of the agents folder', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/agents`, '')
+
+      const isBlocked = await isAgentsDirBlocked(projectDir)
+
+      expect(isBlocked).toBe(true)
+    })
+
+    it('throws when the path cannot be read', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}`, '')
+
+      const checkAgentsDir = isAgentsDirBlocked(projectDir)
+
+      await expect(checkAgentsDir).rejects.toThrow(expect.objectContaining({ code: 'ENOTDIR' }))
     })
   })
 })

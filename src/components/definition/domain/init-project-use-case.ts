@@ -9,10 +9,12 @@ import {
 import { convertToError } from '../../../shared/utils'
 import { requireBoard } from '../../board'
 import { adoptConfig } from './adopt-definition-use-case'
+import { AdoptionState } from './adopt-definition-use-case.types'
 import { readAgentFiles } from './agent-file-client'
 import { ConfigState } from './config.types'
 import { renderConfigFile } from './config-file-service'
-import { InitStoreError } from './init.errors'
+import { InitError } from './init.errors'
+import { InitProblem } from './init.types'
 import type {
   InitProjectInput,
   InitProjectResult,
@@ -23,6 +25,7 @@ import { InitState } from './init-project-use-case.types'
 import { inspectProject } from './inspect-project-use-case'
 import { ProjectState } from './inspect-project-use-case.types'
 import { removeInstanceDir, removeInstanceFiles, writeInstanceFiles } from './instance-file-client'
+import { canInitializeProject } from './project-service'
 import { createStages } from './stage-service'
 
 const setupStore = ({ configText, now, projectDir, agentFiles }: SetupStoreInput) => {
@@ -30,7 +33,12 @@ const setupStore = ({ configText, now, projectDir, agentFiles }: SetupStoreInput
 
   try {
     migrateStore(store)
-    adoptConfig(store, { agentFiles, configText, now })
+    const { state } = adoptConfig(store, { agentFiles, configText, now })
+
+    // The config was just rendered and names no agent, so a refusal is a defect, not a user error.
+    if (state === AdoptionState.ConfigRefused || state === AdoptionState.AgentsRefused) {
+      throw new Error(`Kannwas refused the config it just wrote (${state}).`)
+    }
   } finally {
     closeStore(store)
   }
@@ -54,7 +62,7 @@ const removeInitLeftovers = async ({
 }
 
 export const initProject = async ({
-  board,
+  chooseBoard,
   now,
   projectDir,
 }: InitProjectInput): Promise<InitProjectResult> => {
@@ -64,12 +72,14 @@ export const initProject = async ({
     return { state: InitState.AlreadyInitialized }
   }
 
-  const isReadyToInitialize =
-    inspectionResult.state === ProjectState.Uninitialized ||
-    inspectionResult.state === ProjectState.HalfInitialized
+  if (!canInitializeProject(inspectionResult)) {
+    throw new InitError({ inspectionResult, problem: InitProblem.Refused })
+  }
 
-  if (!isReadyToInitialize) {
-    return { inspectionResult, state: InitState.Refused }
+  const board = await chooseBoard()
+
+  if (!board) {
+    return { state: InitState.Cancelled }
   }
 
   const { statuses } = await requireBoard({ board, projectDir })
@@ -92,9 +102,10 @@ export const initProject = async ({
     const rollbackCause =
       rollbackResult.status === 'rejected' ? convertToError(rollbackResult.reason) : undefined
 
-    // biome-ignore lint/style/useErrorCause: InitStoreError takes the cause in its input and passes it on to AppError
-    throw new InitStoreError({
+    // biome-ignore lint/style/useErrorCause: InitError takes the cause in its input and passes it on to AppError
+    throw new InitError({
       cause: error,
+      problem: InitProblem.StoreFailed,
       rollbackCause,
       storeLocation: locateStore(projectDir),
     })
