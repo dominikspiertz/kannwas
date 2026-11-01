@@ -1,6 +1,7 @@
 import type { Daemon, Store } from '../../../db'
 import { closeStore } from '../../../db'
 import { isProcessAlive, terminateProcess } from '../../../shared/utils'
+import { inspectStore, StoreState } from '../../definition'
 import { findDaemon, releaseDaemon } from '../data-access'
 import { DaemonStopProblem } from './daemon.types'
 import { openStore } from './open-store-use-case'
@@ -50,10 +51,18 @@ const endDaemon = async (store: Store): Promise<StopDaemonResult> => {
 
 /**
  * Stops the daemon of a project by signalling the process that holds the lock. The lock proves
- * the process is ours: a live daemon renews it every tick.
+ * the process is ours: a live daemon renews it every tick. A project without a store has no
+ * daemon.
  */
 export const stopDaemon = async ({ projectDir }: StopDaemonInput): Promise<StopDaemonResult> => {
-  const store = await openStore(projectDir)
+  const inspectStoreResult = await inspectStore(projectDir)
+
+  // Without a store no daemon can hold a lock, so there is nothing to stop and nothing to explain.
+  if (inspectStoreResult.state === StoreState.Missing) {
+    return { state: StopDaemonState.NotRunning }
+  }
+
+  const store = openStore(projectDir, inspectStoreResult)
 
   try {
     return await endDaemon(store)

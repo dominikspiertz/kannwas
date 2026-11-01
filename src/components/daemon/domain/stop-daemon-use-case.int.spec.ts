@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
-import { closeStore, openStore } from '../../../db'
+import { closeStore, locateStore, openStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import * as Utils from '../../../shared/utils'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
@@ -72,6 +72,14 @@ describe('stop-daemon-use-case', () => {
 
   describe('stopDaemon', () => {
     it('finds nothing to stop when no daemon holds the lock', async () => {
+      const stopDaemonResult = await stopDaemon({ projectDir })
+
+      expect(stopDaemonResult).toEqual({ state: StopDaemonState.NotRunning })
+    })
+
+    it('finds nothing to stop when the project has no store', async () => {
+      await Bun.$`rm -f ${locateStore(projectDir)}*`
+
       const stopDaemonResult = await stopDaemon({ projectDir })
 
       expect(stopDaemonResult).toEqual({ state: StopDaemonState.NotRunning })

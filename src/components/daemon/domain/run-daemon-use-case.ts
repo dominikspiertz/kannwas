@@ -3,7 +3,7 @@ import type { Store } from '../../../db'
 import { closeStore } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import { requireBoardByName } from '../../board'
-import { loadConfig } from '../../definition'
+import { inspectStore, loadConfig } from '../../definition'
 import { releaseDaemon } from '../data-access'
 import { acquireDaemonLock } from './acquire-daemon-lock-use-case'
 import { AcquireDaemonLockState } from './acquire-daemon-lock-use-case.types'
@@ -48,7 +48,7 @@ export const runDaemon = async ({
   const tickInterval = parseDuration(config.policy.daemon.tickInterval)
 
   if (tickInterval) {
-    const store = await openStore(projectDir)
+    const store = openStore(projectDir, await inspectStore(projectDir))
     const { pid } = process
     const ttl = tickInterval + msLockGrace
 
