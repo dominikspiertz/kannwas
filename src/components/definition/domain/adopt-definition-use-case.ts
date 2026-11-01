@@ -34,7 +34,7 @@ export const adoptConfig = (
 
   const definition = adoptDefinition(store, {
     adoptedAt: now,
-    agentFiles: JSON.stringify(adoptedAgentFiles),
+    agentFiles: adoptedAgentFiles,
     configFile: configText,
     firstSeenAt: now,
     hash,

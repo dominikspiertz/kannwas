@@ -52,7 +52,7 @@ describe('init-project-use-case', () => {
 
       await initProject({ board, now, projectDir })
 
-      expect(readExistingDefinition()).toMatchObject({ agentFiles: '{}' })
+      expect(readExistingDefinition()).toMatchObject({ agentFiles: {} })
     })
 
     it('initializes an empty directory', async () => {

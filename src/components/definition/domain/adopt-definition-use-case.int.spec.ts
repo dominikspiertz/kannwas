@@ -48,7 +48,7 @@ describe('adopt-definition-use-case', () => {
       expect(adoption).toMatchObject({
         definition: {
           adoptedAt: now,
-          agentFiles: '{}',
+          agentFiles: {},
           configFile: configText,
           firstSeenAt: now,
         },
@@ -134,7 +134,7 @@ describe('adopt-definition-use-case', () => {
       })
 
       expect(adoption).toMatchObject({
-        definition: { agentFiles: JSON.stringify({ [agentFile.fileName]: agentFile.text }) },
+        definition: { agentFiles: { [agentFile.fileName]: agentFile.text } },
       })
     })
 
