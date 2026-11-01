@@ -1,0 +1,16 @@
+import { z } from 'zod'
+import { durationSchema } from '../../../shared/utils'
+import { AgentWorkspace } from './agent.types'
+
+export const agentSchema = z.strictObject({
+  id: z.string().min(1).describe('The key a stage names in config.yaml. Stored as run.agent.'),
+  maxTurns: z.int().min(1).optional().describe('Overrides policy.runs.maxTurns.'),
+  model: z.string().min(1).describe('Never defaulted: it is the expensive choice.'),
+  name: z.string().min(1).describe('The display name. The board derives its address from it.'),
+  provider: z.string().min(1).describe('The harness that runs this agent.'),
+  timeout: durationSchema.optional().describe('Overrides policy.runs.timeout.'),
+  tools: z
+    .array(z.string().min(1))
+    .describe('Grants in the provider spelling. Required, even empty.'),
+  workspace: z.enum(AgentWorkspace).default(AgentWorkspace.Repo).describe('Where the stage runs.'),
+})

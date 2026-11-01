@@ -1,4 +1,5 @@
 import { YAML } from 'bun'
+import parseDuration from 'parse-duration'
 import { z } from 'zod'
 
 /**
@@ -34,3 +35,16 @@ export const yamlTextSchema = z.string().transform((text, context) => {
     throw error
   }
 })
+
+/**
+ * Duration text with a unit, such as 15m or 2h. A bare number is milliseconds to parse-duration and
+ * a negative one parses, so both are refused here.
+ */
+export const durationSchema = z
+  .string()
+  .refine(value => Number.isNaN(Number(value)), {
+    error: ({ input }) => `"${input}" has no unit. Write 15m, 2h or 30s.`,
+  })
+  .refine(value => (parseDuration(value) ?? 0) > 0, {
+    error: ({ input }) => `"${input}" is not a positive duration.`,
+  })

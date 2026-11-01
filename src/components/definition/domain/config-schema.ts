@@ -1,21 +1,9 @@
-import parseDuration from 'parse-duration'
 import { z } from 'zod'
+import { durationSchema } from '../../../shared/utils'
 
 const stageIdPattern = /^[a-z0-9][a-z0-9-]*$/
 const defaultMaxReworks = 3
 const defaultMaxTurns = 200
-
-/**
- * A bare number is milliseconds to parse-duration, and a negative one parses.
- */
-const durationSchema = z
-  .string()
-  .refine(value => Number.isNaN(Number(value)), {
-    error: ({ input }) => `"${input}" has no unit. Write 15m, 2h or 30s.`,
-  })
-  .refine(value => (parseDuration(value) ?? 0) > 0, {
-    error: ({ input }) => `"${input}" is not a positive duration.`,
-  })
 
 const boardSchema = z
   .strictObject({

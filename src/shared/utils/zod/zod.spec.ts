@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { YAML } from 'bun'
-import { jsonTextSchema, yamlTextSchema } from './zod'
+import { durationSchema, jsonTextSchema, yamlTextSchema } from './zod'
 
 describe('zod', () => {
   describe('jsonTextSchema', () => {
@@ -53,6 +53,28 @@ describe('zod', () => {
       const parse = () => yamlTextSchema.safeParse('a: 1')
 
       expect(parse).toThrow(TypeError)
+    })
+  })
+
+  describe('durationSchema', () => {
+    it.each([
+      ['seconds', '30s'],
+      ['hours', '2h'],
+    ])('accepts %s', (_, text) => {
+      const { success: isDuration } = durationSchema.safeParse(text)
+
+      expect(isDuration).toBe(true)
+    })
+
+    it.each([
+      ['a bare number', '15', 'has no unit'],
+      ['a negative duration', '-5m', 'not a positive duration'],
+      ['a zero duration', '0s', 'not a positive duration'],
+      ['words', 'soon', 'not a positive duration'],
+    ])('refuses %s', (_, text, message) => {
+      const { error: durationError } = durationSchema.safeParse(text)
+
+      expect(durationError?.issues[0]?.message).toContain(message)
     })
   })
 })
