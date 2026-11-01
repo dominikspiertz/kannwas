@@ -7,7 +7,7 @@ import type { AgentFileProblem } from './resolve-agent-service.types'
 export const AdoptionState = {
   Adopted: 'adopted',
   AgentsRefused: 'agents-refused',
-  Refused: 'refused',
+  ConfigRefused: 'config-refused',
   Unchanged: 'unchanged',
 } as const
 
@@ -29,9 +29,9 @@ export interface UnchangedDefinition {
   state: typeof AdoptionState.Unchanged
 }
 
-export interface RefusedDefinition {
+export interface ConfigRefusedDefinition {
   parseResult: Exclude<ParseConfigResult, ValidConfig>
-  state: typeof AdoptionState.Refused
+  state: typeof AdoptionState.ConfigRefused
 }
 
 export interface AgentsRefusedDefinition {
@@ -42,5 +42,5 @@ export interface AgentsRefusedDefinition {
 export type AdoptConfigResult =
   | AdoptedDefinition
   | UnchangedDefinition
-  | RefusedDefinition
+  | ConfigRefusedDefinition
   | AgentsRefusedDefinition

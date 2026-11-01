@@ -201,7 +201,7 @@ describe('adopt-definition-use-case', () => {
 
       expect(adoption).toMatchObject({
         parseResult: { state: expectedState },
-        state: AdoptionState.Refused,
+        state: AdoptionState.ConfigRefused,
       })
     })
 

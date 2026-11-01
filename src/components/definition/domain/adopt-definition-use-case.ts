@@ -15,7 +15,7 @@ export const adoptConfig = (
   const parseResult = parseConfig(configText)
 
   if (parseResult.state !== ConfigState.Loaded) {
-    return { parseResult, state: AdoptionState.Refused }
+    return { parseResult, state: AdoptionState.ConfigRefused }
   }
 
   const resolveResult = resolveAgentFiles(parseResult.config.stages, agentFiles)
