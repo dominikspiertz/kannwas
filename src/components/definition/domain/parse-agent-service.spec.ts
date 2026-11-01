@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'bun:test'
-import { YAML } from 'bun'
-import { createTestAgent } from './agent.fixtures'
+import { createTestAgent, renderTestAgentFile } from './agent.fixtures'
 import { AgentFileState, AgentWorkspace } from './agent.types'
 import { parseAgentFile } from './parse-agent-service'
-
-const renderAgentFile = (frontmatter: object, body = '') =>
-  `---\n${YAML.stringify(frontmatter)}\n---\n${body}`
 
 describe('parse-agent-service', () => {
   describe('parseAgentFile', () => {
     it('loads the agent and fills the workspace default', () => {
       const agent = createTestAgent()
 
-      const result = parseAgentFile(renderAgentFile(agent))
+      const result = parseAgentFile(renderTestAgentFile(agent))
 
       expect(result).toMatchObject({
         agent: { ...agent, workspace: AgentWorkspace.Repo },
@@ -23,19 +19,19 @@ describe('parse-agent-service', () => {
     it('returns the text below the frontmatter verbatim as the body', () => {
       const body = '\nYou verify.\n\n---\nStill body.\n'
 
-      const result = parseAgentFile(renderAgentFile(createTestAgent(), body))
+      const result = parseAgentFile(renderTestAgentFile(createTestAgent(), body))
 
       expect(result).toMatchObject({ body })
     })
 
     it('returns an empty body when nothing follows the frontmatter', () => {
-      const result = parseAgentFile(renderAgentFile(createTestAgent()).trimEnd())
+      const result = parseAgentFile(renderTestAgentFile(createTestAgent()).trimEnd())
 
       expect(result).toMatchObject({ body: '' })
     })
 
     it('reads a file with Windows line endings', () => {
-      const result = parseAgentFile(renderAgentFile(createTestAgent()).replaceAll('\n', '\r\n'))
+      const result = parseAgentFile(renderTestAgentFile(createTestAgent()).replaceAll('\n', '\r\n'))
 
       expect(result.state).toBe(AgentFileState.Loaded)
     })
@@ -65,7 +61,7 @@ describe('parse-agent-service', () => {
     })
 
     it('names the field of a schema problem', () => {
-      const result = parseAgentFile(renderAgentFile({ ...createTestAgent(), tools: 'Read' }))
+      const result = parseAgentFile(renderTestAgentFile({ ...createTestAgent(), tools: 'Read' }))
 
       expect(result).toMatchObject({
         issues: [expect.objectContaining({ path: 'tools' })],
@@ -74,7 +70,7 @@ describe('parse-agent-service', () => {
     })
 
     it('reports a missing model as invalid', () => {
-      const result = parseAgentFile(renderAgentFile({ ...createTestAgent(), model: undefined }))
+      const result = parseAgentFile(renderTestAgentFile({ ...createTestAgent(), model: undefined }))
 
       expect(result).toMatchObject({
         issues: [expect.objectContaining({ path: 'model' })],
@@ -83,7 +79,7 @@ describe('parse-agent-service', () => {
     })
 
     it('reports a key the schema does not know as invalid', () => {
-      const result = parseAgentFile(renderAgentFile({ ...createTestAgent(), stage: 'verify' }))
+      const result = parseAgentFile(renderTestAgentFile({ ...createTestAgent(), stage: 'verify' }))
 
       expect(result.state).toBe(AgentFileState.Invalid)
     })

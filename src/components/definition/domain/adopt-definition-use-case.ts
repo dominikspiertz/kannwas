@@ -5,10 +5,12 @@ import { AdoptionState } from './adopt-definition-use-case.types'
 import { ConfigState } from './config.types'
 import { hashDefinition } from './hash-service'
 import { parseConfig } from './parse-config-service'
+import { resolveAgentFiles } from './resolve-agent-service'
+import { ResolveAgentFilesState } from './resolve-agent-service.types'
 
 export const adoptConfig = (
   store: Store,
-  { agentFiles, configText, now }: AdoptConfigInput
+  { configText, now, agentFiles }: AdoptConfigInput
 ): AdoptConfigResult => {
   const parseResult = parseConfig(configText)
 
@@ -16,7 +18,14 @@ export const adoptConfig = (
     return { parseResult, state: AdoptionState.Refused }
   }
 
-  const hash = hashDefinition({ agentFiles, config: parseResult.config })
+  const resolveResult = resolveAgentFiles(parseResult.config.stages, agentFiles)
+
+  if (resolveResult.state !== ResolveAgentFilesState.Resolved) {
+    return { problems: resolveResult.problems, state: AdoptionState.AgentsRefused }
+  }
+
+  const { agentFiles: adoptedAgentFiles } = resolveResult
+  const hash = hashDefinition({ agentFiles: adoptedAgentFiles, config: parseResult.config })
   const currentDefinition = findCurrentDefinition(store)
 
   if (currentDefinition?.hash === hash) {
@@ -25,7 +34,7 @@ export const adoptConfig = (
 
   const definition = adoptDefinition(store, {
     adoptedAt: now,
-    agentFiles: JSON.stringify(agentFiles),
+    agentFiles: JSON.stringify(adoptedAgentFiles),
     configFile: configText,
     firstSeenAt: now,
     hash,

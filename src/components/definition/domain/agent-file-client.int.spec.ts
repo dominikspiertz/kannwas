@@ -32,8 +32,16 @@ describe('agent-file-client', () => {
       const agentFiles = await readAgentFiles(projectDir)
 
       expect(agentFiles).toEqual([
-        { path: `${resolveInstanceDir(projectDir)}/agents/a.md`, text: 'first' },
-        { path: `${resolveInstanceDir(projectDir)}/agents/b.md`, text: 'second' },
+        {
+          fileName: 'a.md',
+          path: `${resolveInstanceDir(projectDir)}/agents/a.md`,
+          text: 'first',
+        },
+        {
+          fileName: 'b.md',
+          path: `${resolveInstanceDir(projectDir)}/agents/b.md`,
+          text: 'second',
+        },
       ])
     })
 

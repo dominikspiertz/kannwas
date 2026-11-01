@@ -28,7 +28,7 @@ export const readAgentFiles = async (projectDir: string): Promise<ReadableAgentF
     fileNames.toSorted().map(async fileName => {
       const path = `${agentsDir}/${fileName}`
 
-      return { path, text: await Bun.file(path).text() }
+      return { fileName, path, text: await Bun.file(path).text() }
     })
   )
 }

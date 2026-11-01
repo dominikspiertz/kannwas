@@ -1,4 +1,7 @@
 import { faker } from '@faker-js/faker'
+import { YAML } from 'bun'
+import { resolveInstanceDir } from '../../../shared/utils'
+import type { ReadableAgentFile } from './agent-file-client.types'
 import type { Agent } from './agent-schema.types'
 
 export const createTestAgent = (overrides: Partial<Agent> = {}): Agent => {
@@ -11,4 +14,20 @@ export const createTestAgent = (overrides: Partial<Agent> = {}): Agent => {
   }
 
   return { ...defaults, ...overrides }
+}
+
+export const renderTestAgentFile = (frontmatter: object, body = '') =>
+  `---\n${YAML.stringify(frontmatter)}\n---\n${body}`
+
+export const createTestAgentFile = (
+  agent: Agent = createTestAgent(),
+  body = faker.lorem.paragraph()
+): ReadableAgentFile => {
+  const fileName = `${agent.id}.md`
+
+  return {
+    fileName,
+    path: `${resolveInstanceDir('/project')}/agents/${fileName}`,
+    text: renderTestAgentFile(agent, body),
+  }
 }

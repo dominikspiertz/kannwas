@@ -23,7 +23,7 @@ describe('inspect-project-use-case', () => {
       const store = openStore(projectDir)
 
       migrateStore(store)
-      adoptConfig(store, { agentFiles: {}, configText, now })
+      adoptConfig(store, { agentFiles: [], configText, now })
       closeStore(store)
     }
 

@@ -1,4 +1,5 @@
 import type { Board } from '../../board'
+import type { ReadableAgentFile } from './agent-file-client.types'
 import type { ValidConfig } from './config.types'
 import type {
   HalfInitializedProject,
@@ -25,7 +26,9 @@ export interface InitProjectInput extends Pick<WriteInstanceFilesInput, 'project
 
 export interface SetupStoreInput
   extends Pick<InitProjectInput, 'now' | 'projectDir'>,
-    Pick<WriteInstanceFilesInput, 'configText'> {}
+    Pick<WriteInstanceFilesInput, 'configText'> {
+  agentFiles: ReadableAgentFile[]
+}
 
 export interface RemoveInitLeftoversInput
   extends Pick<InitProjectInput, 'projectDir'>,

@@ -8,6 +8,7 @@ import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir
 import { BoardProblem, BoardSourceState } from '../../board'
 import { createTestBoard } from '../../board/domain/board.fixtures'
 import { findCurrentDefinition } from '../data-access'
+import { createTestAgentFile } from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
 import { InitStoreError } from './init.errors'
@@ -43,6 +44,15 @@ describe('init-project-use-case', () => {
     afterEach(async () => {
       restoreClock()
       await destroyTempDir(projectDir)
+    })
+
+    it('adopts no agent file when no stage names one', async () => {
+      const { fileName, text } = createTestAgentFile()
+      await Bun.write(`${resolveInstanceDir(projectDir)}/agents/${fileName}`, text)
+
+      await initProject({ board, now, projectDir })
+
+      expect(readExistingDefinition()).toMatchObject({ agentFiles: '{}' })
     })
 
     it('initializes an empty directory', async () => {

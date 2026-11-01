@@ -60,7 +60,7 @@ describe('inspect-store-use-case', () => {
         board: { adapter: createTestConfig().board.adapter },
         stages: createTestConfig().stages,
       })
-      adoptConfig(store, { agentFiles: {}, configText, now })
+      adoptConfig(store, { agentFiles: [], configText, now })
       closeStore(store)
 
       const inspection = await inspectStore(projectDir)

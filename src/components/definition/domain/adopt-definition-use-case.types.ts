@@ -1,10 +1,12 @@
 import type { Definition } from '../../../db'
+import type { ReadableAgentFile } from './agent-file-client.types'
 import type { ParseConfigResult, ValidConfig } from './config.types'
 import type { ReadableConfigFile } from './config-file-client.types'
-import type { HashDefinitionInput } from './hash-service.types'
+import type { AgentFileProblem } from './resolve-agent-service.types'
 
 export const AdoptionState = {
   Adopted: 'adopted',
+  AgentsRefused: 'agents-refused',
   Refused: 'refused',
   Unchanged: 'unchanged',
 } as const
@@ -12,9 +14,9 @@ export const AdoptionState = {
 export type AdoptionState = (typeof AdoptionState)[keyof typeof AdoptionState]
 
 export interface AdoptConfigInput {
-  agentFiles: HashDefinitionInput['agentFiles']
   configText: ReadableConfigFile['text']
   now: number
+  agentFiles: ReadableAgentFile[]
 }
 
 export interface AdoptedDefinition {
@@ -32,4 +34,13 @@ export interface RefusedDefinition {
   state: typeof AdoptionState.Refused
 }
 
-export type AdoptConfigResult = AdoptedDefinition | UnchangedDefinition | RefusedDefinition
+export interface AgentsRefusedDefinition {
+  problems: AgentFileProblem[]
+  state: typeof AdoptionState.AgentsRefused
+}
+
+export type AdoptConfigResult =
+  | AdoptedDefinition
+  | UnchangedDefinition
+  | RefusedDefinition
+  | AgentsRefusedDefinition

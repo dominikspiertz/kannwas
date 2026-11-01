@@ -9,6 +9,7 @@ import {
 import { convertToError } from '../../../shared/utils'
 import { requireBoard } from '../../board'
 import { adoptConfig } from './adopt-definition-use-case'
+import { readAgentFiles } from './agent-file-client'
 import { ConfigState } from './config.types'
 import { renderConfigFile } from './config-file-service'
 import { InitStoreError } from './init.errors'
@@ -24,12 +25,12 @@ import { ProjectState } from './inspect-project-use-case.types'
 import { removeInstanceDir, removeInstanceFiles, writeInstanceFiles } from './instance-file-client'
 import { createStages } from './stage-service'
 
-const setupStore = ({ configText, now, projectDir }: SetupStoreInput) => {
+const setupStore = ({ configText, now, projectDir, agentFiles }: SetupStoreInput) => {
   const store = openStore(projectDir)
 
   try {
     migrateStore(store)
-    adoptConfig(store, { agentFiles: {}, configText, now })
+    adoptConfig(store, { agentFiles, configText, now })
   } finally {
     closeStore(store)
   }
@@ -73,6 +74,7 @@ export const initProject = async ({
 
   const { statuses } = await requireBoard({ board, projectDir })
   const hasExistingStore = await storeExists(projectDir)
+  const agentFiles = await readAgentFiles(projectDir)
   const configText = renderConfigFile({
     board: { adapter: board.name },
     stages: createStages(statuses),
@@ -80,7 +82,7 @@ export const initProject = async ({
   const { written } = await writeInstanceFiles({ configText, projectDir })
 
   try {
-    setupStore({ configText, now, projectDir })
+    setupStore({ agentFiles, configText, now, projectDir })
   } catch (error) {
     const isUninitialized = inspectionResult.state === ProjectState.Uninitialized
 
