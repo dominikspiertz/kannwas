@@ -1,9 +1,9 @@
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, isNull } from 'drizzle-orm'
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import type { Run } from '../../../db/sqlite'
 import { run } from '../../../db/sqlite'
 
-export const startRun = (db: BunSQLiteDatabase, payload: typeof run.$inferInsert) =>
+export const createRun = (db: BunSQLiteDatabase, payload: typeof run.$inferInsert) =>
   db.insert(run).values(payload).returning().get()
 
 export const stopRun = (
@@ -28,3 +28,14 @@ export const findOpenRunsByTicketId = (db: BunSQLiteDatabase, ticketId: Run['tic
     .where(and(eq(run.ticketId, ticketId), isNull(run.closedAt)))
     .orderBy(desc(run.startedAt))
     .all()
+
+export const countRunsByTicketIdAndStageId = (
+  db: BunSQLiteDatabase,
+  ticketId: Run['ticketId'],
+  stageId: Run['stageId']
+) =>
+  db
+    .select({ runCount: count() })
+    .from(run)
+    .where(and(eq(run.ticketId, ticketId), eq(run.stageId, stageId)))
+    .get()

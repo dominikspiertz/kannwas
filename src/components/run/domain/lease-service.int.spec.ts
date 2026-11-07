@@ -5,7 +5,7 @@ import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
-import { startRun } from '../data-access'
+import { createRun } from '../data-access'
 import { createTestRun } from '../data-access/run.fixtures'
 import { LeaseHeldError } from './lease.errors'
 import { acquireLease, refreshLease } from './lease-service'
@@ -17,14 +17,14 @@ describe('lease-service', () => {
   let now: number
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
-  let run: ReturnType<typeof startRun>
+  let run: ReturnType<typeof createRun>
 
   const startRunForNewTicket = () => {
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
     const { id: ticketId } = createTicket(db, createTestTicket())
 
-    return startRun(db, createTestRun({ definitionHash: definitionPayload.hash, ticketId }))
+    return createRun(db, createTestRun({ definitionHash: definitionPayload.hash, ticketId }))
   }
 
   beforeEach(() => {

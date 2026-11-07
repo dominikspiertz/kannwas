@@ -7,8 +7,9 @@ export {
 } from './lease-repository'
 export {
   closeRun,
+  countRunsByTicketIdAndStageId,
+  createRun,
   findOpenRunsByTicketId,
   findRunById,
-  startRun,
   stopRun,
 } from './run-repository'

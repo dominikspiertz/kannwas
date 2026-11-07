@@ -22,3 +22,10 @@ export { StoreState } from './inspect-store-use-case.types'
 export { inspectConfig, loadConfig } from './load-config-use-case'
 export { parseAgentFile } from './parse-agent-service'
 export { parseConfig } from './parse-config-service'
+export { findStageAgent } from './stage-agent-service'
+export type {
+  FindStageAgentResult,
+  FoundStageAgent,
+  StageAgentFailure,
+} from './stage-agent-service.types'
+export { StageAgentState } from './stage-agent-service.types'

@@ -14,12 +14,12 @@ import {
   renewLease,
 } from './lease-repository'
 import { createTestRun } from './run.fixtures'
-import { startRun } from './run-repository'
+import { createRun } from './run-repository'
 
 describe('lease-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
-  let run: ReturnType<typeof startRun>
+  let run: ReturnType<typeof createRun>
   let now: number
 
   const msLeaseTtl = 5000
@@ -31,7 +31,7 @@ describe('lease-repository', () => {
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
     const ticket = createTicket(db, createTestTicket())
-    run = startRun(
+    run = createRun(
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
     )
@@ -57,7 +57,7 @@ describe('lease-repository', () => {
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
     const secondTicket = createTicket(db, createTestTicket())
-    const secondRun = startRun(
+    const secondRun = createRun(
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: secondTicket.id })
     )
@@ -110,7 +110,7 @@ describe('lease-repository', () => {
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
     const liveTicket = createTicket(db, createTestTicket())
-    const liveRun = startRun(
+    const liveRun = createRun(
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: liveTicket.id })
     )

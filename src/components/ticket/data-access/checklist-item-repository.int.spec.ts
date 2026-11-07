@@ -3,7 +3,7 @@ import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
-import { startRun } from '../../run'
+import { createRun } from '../../run'
 import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createTestChecklistItem } from './checklist-item.fixtures'
 import {
@@ -57,7 +57,7 @@ describe('checklist-item-repository', () => {
     createChecklistItem(db, checklistItem)
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
-    const run = startRun(
+    const run = createRun(
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
     )

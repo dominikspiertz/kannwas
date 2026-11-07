@@ -1,3 +1,8 @@
 export { LeaseHeldError } from './lease.errors'
 export { acquireLease, refreshLease } from './lease-service'
 export type { AcquireLeaseInput, RefreshLeaseInput } from './lease-service.types'
+export { RunStartError } from './run.errors'
+export type { RunStartFailure } from './run.types'
+export { RunStartProblem } from './run.types'
+export { startRun } from './start-run-use-case'
+export type { StartRunInput, StartRunResult } from './start-run-use-case.types'

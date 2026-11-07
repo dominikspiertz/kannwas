@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
-import { startRun } from '../../run'
+import { createRun } from '../../run'
 import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
@@ -20,7 +20,7 @@ describe('event-repository', () => {
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
     const ticket = createTicket(db, createTestTicket())
-    const run = startRun(
+    const run = createRun(
       db,
       createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
     )

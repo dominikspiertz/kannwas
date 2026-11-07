@@ -7,7 +7,14 @@ import { createTestDefinition } from '../../definition/data-access/definition.fi
 import { createTicket, type Ticket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestRun } from './run.fixtures'
-import { closeRun, findOpenRunsByTicketId, findRunById, startRun, stopRun } from './run-repository'
+import {
+  closeRun,
+  countRunsByTicketIdAndStageId,
+  createRun,
+  findOpenRunsByTicketId,
+  findRunById,
+  stopRun,
+} from './run-repository'
 
 describe('run-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -34,7 +41,7 @@ describe('run-repository', () => {
   it('starts a run that is then found by its id', () => {
     const payload = createTestRun({ definitionHash, ticketId: ticket.id })
 
-    startRun(db, payload)
+    createRun(db, payload)
     const found = findRunById(db, payload.id)
 
     expect(found).toEqual(payload)
@@ -44,7 +51,7 @@ describe('run-repository', () => {
     const payload = createTestRun({ definitionHash, ticketId: ticket.id })
     const update = { stoppedAt: now, stopReason: RunStopReason.EndTurn }
 
-    startRun(db, payload)
+    createRun(db, payload)
     const stopped = stopRun(db, payload.id, update)
 
     expect(stopped).toEqual({ ...payload, ...update })
@@ -54,7 +61,7 @@ describe('run-repository', () => {
     const payload = createTestRun({ definitionHash, ticketId: ticket.id })
     const update = { closedAt: now, error: null, outcome: RunOutcome.Advanced }
 
-    startRun(db, payload)
+    createRun(db, payload)
     const closed = closeRun(db, payload.id, update)
 
     expect(closed).toEqual({ ...payload, ...update })
@@ -69,11 +76,28 @@ describe('run-repository', () => {
     const closedRun = createTestRun({ definitionHash, ticketId: ticket.id })
     const openRun = createTestRun({ definitionHash, ticketId: ticket.id })
 
-    startRun(db, closedRun)
-    startRun(db, openRun)
+    createRun(db, closedRun)
+    createRun(db, openRun)
     closeRun(db, closedRun.id, { closedAt: now, error: null, outcome: RunOutcome.Advanced })
     const found = findOpenRunsByTicketId(db, ticket.id)
 
     expect(found).toEqual([openRun])
+  })
+
+  it('counts only the runs of the ticket in the stage', () => {
+    const stageId = 'doing'
+
+    createRun(db, createTestRun({ definitionHash, stageId, ticketId: ticket.id }))
+    createRun(db, createTestRun({ definitionHash, stageId, ticketId: ticket.id }))
+    createRun(db, createTestRun({ definitionHash, stageId: 'review', ticketId: ticket.id }))
+    const counted = countRunsByTicketIdAndStageId(db, ticket.id, stageId)
+
+    expect(counted).toEqual({ runCount: 2 })
+  })
+
+  it('counts no run for a ticket that never ran', () => {
+    const counted = countRunsByTicketIdAndStageId(db, ticket.id, 'doing')
+
+    expect(counted).toEqual({ runCount: 0 })
   })
 })
