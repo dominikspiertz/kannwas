@@ -1,6 +1,6 @@
 import parseDuration from 'parse-duration'
 import type { Store } from '../../../db'
-import { closeStore } from '../../../db'
+import { closeStore, migrateStore } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import { requireBoardByName } from '../../board'
 import { inspectStore, loadConfig } from '../../definition'
@@ -53,6 +53,8 @@ export const runDaemon = async ({
     const ttl = tickInterval + msLockGrace
 
     try {
+      migrateStore(store)
+
       const { daemon, state } = acquireDaemonLock(store, { now: Date.now(), pid, ttl })
 
       if (state === AcquireDaemonLockState.Held) {

@@ -103,6 +103,28 @@ describe('run-daemon-use-case', () => {
       expect(ticket).toBeDefined()
     })
 
+    it('brings a store of an older version up to date before it ticks', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+      const olderStore = openStore(projectDir)
+      olderStore.$client.run('alter table definition drop column system_prompt')
+      olderStore.$client.run(
+        'delete from __drizzle_migrations where created_at = (select max(created_at) from __drizzle_migrations)'
+      )
+      closeStore(olderStore)
+
+      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+
+      const store = openStore(projectDir)
+      const columns = store.$client
+        .query<{ name: string }, []>("select name from pragma_table_info('definition')")
+        .all()
+      closeStore(store)
+
+      expect(columns.map(({ name }) => name)).toContain('system_prompt')
+    })
+
     it('ticks until the signal aborts', async () => {
       const board = createBoard()
       const snapshot = spyOn(board, 'snapshot')
