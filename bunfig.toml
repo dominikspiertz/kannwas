@@ -2,7 +2,7 @@ telemetry = false
 
 [test]
 coverage = true
-coveragePathIgnorePatterns = ["src/db/sqlite/schema/**"]
+coveragePathIgnorePatterns = ["src/db/sqlite/schema/**", "src/**/*.fixtures.ts"]
 coverageReporter = ["text", "lcov"]
 coverageThreshold = { lines = 0.99, functions = 0.99 }
 preload = ["./src/setup-tests.ts"]
