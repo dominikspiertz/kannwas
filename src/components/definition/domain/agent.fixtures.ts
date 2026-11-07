@@ -5,7 +5,7 @@ import { AgentProviderId } from '../../agent'
 import type { ReadableAgentFile } from './agent-file-client.types'
 import type { Agent } from './agent-schema.types'
 
-export const testSystemFileText = 'Report, do not write to the board.'
+export const testSystemPrompt = 'Report, do not write to the board.'
 
 export const createTestAgent = (overrides: Partial<Agent> = {}): Agent => {
   const defaults: Agent = {

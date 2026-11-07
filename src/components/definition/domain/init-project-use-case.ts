@@ -27,7 +27,7 @@ import { ProjectState } from './inspect-project-use-case.types'
 import { removeInstanceDir, removeInstanceFiles, writeInstanceFiles } from './instance-file-client'
 import { canInitializeProject } from './project-service'
 import { createStages } from './stage-service'
-import { readSystemFile } from './system-file-client'
+import { readSystemPromptFile } from './system-prompt-file-client'
 
 const setupStore = ({ configText, now, projectDir, agentFiles, systemPrompt }: SetupStoreInput) => {
   const store = openStore(projectDir)
@@ -86,7 +86,7 @@ export const initProject = async ({
   const { statuses } = await requireBoard({ board, projectDir })
   const hasExistingStore = await storeExists(projectDir)
   const agentFiles = await readAgentFiles(projectDir)
-  const systemPrompt = await readSystemFile(projectDir)
+  const systemPrompt = await readSystemPromptFile(projectDir)
   const configText = renderConfigFile({
     board: { adapter: board.name },
     stages: createStages(statuses),

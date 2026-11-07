@@ -3,8 +3,8 @@ import {
   resolveAgentsDir,
   resolveDbPath,
   resolveInstanceDir,
-  resolveSystemFilePath,
-  systemFileName,
+  resolveSystemPromptFilePath,
+  systemPromptFileName,
 } from './paths'
 
 const projectDir = '/project'
@@ -34,11 +34,11 @@ describe('paths', () => {
     })
   })
 
-  describe('resolveSystemFilePath', () => {
-    it('puts the system file inside the instance directory', () => {
-      const systemFilePath = resolveSystemFilePath(projectDir)
+  describe('resolveSystemPromptFilePath', () => {
+    it('puts the system prompt file inside the instance directory', () => {
+      const systemPromptFilePath = resolveSystemPromptFilePath(projectDir)
 
-      expect(systemFilePath).toBe(`/project/.kannwas/${systemFileName}`)
+      expect(systemPromptFilePath).toBe(`/project/.kannwas/${systemPromptFileName}`)
     })
   })
 })

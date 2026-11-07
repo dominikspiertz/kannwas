@@ -3,6 +3,6 @@ export {
   resolveAgentsDir,
   resolveDbPath,
   resolveInstanceDir,
-  resolveSystemFilePath,
-  systemFileName,
+  resolveSystemPromptFilePath,
+  systemPromptFileName,
 } from './paths'

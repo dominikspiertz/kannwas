@@ -6,6 +6,7 @@ export const definition = sqliteTable('definition', {
   configFile: text('config_file').notNull(),
   firstSeenAt: integer('first_seen_at').notNull(),
   hash: text('hash').primaryKey(),
+  systemPrompt: text('system_prompt').notNull().default(''),
 })
 
 export type Definition = typeof definition.$inferSelect

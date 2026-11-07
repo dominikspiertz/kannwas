@@ -1,4 +1,3 @@
-import { systemFileName } from '../../../shared/utils'
 import { AgentFileState } from './agent.types'
 import { ConfigState } from './config.types'
 import { parseAgentFile } from './parse-agent-service'
@@ -12,7 +11,7 @@ import { StageAgentState } from './stage-agent-service.types'
  * so a file that cannot be read now is a file that is not there.
  */
 export const findStageAgent = (
-  { agentFiles, configFile }: StageAgentDefinition,
+  { agentFiles, configFile, systemPrompt }: StageAgentDefinition,
   stageId: string
 ): FindStageAgentResult => {
   const parseConfigResult = parseConfig(configFile)
@@ -49,6 +48,6 @@ export const findStageAgent = (
     agentPrompt: agentFile.agentPrompt,
     config,
     state: StageAgentState.Found,
-    systemPrompt: agentFiles[systemFileName],
+    systemPrompt,
   }
 }

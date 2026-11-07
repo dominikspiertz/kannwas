@@ -1,0 +1,729 @@
+{
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  },
+  "dialect": "sqlite",
+  "enums": {},
+  "id": "00a1c742-81fb-43c2-bb1e-ab30b400fca1",
+  "internal": {
+    "indexes": {}
+  },
+  "prevId": "1eb4e430-3fea-46da-a3ed-47ebd03f02ce",
+  "tables": {
+    "board": {
+      "checkConstraints": {},
+      "columns": {
+        "cursor": {
+          "autoincrement": false,
+          "name": "cursor",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "last_sync_at": {
+          "autoincrement": false,
+          "name": "last_sync_at",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "integer"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {},
+      "indexes": {},
+      "name": "board",
+      "uniqueConstraints": {}
+    },
+    "checklist_item": {
+      "checkConstraints": {},
+      "columns": {
+        "external_id": {
+          "autoincrement": false,
+          "name": "external_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "label": {
+          "autoincrement": false,
+          "name": "label",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "ordinal": {
+          "autoincrement": false,
+          "name": "ordinal",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "satisfied_at": {
+          "autoincrement": false,
+          "name": "satisfied_at",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "satisfied_by_run": {
+          "autoincrement": false,
+          "name": "satisfied_by_run",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "ticket_id": {
+          "autoincrement": false,
+          "name": "ticket_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {
+        "checklist_item_satisfied_by_run_run_id_fk": {
+          "columnsFrom": ["satisfied_by_run"],
+          "columnsTo": ["id"],
+          "name": "checklist_item_satisfied_by_run_run_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "checklist_item",
+          "tableTo": "run"
+        },
+        "checklist_item_ticket_id_ticket_id_fk": {
+          "columnsFrom": ["ticket_id"],
+          "columnsTo": ["id"],
+          "name": "checklist_item_ticket_id_ticket_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "checklist_item",
+          "tableTo": "ticket"
+        }
+      },
+      "indexes": {},
+      "name": "checklist_item",
+      "uniqueConstraints": {}
+    },
+    "command": {
+      "checkConstraints": {
+        "command_verb_check": {
+          "name": "command_verb_check",
+          "value": "\"command\".\"verb\" in ('poke', 'run', 'cancel', 'open_board', 'refresh', 'shutdown')"
+        }
+      },
+      "columns": {
+        "consumed_at": {
+          "autoincrement": false,
+          "name": "consumed_at",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "created_at": {
+          "autoincrement": false,
+          "name": "created_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "error": {
+          "autoincrement": false,
+          "name": "error",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "payload": {
+          "autoincrement": false,
+          "name": "payload",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "ticket_id": {
+          "autoincrement": false,
+          "name": "ticket_id",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "verb": {
+          "autoincrement": false,
+          "name": "verb",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {
+        "command_ticket_id_ticket_id_fk": {
+          "columnsFrom": ["ticket_id"],
+          "columnsTo": ["id"],
+          "name": "command_ticket_id_ticket_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "command",
+          "tableTo": "ticket"
+        }
+      },
+      "indexes": {
+        "command_pending": {
+          "columns": ["created_at"],
+          "isUnique": true,
+          "name": "command_pending",
+          "where": "\"command\".\"consumed_at\" is null"
+        }
+      },
+      "name": "command",
+      "uniqueConstraints": {}
+    },
+    "daemon": {
+      "checkConstraints": {
+        "daemon_singleton_check": {
+          "name": "daemon_singleton_check",
+          "value": "\"daemon\".\"id\" = 1"
+        }
+      },
+      "columns": {
+        "expires_at": {
+          "autoincrement": false,
+          "name": "expires_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "integer"
+        },
+        "last_heartbeat": {
+          "autoincrement": false,
+          "name": "last_heartbeat",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "pid": {
+          "autoincrement": false,
+          "name": "pid",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "started_at": {
+          "autoincrement": false,
+          "name": "started_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {},
+      "indexes": {},
+      "name": "daemon",
+      "uniqueConstraints": {}
+    },
+    "definition": {
+      "checkConstraints": {},
+      "columns": {
+        "adopted_at": {
+          "autoincrement": false,
+          "name": "adopted_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "agent_files": {
+          "autoincrement": false,
+          "name": "agent_files",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "config_file": {
+          "autoincrement": false,
+          "name": "config_file",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "first_seen_at": {
+          "autoincrement": false,
+          "name": "first_seen_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "hash": {
+          "autoincrement": false,
+          "name": "hash",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "system_prompt": {
+          "autoincrement": false,
+          "default": "''",
+          "name": "system_prompt",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {},
+      "indexes": {},
+      "name": "definition",
+      "uniqueConstraints": {}
+    },
+    "event": {
+      "checkConstraints": {
+        "event_kind_check": {
+          "name": "event_kind_check",
+          "value": "\"event\".\"kind\" in ('message', 'thought', 'tool_call', 'tool_result', 'plan', 'report', 'board_write', 'note')"
+        }
+      },
+      "columns": {
+        "at": {
+          "autoincrement": false,
+          "name": "at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "kind": {
+          "autoincrement": false,
+          "name": "kind",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "payload": {
+          "autoincrement": false,
+          "name": "payload",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "run_id": {
+          "autoincrement": false,
+          "name": "run_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "seq": {
+          "autoincrement": false,
+          "name": "seq",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {
+        "event_run_id_run_id_fk": {
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
+          "name": "event_run_id_run_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "event",
+          "tableTo": "run"
+        }
+      },
+      "indexes": {
+        "event_age": {
+          "columns": ["at"],
+          "isUnique": false,
+          "name": "event_age"
+        },
+        "event_run": {
+          "columns": ["run_id", "seq"],
+          "isUnique": false,
+          "name": "event_run"
+        }
+      },
+      "name": "event",
+      "uniqueConstraints": {}
+    },
+    "lease": {
+      "checkConstraints": {},
+      "columns": {
+        "acquired_at": {
+          "autoincrement": false,
+          "name": "acquired_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "expires_at": {
+          "autoincrement": false,
+          "name": "expires_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "last_heartbeat": {
+          "autoincrement": false,
+          "name": "last_heartbeat",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "pid": {
+          "autoincrement": false,
+          "name": "pid",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "run_id": {
+          "autoincrement": false,
+          "name": "run_id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "ticket_id": {
+          "autoincrement": false,
+          "name": "ticket_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {
+        "lease_run_id_run_id_fk": {
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
+          "name": "lease_run_id_run_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "lease",
+          "tableTo": "run"
+        },
+        "lease_ticket_id_ticket_id_fk": {
+          "columnsFrom": ["ticket_id"],
+          "columnsTo": ["id"],
+          "name": "lease_ticket_id_ticket_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "lease",
+          "tableTo": "ticket"
+        }
+      },
+      "indexes": {
+        "lease_expiry": {
+          "columns": ["expires_at"],
+          "isUnique": false,
+          "name": "lease_expiry"
+        },
+        "lease_ticket_id_unique": {
+          "columns": ["ticket_id"],
+          "isUnique": true,
+          "name": "lease_ticket_id_unique"
+        }
+      },
+      "name": "lease",
+      "uniqueConstraints": {}
+    },
+    "run": {
+      "checkConstraints": {
+        "run_outcome_check": {
+          "name": "run_outcome_check",
+          "value": "\"run\".\"outcome\" in ('advanced', 'reworked', 'halted', 'failed')"
+        },
+        "run_stop_reason_check": {
+          "name": "run_stop_reason_check",
+          "value": "\"run\".\"stop_reason\" in ('end_turn', 'max_turns', 'refusal', 'cancelled', 'error', 'stranded')"
+        }
+      },
+      "columns": {
+        "adapter": {
+          "autoincrement": false,
+          "name": "adapter",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "agent": {
+          "autoincrement": false,
+          "name": "agent",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "attempt": {
+          "autoincrement": false,
+          "name": "attempt",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "closed_at": {
+          "autoincrement": false,
+          "name": "closed_at",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "definition_hash": {
+          "autoincrement": false,
+          "name": "definition_hash",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "error": {
+          "autoincrement": false,
+          "name": "error",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "model": {
+          "autoincrement": false,
+          "name": "model",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "outcome": {
+          "autoincrement": false,
+          "name": "outcome",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "stage_id": {
+          "autoincrement": false,
+          "name": "stage_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "started_at": {
+          "autoincrement": false,
+          "name": "started_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "stop_reason": {
+          "autoincrement": false,
+          "name": "stop_reason",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "stopped_at": {
+          "autoincrement": false,
+          "name": "stopped_at",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "ticket_id": {
+          "autoincrement": false,
+          "name": "ticket_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {
+        "run_definition_hash_definition_hash_fk": {
+          "columnsFrom": ["definition_hash"],
+          "columnsTo": ["hash"],
+          "name": "run_definition_hash_definition_hash_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "run",
+          "tableTo": "definition"
+        },
+        "run_ticket_id_ticket_id_fk": {
+          "columnsFrom": ["ticket_id"],
+          "columnsTo": ["id"],
+          "name": "run_ticket_id_ticket_id_fk",
+          "onDelete": "no action",
+          "onUpdate": "no action",
+          "tableFrom": "run",
+          "tableTo": "ticket"
+        }
+      },
+      "indexes": {
+        "run_ticket": {
+          "columns": ["ticket_id", "started_at"],
+          "isUnique": false,
+          "name": "run_ticket"
+        }
+      },
+      "name": "run",
+      "uniqueConstraints": {}
+    },
+    "ticket": {
+      "checkConstraints": {
+        "ticket_status_check": {
+          "name": "ticket_status_check",
+          "value": "\"ticket\".\"status\" in ('none', 'working', 'awaiting_human', 'blocked_external', 'errored', 'handed_off')"
+        }
+      },
+      "columns": {
+        "assignee": {
+          "autoincrement": false,
+          "name": "assignee",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "board_assignee": {
+          "autoincrement": false,
+          "name": "board_assignee",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "board_fingerprint": {
+          "autoincrement": false,
+          "name": "board_fingerprint",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "board_seen_at": {
+          "autoincrement": false,
+          "name": "board_seen_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "board_stage_id": {
+          "autoincrement": false,
+          "name": "board_stage_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "branch": {
+          "autoincrement": false,
+          "name": "branch",
+          "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "created_at": {
+          "autoincrement": false,
+          "name": "created_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "external_id": {
+          "autoincrement": false,
+          "name": "external_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "text"
+        },
+        "rework_count": {
+          "autoincrement": false,
+          "name": "rework_count",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "stage_id": {
+          "autoincrement": false,
+          "name": "stage_id",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "status": {
+          "autoincrement": false,
+          "name": "status",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "updated_at": {
+          "autoincrement": false,
+          "name": "updated_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {},
+      "indexes": {
+        "ticket_external_id_unique": {
+          "columns": ["external_id"],
+          "isUnique": true,
+          "name": "ticket_external_id_unique"
+        },
+        "ticket_stage": {
+          "columns": ["stage_id"],
+          "isUnique": false,
+          "name": "ticket_stage"
+        },
+        "ticket_status": {
+          "columns": ["status"],
+          "isUnique": false,
+          "name": "ticket_status",
+          "where": "\"ticket\".\"status\" != 'none'"
+        }
+      },
+      "name": "ticket",
+      "uniqueConstraints": {}
+    }
+  },
+  "version": "6",
+  "views": {}
+}

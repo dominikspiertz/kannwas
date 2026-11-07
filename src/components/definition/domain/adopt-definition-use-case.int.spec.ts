@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
-import { systemFileName } from '../../../shared/utils'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { findCurrentDefinition } from '../data-access'
 import { adoptConfig } from './adopt-definition-use-case'
 import { AdoptionState } from './adopt-definition-use-case.types'
-import { createTestAgent, createTestAgentFile, testSystemFileText } from './agent.fixtures'
+import { createTestAgent, createTestAgentFile, testSystemPrompt } from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
 import { AgentProblem } from './resolve-agent-service.types'
@@ -48,7 +47,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
@@ -62,20 +61,18 @@ describe('adopt-definition-use-case', () => {
       })
     })
 
-    it('stores the framework rules beside the agent files', () => {
+    it('stores the system prompt apart from the agent files', () => {
       const adoption = adoptConfig(db, {
         agentFiles: [agentFile],
         configText: agentConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
         definition: {
-          agentFiles: {
-            [agentFile.fileName]: agentFile.text,
-            [systemFileName]: testSystemFileText,
-          },
+          agentFiles: { [agentFile.fileName]: agentFile.text },
+          systemPrompt: testSystemPrompt,
         },
       })
     })
@@ -98,7 +95,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       const currentDefinition = findCurrentDefinition(db)
@@ -111,7 +108,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
 
@@ -119,7 +116,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now: laterNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
@@ -133,7 +130,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
 
@@ -141,7 +138,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: `# a comment\n${firstConfigText}`,
         now: laterNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
@@ -155,7 +152,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
 
@@ -163,7 +160,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: secondConfigText,
         now: laterNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
@@ -177,7 +174,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: agentConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
       const changedAgentFile = createTestAgentFile(agent, 'Another prompt.')
@@ -186,7 +183,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [changedAgentFile],
         configText: agentConfigText,
         now: laterNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({ state: AdoptionState.Adopted })
@@ -197,7 +194,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: agentConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
@@ -210,7 +207,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
 
@@ -218,7 +215,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: firstConfigText,
         now: laterNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({ state: AdoptionState.Unchanged })
@@ -229,7 +226,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: agentConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toEqual({
@@ -243,7 +240,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: agentConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const lastGoodDefinition = findCurrentDefinition(db)
       const laterNow = advanceClock(msBetweenAdoptions)
@@ -252,7 +249,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: agentConfigText,
         now: laterNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(findCurrentDefinition(db)).toEqual(lastGoodDefinition)
@@ -263,14 +260,14 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const secondNow = advanceClock(msBetweenAdoptions)
       adoptConfig(db, {
         agentFiles: [],
         configText: secondConfigText,
         now: secondNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const rollbackNow = advanceClock(msBetweenAdoptions)
 
@@ -278,7 +275,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now: rollbackNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
@@ -296,7 +293,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
@@ -306,7 +303,7 @@ describe('adopt-definition-use-case', () => {
     })
 
     it('adopts nothing from a refused config', () => {
-      adoptConfig(db, { agentFiles: [], configText: '', now, systemPrompt: testSystemFileText })
+      adoptConfig(db, { agentFiles: [], configText: '', now, systemPrompt: testSystemPrompt })
 
       const currentDefinition = findCurrentDefinition(db)
 
@@ -318,7 +315,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       const lastGoodDefinition = findCurrentDefinition(db)
       const laterNow = advanceClock(msBetweenAdoptions)
@@ -327,7 +324,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: 'version: 1\n',
         now: laterNow,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
 
       expect(findCurrentDefinition(db)).toEqual(lastGoodDefinition)

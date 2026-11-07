@@ -1,5 +1,4 @@
 import type { Store } from '../../../db'
-import { systemFileName } from '../../../shared/utils'
 import { adoptDefinition, findCurrentDefinition } from '../data-access'
 import type { AdoptConfigInput, AdoptConfigResult } from './adopt-definition-use-case.types'
 import { AdoptionState } from './adopt-definition-use-case.types'
@@ -25,8 +24,12 @@ export const adoptConfig = (
     return { problems: resolveResult.problems, state: AdoptionState.AgentsRefused }
   }
 
-  const adoptedAgentFiles = { ...resolveResult.agentFiles, [systemFileName]: systemPrompt }
-  const hash = hashDefinition({ agentFiles: adoptedAgentFiles, config: parseResult.config })
+  const { agentFiles: adoptedAgentFiles } = resolveResult
+  const hash = hashDefinition({
+    agentFiles: adoptedAgentFiles,
+    config: parseResult.config,
+    systemPrompt,
+  })
   const currentDefinition = findCurrentDefinition(store)
 
   if (currentDefinition?.hash === hash) {
@@ -39,6 +42,7 @@ export const adoptConfig = (
     configFile: configText,
     firstSeenAt: now,
     hash,
+    systemPrompt,
   })
 
   return { definition, state: AdoptionState.Adopted }

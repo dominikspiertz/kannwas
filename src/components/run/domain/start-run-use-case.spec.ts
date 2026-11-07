@@ -16,7 +16,7 @@ import { createTestDefinition } from '../../definition/data-access/definition.fi
 import {
   createTestAgent,
   createTestAgentFile,
-  testSystemFileText,
+  testSystemPrompt,
 } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { findEventsByRunId } from '../../event'
@@ -96,7 +96,7 @@ describe('start-run-use-case', () => {
         agentFiles: [agentFile],
         configText,
         now,
-        systemPrompt: testSystemFileText,
+        systemPrompt: testSystemPrompt,
       })
       ;({ id: ticketId } = createTicket(db, createTestTicket({ stageId })))
       runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
@@ -155,21 +155,22 @@ describe('start-run-use-case', () => {
       expect(run.attempt).toBe(2)
     })
 
-    it('asks the agent with the framework rules, the instructions of its file and the prompt of the run', async () => {
+    it('asks the agent with the system prompt, the instructions of its file and the prompt of the run', async () => {
       await startForTicket()
 
       expect(runAgentSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ prompt: `${testSystemFileText}\n\n${instructions}\n\n${prompt}` })
+        expect.objectContaining({ prompt: `${testSystemPrompt}\n\n${instructions}\n\n${prompt}` })
       )
     })
 
-    it('leaves the framework rules out for a definition adopted without them', async () => {
+    it('leaves the system prompt out for a definition adopted without one', async () => {
       adoptDefinition(
         db,
         createTestDefinition({
           adoptedAt: now + 1,
           agentFiles: { [agentFile.fileName]: agentFile.text },
           configFile: configText,
+          systemPrompt: '',
         })
       )
 

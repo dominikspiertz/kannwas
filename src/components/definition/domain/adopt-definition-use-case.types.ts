@@ -18,7 +18,7 @@ export interface AdoptConfigInput {
   now: number
   agentFiles: ReadableAgentFile[]
   /**
-   * The framework rules, as they resolve for the project: its own system file, or the shipped one.
+   * The system prompt, as it resolves for the project: its own system prompt file, or the shipped one.
    */
   systemPrompt: string
 }
