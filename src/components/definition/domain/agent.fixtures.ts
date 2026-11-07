@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { YAML } from 'bun'
 import { resolveInstanceDir } from '../../../shared/utils'
+import { AgentProviderId } from '../../agent'
 import type { ReadableAgentFile } from './agent-file-client.types'
 import type { Agent } from './agent-schema.types'
 
@@ -9,7 +10,7 @@ export const createTestAgent = (overrides: Partial<Agent> = {}): Agent => {
     id: faker.string.alpha({ casing: 'lower', length: 8 }),
     model: faker.helpers.arrayElement(['opus', 'sonnet', 'haiku']),
     name: faker.person.fullName(),
-    provider: faker.string.alpha({ casing: 'lower', length: 8 }),
+    provider: faker.helpers.arrayElement(Object.values(AgentProviderId)),
     tools: faker.helpers.arrayElements(['Read', 'Grep', 'Glob', 'Edit'], { max: 3, min: 1 }),
   }
 

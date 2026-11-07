@@ -76,6 +76,13 @@
       }
     },
     {
+      "includes": [
+        "src/components/agent/domain/environment-service*.ts",
+        "src/components/agent/domain/registry-service*.ts"
+      ],
+      "linter": { "rules": { "style": { "useNamingConvention": "off" } } }
+    },
+    {
       "includes": ["**/*.int.spec.ts", "src/shared/utils/testing/**"],
       "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
     }
