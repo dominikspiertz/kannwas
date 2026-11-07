@@ -8,4 +8,9 @@ export const resolveInstanceDir = (projectDir: string) => `${projectDir}/.kannwa
 
 export const resolveAgentsDir = (projectDir: string) => `${resolveInstanceDir(projectDir)}/agents`
 
+export const systemFileName = 'system.md'
+
+export const resolveSystemFilePath = (projectDir: string) =>
+  `${resolveInstanceDir(projectDir)}/${systemFileName}`
+
 export const resolveDbPath = (projectDir: string) => `${resolveInstanceDir(projectDir)}/project.db`

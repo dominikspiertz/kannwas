@@ -5,6 +5,7 @@ import { resolveInstanceDir } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { adoptConfig } from './adopt-definition-use-case'
+import { testSystemFileText } from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { renderConfigFile } from './config-file-service'
 import { inspectStore } from './inspect-store-use-case'
@@ -60,7 +61,7 @@ describe('inspect-store-use-case', () => {
         board: { adapter: createTestConfig().board.adapter },
         stages: createTestConfig().stages,
       })
-      adoptConfig(store, { agentFiles: [], configText, now })
+      adoptConfig(store, { agentFiles: [], configText, now, systemPrompt: testSystemFileText })
       closeStore(store)
 
       const inspection = await inspectStore(projectDir)

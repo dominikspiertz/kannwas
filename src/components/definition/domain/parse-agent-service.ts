@@ -7,7 +7,7 @@ import type { ReadableAgentFile } from './agent-file-client.types'
 import { agentSchema } from './agent-schema'
 
 export const parseAgentFile = (agentText: ReadableAgentFile['text']): ParseAgentFileResult => {
-  const { content: body, data } = matter(agentText, {
+  const { content: agentPrompt, data } = matter(agentText, {
     engines: {
       yaml: (text: string) => ({ text }),
     },
@@ -47,5 +47,5 @@ export const parseAgentFile = (agentText: ReadableAgentFile['text']): ParseAgent
     return { issues, state: AgentFileState.Invalid }
   }
 
-  return { agent, body, state: AgentFileState.Loaded }
+  return { agent, agentPrompt, state: AgentFileState.Loaded }
 }

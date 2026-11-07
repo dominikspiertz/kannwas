@@ -16,18 +16,18 @@ describe('parse-agent-service', () => {
       })
     })
 
-    it('returns the text below the frontmatter verbatim as the body', () => {
-      const body = '\nYou verify.\n\n---\nStill body.\n'
+    it('returns the text below the frontmatter verbatim as the agent prompt', () => {
+      const agentPrompt = '\nYou verify.\n\n---\nStill body.\n'
 
-      const result = parseAgentFile(renderTestAgentFile(createTestAgent(), body))
+      const result = parseAgentFile(renderTestAgentFile(createTestAgent(), agentPrompt))
 
-      expect(result).toMatchObject({ body })
+      expect(result).toMatchObject({ agentPrompt })
     })
 
-    it('returns an empty body when nothing follows the frontmatter', () => {
+    it('returns an empty agent prompt when nothing follows the frontmatter', () => {
       const result = parseAgentFile(renderTestAgentFile(createTestAgent()).trimEnd())
 
-      expect(result).toMatchObject({ body: '' })
+      expect(result).toMatchObject({ agentPrompt: '' })
     })
 
     it('reads a file with Windows line endings', () => {

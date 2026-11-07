@@ -1,5 +1,5 @@
 import type { Board } from '../../board'
-import type { ReadableAgentFile } from './agent-file-client.types'
+import type { AdoptConfigInput } from './adopt-definition-use-case.types'
 import type {
   WriteInstanceFilesInput,
   WriteInstanceFilesResult,
@@ -23,9 +23,8 @@ export interface InitProjectInput extends Pick<WriteInstanceFilesInput, 'project
 
 export interface SetupStoreInput
   extends Pick<InitProjectInput, 'now' | 'projectDir'>,
-    Pick<WriteInstanceFilesInput, 'configText'> {
-  agentFiles: ReadableAgentFile[]
-}
+    Pick<WriteInstanceFilesInput, 'configText'>,
+    Pick<AdoptConfigInput, 'agentFiles' | 'systemPrompt'> {}
 
 export interface RemoveInitLeftoversInput
   extends Pick<InitProjectInput, 'projectDir'>,

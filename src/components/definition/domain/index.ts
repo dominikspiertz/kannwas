@@ -29,3 +29,4 @@ export type {
   StageAgentFailure,
 } from './stage-agent-service.types'
 export { StageAgentState } from './stage-agent-service.types'
+export { readSystemFile } from './system-file-client'

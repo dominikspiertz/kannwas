@@ -27,13 +27,14 @@ import { ProjectState } from './inspect-project-use-case.types'
 import { removeInstanceDir, removeInstanceFiles, writeInstanceFiles } from './instance-file-client'
 import { canInitializeProject } from './project-service'
 import { createStages } from './stage-service'
+import { readSystemFile } from './system-file-client'
 
-const setupStore = ({ configText, now, projectDir, agentFiles }: SetupStoreInput) => {
+const setupStore = ({ configText, now, projectDir, agentFiles, systemPrompt }: SetupStoreInput) => {
   const store = openStore(projectDir)
 
   try {
     migrateStore(store)
-    const { state } = adoptConfig(store, { agentFiles, configText, now })
+    const { state } = adoptConfig(store, { agentFiles, configText, now, systemPrompt })
 
     // The config was just rendered and names no agent, so a refusal is a defect, not a user error.
     if (state === AdoptionState.ConfigRefused || state === AdoptionState.AgentsRefused) {
@@ -85,6 +86,7 @@ export const initProject = async ({
   const { statuses } = await requireBoard({ board, projectDir })
   const hasExistingStore = await storeExists(projectDir)
   const agentFiles = await readAgentFiles(projectDir)
+  const systemPrompt = await readSystemFile(projectDir)
   const configText = renderConfigFile({
     board: { adapter: board.name },
     stages: createStages(statuses),
@@ -92,7 +94,7 @@ export const initProject = async ({
   const { written } = await writeInstanceFiles({ configText, projectDir })
 
   try {
-    setupStore({ agentFiles, configText, now, projectDir })
+    setupStore({ agentFiles, configText, now, projectDir, systemPrompt })
   } catch (error) {
     const isUninitialized = inspectionResult.state === ProjectState.Uninitialized
 

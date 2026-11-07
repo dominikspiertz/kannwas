@@ -17,6 +17,10 @@ export interface AdoptConfigInput {
   configText: ReadableConfigFile['text']
   now: number
   agentFiles: ReadableAgentFile[]
+  /**
+   * The framework rules, as they resolve for the project: its own system file, or the shipped one.
+   */
+  systemPrompt: string
 }
 
 export interface AdoptedDefinition {

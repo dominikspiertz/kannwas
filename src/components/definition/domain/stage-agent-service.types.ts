@@ -14,8 +14,13 @@ export type StageAgentState = (typeof StageAgentState)[keyof typeof StageAgentSt
 
 export type StageAgentDefinition = Pick<Definition, 'agentFiles' | 'configFile'>
 
-export interface FoundStageAgent extends Pick<LoadedAgentFile, 'agent' | 'body'> {
+export interface FoundStageAgent extends Pick<LoadedAgentFile, 'agent' | 'agentPrompt'> {
   config: ResolvedConfig
+  /**
+   * The framework rules the definition was adopted with. A definition from before they were part
+   * of it has none.
+   */
+  systemPrompt?: string
   state: typeof StageAgentState.Found
 }
 

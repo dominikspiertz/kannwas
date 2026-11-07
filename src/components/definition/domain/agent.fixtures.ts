@@ -5,6 +5,8 @@ import { AgentProviderId } from '../../agent'
 import type { ReadableAgentFile } from './agent-file-client.types'
 import type { Agent } from './agent-schema.types'
 
+export const testSystemFileText = 'Report, do not write to the board.'
+
 export const createTestAgent = (overrides: Partial<Agent> = {}): Agent => {
   const defaults: Agent = {
     id: faker.string.alpha({ casing: 'lower', length: 8 }),
@@ -17,18 +19,18 @@ export const createTestAgent = (overrides: Partial<Agent> = {}): Agent => {
   return { ...defaults, ...overrides }
 }
 
-export const renderTestAgentFile = (frontmatter: object, body = '') =>
-  `---\n${YAML.stringify(frontmatter)}\n---\n${body}`
+export const renderTestAgentFile = (frontmatter: object, agentPrompt = '') =>
+  `---\n${YAML.stringify(frontmatter)}\n---\n${agentPrompt}`
 
 export const createTestAgentFile = (
   agent: Agent = createTestAgent(),
-  body = faker.lorem.paragraph()
+  agentPrompt = faker.lorem.paragraph()
 ): ReadableAgentFile => {
   const fileName = `${agent.id}.md`
 
   return {
     fileName,
     path: `${resolveInstanceDir('/project')}/agents/${fileName}`,
-    text: renderTestAgentFile(agent, body),
+    text: renderTestAgentFile(agent, agentPrompt),
   }
 }

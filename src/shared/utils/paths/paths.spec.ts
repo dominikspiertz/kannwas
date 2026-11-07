@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import { resolveAgentsDir, resolveDbPath, resolveInstanceDir } from './paths'
+import {
+  resolveAgentsDir,
+  resolveDbPath,
+  resolveInstanceDir,
+  resolveSystemFilePath,
+  systemFileName,
+} from './paths'
 
 const projectDir = '/project'
 
@@ -25,6 +31,14 @@ describe('paths', () => {
       const dbPath = resolveDbPath(projectDir)
 
       expect(dbPath).toBe('/project/.kannwas/project.db')
+    })
+  })
+
+  describe('resolveSystemFilePath', () => {
+    it('puts the system file inside the instance directory', () => {
+      const systemFilePath = resolveSystemFilePath(projectDir)
+
+      expect(systemFilePath).toBe(`/project/.kannwas/${systemFileName}`)
     })
   })
 })

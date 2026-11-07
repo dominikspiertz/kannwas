@@ -1,3 +1,4 @@
+import { systemFileName } from '../../../shared/utils'
 import { AgentFileState } from './agent.types'
 import { ConfigState } from './config.types'
 import { parseAgentFile } from './parse-agent-service'
@@ -43,5 +44,11 @@ export const findStageAgent = (
     return { agentId: stage.agent, state: StageAgentState.AgentFileMissing }
   }
 
-  return { agent: agentFile.agent, body: agentFile.body, config, state: StageAgentState.Found }
+  return {
+    agent: agentFile.agent,
+    agentPrompt: agentFile.agentPrompt,
+    config,
+    state: StageAgentState.Found,
+    systemPrompt: agentFiles[systemFileName],
+  }
 }

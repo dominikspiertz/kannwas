@@ -13,7 +13,11 @@ import {
   StageAgentState,
 } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
-import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
+import {
+  createTestAgent,
+  createTestAgentFile,
+  testSystemFileText,
+} from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { findEventsByRunId } from '../../event'
 import { createTicket } from '../../ticket'
@@ -37,7 +41,7 @@ const { signal } = new AbortController()
 const projectDir = '/project'
 const msHeartbeatGap = 1000
 const msLeaseTtl = 60_000
-const task = 'Fix the login.'
+const prompt = 'Fix the login.'
 const instructions = 'You implement.'
 const messageEvent: Agent.AgentEvent = {
   content: { text: 'Working.', type: 'text' },
@@ -76,7 +80,7 @@ describe('start-run-use-case', () => {
     let lostSignal: AbortSignal | undefined
     let runAgentSpy: ReturnType<typeof spyOn<typeof Agent, 'runAgent'>>
 
-    const startForTicket = () => startRun(db, { pid, projectDir, signal, task, ticketId })
+    const startForTicket = () => startRun(db, { pid, projectDir, prompt, signal, ticketId })
 
     const findRunRows = () =>
       db.$client
@@ -88,7 +92,12 @@ describe('start-run-use-case', () => {
     beforeEach(() => {
       now = freezeClock()
       ;({ db, tempDir } = createDb())
-      adoptConfig(db, { agentFiles: [agentFile], configText, now })
+      adoptConfig(db, {
+        agentFiles: [agentFile],
+        configText,
+        now,
+        systemPrompt: testSystemFileText,
+      })
       ;({ id: ticketId } = createTicket(db, createTestTicket({ stageId })))
       runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
     })
@@ -146,11 +155,28 @@ describe('start-run-use-case', () => {
       expect(run.attempt).toBe(2)
     })
 
-    it('asks the agent with the instructions of its file followed by the task', async () => {
+    it('asks the agent with the framework rules, the instructions of its file and the prompt of the run', async () => {
       await startForTicket()
 
       expect(runAgentSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ prompt: `${instructions}\n\n${task}` })
+        expect.objectContaining({ prompt: `${testSystemFileText}\n\n${instructions}\n\n${prompt}` })
+      )
+    })
+
+    it('leaves the framework rules out for a definition adopted without them', async () => {
+      adoptDefinition(
+        db,
+        createTestDefinition({
+          adoptedAt: now + 1,
+          agentFiles: { [agentFile.fileName]: agentFile.text },
+          configFile: configText,
+        })
+      )
+
+      await startForTicket()
+
+      expect(runAgentSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ prompt: `${instructions}\n\n${prompt}` })
       )
     })
 
@@ -348,7 +374,7 @@ describe('start-run-use-case', () => {
     describe('when no run can start', () => {
       it('refuses a ticket nobody knows', async () => {
         const startUnknown = () =>
-          startRun(db, { pid, projectDir, signal, task, ticketId: 'missing' })
+          startRun(db, { pid, projectDir, prompt, signal, ticketId: 'missing' })
 
         await expect(startUnknown()).rejects.toThrow(
           expect.objectContaining({
@@ -362,7 +388,7 @@ describe('start-run-use-case', () => {
         const { id } = createTicket(emptyDb, createTestTicket())
 
         const startWithoutDefinition = () =>
-          startRun(emptyDb, { pid, projectDir, signal, task, ticketId: id })
+          startRun(emptyDb, { pid, projectDir, prompt, signal, ticketId: id })
 
         await expect(startWithoutDefinition()).rejects.toThrow(
           expect.objectContaining({ runStartFailure: { problem: RunStartProblem.NoDefinition } })
@@ -376,7 +402,7 @@ describe('start-run-use-case', () => {
       ])('refuses %s', async (_description, ticketStageId, state) => {
         const { id } = createTicket(db, createTestTicket({ stageId: ticketStageId }))
 
-        const startInStage = () => startRun(db, { pid, projectDir, signal, task, ticketId: id })
+        const startInStage = () => startRun(db, { pid, projectDir, prompt, signal, ticketId: id })
 
         await expect(startInStage()).rejects.toThrow(
           expect.objectContaining({

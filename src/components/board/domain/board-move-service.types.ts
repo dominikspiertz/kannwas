@@ -15,7 +15,7 @@ export type BoardMoveState = (typeof BoardMoveState)[keyof typeof BoardMoveState
 
 export interface JudgeBoardMoveInput extends Pick<TicketPayloadInput, 'boardTicket' | 'now'> {
   stages: Config['stages']
-  ticket: Ticket | undefined
+  ticket?: Ticket
 }
 
 /**

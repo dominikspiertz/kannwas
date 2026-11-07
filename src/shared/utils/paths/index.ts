@@ -1,1 +1,8 @@
-export { assetsDir, resolveAgentsDir, resolveDbPath, resolveInstanceDir } from './paths'
+export {
+  assetsDir,
+  resolveAgentsDir,
+  resolveDbPath,
+  resolveInstanceDir,
+  resolveSystemFilePath,
+  systemFileName,
+} from './paths'

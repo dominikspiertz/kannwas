@@ -9,7 +9,7 @@ export interface StartRunInput extends Pick<Run, 'ticketId'> {
   /**
    * What the agent is asked to do, after the instructions of its agent file.
    */
-  task: string
+  prompt: string
 }
 
 export interface StartRunResult {
@@ -23,8 +23,12 @@ export interface OpenRunInput extends Pick<Run, 'definitionHash' | 'stageId' | '
   ttl: number
 }
 
-export interface ExecuteRunInput extends Pick<RunAgentInput, 'agent' | 'projectDir' | 'prompt'> {
+export interface ExecuteRunInput extends Pick<RunAgentInput, 'agent' | 'projectDir'> {
   run: Run
+  /**
+   * The system prompt, the agent prompt and the prompt of the run, joined.
+   */
+  sessionPrompt: string
   signal: AbortSignal
   ttl: number
 }

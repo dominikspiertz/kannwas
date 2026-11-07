@@ -13,7 +13,7 @@ export interface ReadyStore {
   /**
    * The newest definition the store holds, or nothing when none was adopted yet.
    */
-  currentDefinition: Definition | undefined
+  currentDefinition?: Definition
   state: typeof StoreState.Ready
 }
 

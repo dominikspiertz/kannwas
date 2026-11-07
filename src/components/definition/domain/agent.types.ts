@@ -18,7 +18,7 @@ export type AgentFileState = (typeof AgentFileState)[keyof typeof AgentFileState
 export interface LoadedAgentFile {
   state: typeof AgentFileState.Loaded
   agent: ResolvedAgent
-  body: string
+  agentPrompt: string
 }
 
 export interface InvalidAgentFile {

@@ -96,7 +96,7 @@ const createEventRecorder = (store: Store, runId: Run['id']) => {
 // expires. A turn that fails closes the run as failed and throws again.
 const executeRun = async (
   store: Store,
-  { agent, projectDir, prompt, run, signal, ttl }: ExecuteRunInput
+  { agent, projectDir, run, sessionPrompt, signal, ttl }: ExecuteRunInput
 ) => {
   const leaseLossController = new AbortController()
   let isLeaseLost = false
@@ -124,7 +124,7 @@ const executeRun = async (
       agent,
       onEvent: observeEvent,
       projectDir,
-      prompt,
+      prompt: sessionPrompt,
       signal: AbortSignal.any([signal, leaseLossController.signal]),
     })
 
@@ -156,13 +156,13 @@ const executeRun = async (
 
 /**
  * Runs the agent of the stage a ticket stands in, once. The run row and the lease of the ticket
- * are written first; the prompt is the body of the agent file followed by the task. Every event the
+ * are written first; the prompt is the system prompt of the definition, when it has one, the agent prompt and the prompt of the run. Every event the
  * agent reports is stored and keeps the lease alive. The run is closed when the turn ends, as
  * halted until a verdict is read, or as failed when the turn throws. The lease is released either way.
  */
 export const startRun = async (
   store: Store,
-  { pid, projectDir, signal, task, ticketId }: StartRunInput
+  { pid, projectDir, prompt, signal, ticketId }: StartRunInput
 ): Promise<StartRunResult> => {
   const ticket = findTicketById(store, ticketId)
 
@@ -186,7 +186,7 @@ export const startRun = async (
     })
   }
 
-  const { agent, body, config } = stageAgentResult
+  const { agent, agentPrompt, config, systemPrompt } = stageAgentResult
   const { idleTimeout, timeout } = config.policy.runs
   const ttl = parseDuration(idleTimeout)
 
@@ -206,8 +206,8 @@ export const startRun = async (
   return await executeRun(store, {
     agent: { ...agent, timeout: agent.timeout ?? timeout },
     projectDir,
-    prompt: `${body}\n\n${task}`,
     run,
+    sessionPrompt: [systemPrompt, agentPrompt, prompt].filter(Boolean).join('\n\n'),
     signal,
     ttl,
   })

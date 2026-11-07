@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
-import { createTestAgent, createTestAgentFile } from './agent.fixtures'
+import { systemFileName } from '../../../shared/utils'
+import { createTestAgent, createTestAgentFile, testSystemFileText } from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { findStageAgent } from './stage-agent-service'
 import { StageAgentState } from './stage-agent-service.types'
@@ -19,17 +20,35 @@ describe('stage-agent-service', () => {
         ],
       })
     )
-    const definition = { agentFiles: { [agentFile.fileName]: agentFile.text }, configFile }
+    const definition = {
+      agentFiles: { [agentFile.fileName]: agentFile.text, [systemFileName]: testSystemFileText },
+      configFile,
+    }
 
-    it('finds the agent of a stage, with the body of its file and the config', () => {
+    it('finds the agent of a stage, with the agent prompt of its file and the config', () => {
       const result = findStageAgent(definition, stageId)
 
       expect(result).toMatchObject({
         agent: { id: agent.id },
-        body: 'You implement.',
+        agentPrompt: 'You implement.',
         config: { stages: [{ id: stageId }, { id: 'review' }] },
         state: StageAgentState.Found,
       })
+    })
+
+    it('hands over the framework rules the definition holds', () => {
+      const result = findStageAgent(definition, stageId)
+
+      expect(result).toMatchObject({ systemPrompt: testSystemFileText })
+    })
+
+    it('has no framework rules for a definition adopted without them', () => {
+      const { agentFiles: files } = definition
+      const { [systemFileName]: _system, ...withoutSystemPrompt } = files
+
+      const result = findStageAgent({ ...definition, agentFiles: withoutSystemPrompt }, stageId)
+
+      expect(result).toMatchObject({ systemPrompt: undefined })
     })
 
     it('reports a stage the config does not have', () => {
