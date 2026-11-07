@@ -38,7 +38,6 @@ describe('event-service', () => {
 
     it('stores nothing for a report the store has no kind for', () => {
       const eventPayload = createEventPayload({ sessionUpdate: 'usage_update', size: 1, used: 1 })
-
       expect(eventPayload).toBeUndefined()
     })
   })

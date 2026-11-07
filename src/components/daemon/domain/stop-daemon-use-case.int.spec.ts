@@ -72,7 +72,6 @@ describe('stop-daemon-use-case', () => {
   describe('stopDaemon', () => {
     it('finds nothing to stop when no daemon holds the lock', async () => {
       const stopDaemonResult = await stopDaemon({ projectDir })
-
       expect(stopDaemonResult).toEqual({ state: StopDaemonState.NotRunning })
     })
 

@@ -55,6 +55,7 @@ describe('init.errors', () => {
         problem: InitProblem.StoreFailed,
         storeLocation,
       })
+
       expect(message).toContain('): locked.')
     })
 
@@ -64,6 +65,7 @@ describe('init.errors', () => {
         problem: InitProblem.StoreFailed,
         storeLocation,
       })
+
       expect(error).toBeInstanceOf(AppError)
     })
 
@@ -73,6 +75,7 @@ describe('init.errors', () => {
         problem: InitProblem.StoreFailed,
         storeLocation,
       })
+
       expect(error).toMatchObject({ isCatastrophic: false, name: 'init-store-failed' })
     })
 

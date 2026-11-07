@@ -42,6 +42,7 @@ describe('daemon.errors', () => {
         problem: DaemonProblem.StoreLocked,
         storeLocation,
       })
+
       expect(error).toBeInstanceOf(AppError)
     })
   })

@@ -25,7 +25,6 @@ describe('system-prompt-file-client', () => {
 
     it('reads the system prompt file the binary ships when the project has none', async () => {
       const systemPrompt = await readSystemPromptFile(projectDir)
-
       expect(systemPrompt).toBe(await Bun.file(`${assetsDir}/${systemPromptFileName}`).text())
     })
   })

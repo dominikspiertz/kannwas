@@ -109,7 +109,6 @@ describe('start-run-use-case', () => {
 
     it('answers with what the agent said', async () => {
       const { message } = await startForTicket()
-
       expect(message).toBe('Done.')
     })
 
@@ -284,7 +283,6 @@ describe('start-run-use-case', () => {
 
       it('throws the failure again', async () => {
         const startFailingRun = () => startForTicket()
-
         await expect(startFailingRun()).rejects.toThrow(failure)
       })
 
@@ -325,7 +323,6 @@ describe('start-run-use-case', () => {
 
       it('stops the agent', async () => {
         await startForTicket().catch(() => undefined)
-
         expect(lostSignal?.aborted).toBe(true)
       })
 
@@ -360,7 +357,6 @@ describe('start-run-use-case', () => {
 
       it('refuses with the lease that holds it', async () => {
         const startHeldRun = () => startForTicket()
-
         await expect(startHeldRun()).rejects.toThrow(LeaseHeldError)
       })
 

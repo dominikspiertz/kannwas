@@ -26,13 +26,11 @@ describe('parse-agent-service', () => {
 
     it('returns an empty agent prompt when nothing follows the frontmatter', () => {
       const result = parseAgentFile(renderTestAgentFile(createTestAgent()).trimEnd())
-
       expect(result).toMatchObject({ agentPrompt: '' })
     })
 
     it('reads a file with Windows line endings', () => {
       const result = parseAgentFile(renderTestAgentFile(createTestAgent()).replaceAll('\n', '\r\n'))
-
       expect(result.state).toBe(AgentFileState.Loaded)
     })
 
@@ -56,7 +54,6 @@ describe('parse-agent-service', () => {
 
     it('reports a YAML syntax error as invalid', () => {
       const result = parseAgentFile('---\ntools: [\n---\n')
-
       expect(result.state).toBe(AgentFileState.Invalid)
     })
 
@@ -80,13 +77,11 @@ describe('parse-agent-service', () => {
 
     it('reports a key the schema does not know as invalid', () => {
       const result = parseAgentFile(renderTestAgentFile({ ...createTestAgent(), stage: 'verify' }))
-
       expect(result.state).toBe(AgentFileState.Invalid)
     })
 
     it('reports a frontmatter that is not a mapping as invalid', () => {
       const result = parseAgentFile('---\n- a\n---\n')
-
       expect(result.state).toBe(AgentFileState.Invalid)
     })
   })

@@ -103,7 +103,6 @@ describe('hash-service', () => {
 
     it('mints a new hash for a changed system prompt', () => {
       const changed = hashDefinition({ agentFiles, config, systemPrompt: 'Another rule.' })
-
       expect(changed).not.toBe(baselineHash)
     })
 

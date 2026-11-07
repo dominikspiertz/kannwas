@@ -65,7 +65,6 @@ describe('backlog-md-task-service', () => {
 
     it('reads an empty list', () => {
       const result = parseBacklogMdTaskList(createTaskListOutput([]))
-
       expect(result).toEqual({ state: BacklogMdTaskListState.Parsed, tickets: [] })
     })
 

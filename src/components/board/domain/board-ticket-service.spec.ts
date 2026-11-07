@@ -15,6 +15,7 @@ describe('board-ticket-service', () => {
     it('gives another value when the column changes', () => {
       const boardTicket = createTestBoardTicket({ status: 'To Do' })
       const moved = { ...boardTicket, status: 'Done' }
+
       expect(fingerprintBoardTicket(moved)).not.toBe(fingerprintBoardTicket(boardTicket))
     })
 

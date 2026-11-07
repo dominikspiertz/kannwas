@@ -87,6 +87,7 @@ describe('inspect-store-use-case', () => {
       const inspection = await inspectStore(projectDir)
 
       closeStore(holder)
+
       expect(inspection.state).toBe(StoreState.Locked)
     })
   })

@@ -11,6 +11,7 @@ describe('zod', () => {
 
     it('reports bad syntax as an issue with the parser message', () => {
       const { error: jsonError } = jsonTextSchema.safeParse('{"statuses":')
+
       expect(jsonError?.issues).toEqual([
         expect.objectContaining({ code: 'custom', message: expect.any(String) }),
       ])
@@ -40,6 +41,7 @@ describe('zod', () => {
 
     it('reports bad syntax as an issue with the parser message', () => {
       const { error: yamlError } = yamlTextSchema.safeParse('statuses: [\n')
+
       expect(yamlError?.issues).toEqual([
         expect.objectContaining({ code: 'custom', message: expect.any(String) }),
       ])

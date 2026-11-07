@@ -6,7 +6,6 @@ describe('registry-service', () => {
   describe('providers', () => {
     it('names every harness of the fixed set once', () => {
       const ids = providers.map(({ id }) => id)
-
       expect(ids).toEqual(Object.values(AgentProviderId))
     })
   })
@@ -14,7 +13,6 @@ describe('registry-service', () => {
   describe('findProviderById', () => {
     it('finds a harness by its id', () => {
       const provider = findProviderById(AgentProviderId.Opencode)
-
       expect(provider).toMatchObject({ id: AgentProviderId.Opencode })
     })
 
@@ -58,7 +56,6 @@ describe('registry-service', () => {
 
     it('has claude-code ask before a tool that was not granted', () => {
       const provider = findProviderById(AgentProviderId.ClaudeCode)
-
       expect(provider?.configOptions).toEqual([{ id: 'mode', value: 'default' }])
     })
   })

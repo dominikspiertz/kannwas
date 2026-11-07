@@ -49,7 +49,6 @@ describe('resolve-agent-service', () => {
 
     it('leaves out a file no stage names', () => {
       const result = resolveAgentFiles(createStagesFor(undefined), [createTestAgentFile()])
-
       expect(result).toEqual({ agentFiles: {}, state: ResolveAgentFilesState.Resolved })
     })
 

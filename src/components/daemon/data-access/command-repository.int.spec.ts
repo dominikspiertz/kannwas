@@ -66,7 +66,6 @@ describe('command-repository', () => {
 
   it('dequeues nothing when the queue is empty', () => {
     const dequeued = dequeueNextCommand(db, now)
-
     expect(dequeued).toBeUndefined()
   })
 })

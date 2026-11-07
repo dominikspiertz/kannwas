@@ -5,6 +5,7 @@ describe('schema-file-service', () => {
   describe('renderSchemaFile', () => {
     it('renders the file shape: strict, with the policy section optional', () => {
       const text = renderSchemaFile()
+
       expect(JSON.parse(text)).toMatchObject({
         additionalProperties: false,
         required: ['board', 'stages', 'version'],

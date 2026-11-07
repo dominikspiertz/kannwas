@@ -97,7 +97,6 @@ describe('run-repository', () => {
 
   it('counts no run for a ticket that never ran', () => {
     const counted = countRunsByTicketIdAndStageId(db, ticket.id, 'doing')
-
     expect(counted).toEqual({ runCount: 0 })
   })
 })

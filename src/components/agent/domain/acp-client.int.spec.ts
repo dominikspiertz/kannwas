@@ -42,19 +42,16 @@ describe('acp-client', () => {
 
     it('ends the turn and says how it ended', async () => {
       const result = await run()
-
       expect(result).toMatchObject({ sessionId: 'fake-session', stopReason: 'end_turn' })
     })
 
     it('hands the prompt to the agent', async () => {
       const result = await run({ prompt: 'reverse the word' })
-
       expect(result.message).toContain('prompt=reverse the word')
     })
 
     it('sets the model of the agent file and the options of the provider', async () => {
       const result = await run()
-
       expect(result.message).toContain('options={"mode":"default","model":"b"}')
     })
 
@@ -68,13 +65,11 @@ describe('acp-client', () => {
 
     it('hands the grants to the session in the spelling of the provider', async () => {
       const result = await run({ agent: { model: 'a', tools: ['Read', 'Write'] } })
-
       expect(result.message).toContain('meta={"fake":{"tools":["Read","Write"]}}')
     })
 
     it('hands the environment of the provider to the program', async () => {
       const result = await run({ agent: { model: 'a', tools: ['Read', 'Write'] } })
-
       expect(result.message).toContain('env=Read+Write')
     })
 
@@ -106,7 +101,6 @@ describe('acp-client', () => {
 
     it('cancels a request that has nothing to refuse it with', async () => {
       const result = await run({ prompt: 'ask-only' })
-
       expect(result.message).toContain('outcome=cancelled')
     })
 

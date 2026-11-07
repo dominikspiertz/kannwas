@@ -96,6 +96,7 @@ describe('init-command', () => {
       await runInitCommand({ now, projectDir })
 
       const config = await loadConfig(projectDir)
+
       expect(config.board.adapter).toBe('other')
     })
 

@@ -36,7 +36,6 @@ describe('load-config-use-case', () => {
 
     it('reports a project without .kannwas as uninitialized', async () => {
       const inspectionResult = await inspectConfig(projectDir)
-
       expect(inspectionResult).toEqual({ state: ConfigState.Missing })
     })
   })

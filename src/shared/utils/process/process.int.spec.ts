@@ -15,7 +15,6 @@ describe('process', () => {
   describe('isProcessAlive', () => {
     it('finds the process that asks', () => {
       const isAlive = isProcessAlive(process.pid)
-
       expect(isAlive).toBe(true)
     })
 

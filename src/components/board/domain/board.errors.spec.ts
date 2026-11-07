@@ -63,6 +63,7 @@ describe('board.errors', () => {
     it('carries the problem for the caller', () => {
       const unavailableBoard = { problem: BoardProblem.ToolMissing, tool }
       const error = new BoardUnavailableError(unavailableBoard)
+
       expect(error.unavailableBoard).toBe(unavailableBoard)
     })
   })

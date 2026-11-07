@@ -70,7 +70,6 @@ describe('daemon-repository', () => {
   describe('findDaemon', () => {
     it('finds no daemon when none holds the lock', () => {
       const found = findDaemon(db)
-
       expect(found).toBeUndefined()
     })
 

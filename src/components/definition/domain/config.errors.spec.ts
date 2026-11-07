@@ -54,13 +54,11 @@ describe('config.errors', () => {
 
     it('is an operational error named invalid-config', () => {
       const error = new InvalidConfigError({ state: ConfigState.Empty })
-
       expect(error).toMatchObject({ isCatastrophic: false, name: 'invalid-config' })
     })
 
     it('is an AppError', () => {
       const error = new InvalidConfigError({ state: ConfigState.Empty })
-
       expect(error).toBeInstanceOf(AppError)
     })
 

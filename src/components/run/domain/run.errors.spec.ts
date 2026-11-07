@@ -60,7 +60,6 @@ describe('run.errors', () => {
 
     it('is an AppError', () => {
       const error = new RunStartError({ problem: RunStartProblem.NoDefinition })
-
       expect(error).toBeInstanceOf(AppError)
     })
 

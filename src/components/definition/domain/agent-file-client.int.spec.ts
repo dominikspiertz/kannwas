@@ -21,7 +21,6 @@ describe('agent-file-client', () => {
   describe('readAgentFiles', () => {
     it('returns no files when there is no agents folder', async () => {
       const agentFiles = await readAgentFiles(projectDir)
-
       expect(agentFiles).toEqual([])
     })
 
@@ -65,7 +64,6 @@ describe('agent-file-client', () => {
   describe('isAgentsDirBlocked', () => {
     it('is false when there is no agents folder', async () => {
       const isBlocked = await isAgentsDirBlocked(projectDir)
-
       expect(isBlocked).toBe(false)
     })
 

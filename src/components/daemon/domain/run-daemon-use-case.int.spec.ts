@@ -99,6 +99,7 @@ describe('run-daemon-use-case', () => {
       const store = openStore(projectDir)
       const ticket = findTicketByExternalId(store, boardTicket.id)
       closeStore(store)
+
       expect(ticket).toBeDefined()
     })
 
@@ -322,6 +323,7 @@ describe('run-daemon-use-case', () => {
       })
 
       await Promise.allSettled([daemon])
+
       expect(onReady).not.toHaveBeenCalled()
       await destroyTempDir(emptyDir)
     })

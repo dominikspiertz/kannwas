@@ -24,7 +24,6 @@ describe('store-failure-service', () => {
 
     it('wraps a thrown value that is no Error', () => {
       const explanation = explainStoreFailure({ cause: 'broken', storeLocation })
-
       expect(explanation).toMatchObject({ cause: new Error('broken') })
     })
   })
