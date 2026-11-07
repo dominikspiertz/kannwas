@@ -8,6 +8,7 @@ import { runAgent } from './run-agent-use-case'
 import type { RunAgentInput } from './run-agent-use-case.types'
 
 const testProvider = createTestAgentProvider()
+const { signal } = new AbortController()
 
 describe('run-agent-use-case', () => {
   describe('runAgent', () => {
@@ -29,7 +30,13 @@ describe('run-agent-use-case', () => {
     })
 
     it('runs the agent on the harness its file names', async () => {
-      const result = await runAgent({ agent, onEvent: () => undefined, projectDir, prompt: 'hi' })
+      const result = await runAgent({
+        agent,
+        onEvent: () => undefined,
+        projectDir,
+        prompt: 'hi',
+        signal,
+      })
 
       expect(result).toMatchObject({
         message: expect.stringContaining('prompt=hi'),
@@ -57,6 +64,7 @@ describe('run-agent-use-case', () => {
         onEvent: () => undefined,
         projectDir,
         prompt: 'hang',
+        signal,
       })
 
       expect(result.stopReason).toBe('cancelled')
@@ -65,7 +73,13 @@ describe('run-agent-use-case', () => {
     it('refuses a harness nobody knows and lists the known ones', async () => {
       spyOn(Registry, 'findProviderById').mockReturnValueOnce(undefined)
 
-      const runUnknown = runAgent({ agent, onEvent: () => undefined, projectDir, prompt: 'hi' })
+      const runUnknown = runAgent({
+        agent,
+        onEvent: () => undefined,
+        projectDir,
+        prompt: 'hi',
+        signal,
+      })
 
       await expect(runUnknown).rejects.toThrow(AgentRunError)
     })

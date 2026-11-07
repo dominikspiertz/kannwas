@@ -13,5 +13,5 @@ export interface RunAgentInput extends Pick<RunAcpSessionInput, 'onEvent' | 'pro
    * Stops the run from outside, such as a daemon that is told to stop. The timeout of the agent
    * file stops it too.
    */
-  signal?: AbortSignal
+  signal: AbortSignal
 }

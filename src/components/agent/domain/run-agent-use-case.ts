@@ -6,13 +6,7 @@ import type { RunAgentInput } from './run-agent-use-case.types'
 /**
  * Runs the agent of an agent file on its harness for one prompt, and says how the turn ended.
  */
-export const runAgent = async ({
-  agent,
-  onEvent,
-  projectDir,
-  prompt,
-  signal = new AbortController().signal,
-}: RunAgentInput) => {
+export const runAgent = async ({ agent, onEvent, projectDir, prompt, signal }: RunAgentInput) => {
   const provider = requireProvider(agent.provider)
 
   const timeout = agent.timeout ? parseDuration(agent.timeout) : undefined
