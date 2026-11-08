@@ -59,7 +59,7 @@ describe('run-repository', () => {
 
   it('closes a run, recording the outcome the pipeline decided', () => {
     const payload = createTestRun({ definitionHash, ticketId: ticket.id })
-    const update = { closedAt: now, error: null, outcome: RunOutcome.Advanced }
+    const update = { closedAt: now, outcome: RunOutcome.Advanced }
 
     createRun(db, payload)
     const closed = closeRun(db, payload.id, update)
@@ -78,7 +78,7 @@ describe('run-repository', () => {
 
     createRun(db, closedRun)
     createRun(db, openRun)
-    closeRun(db, closedRun.id, { closedAt: now, error: null, outcome: RunOutcome.Advanced })
+    closeRun(db, closedRun.id, { closedAt: now, outcome: RunOutcome.Advanced })
     const found = findOpenRunsByTicketId(db, ticket.id)
 
     expect(found).toEqual([openRun])
