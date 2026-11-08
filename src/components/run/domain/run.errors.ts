@@ -23,12 +23,12 @@ export class RunStartError extends AppError {
 
   static describe(runStartFailure: RunStartFailure) {
     switch (runStartFailure.problem) {
+      case RunStartProblem.Interrupted:
+        return `Run ${runStartFailure.runId} was interrupted before its agent finished: the agent hit its timeout, or the harness ended the turn on its own.`
       case RunStartProblem.LeaseLost:
         return `Run ${runStartFailure.runId} lost its lease while the agent worked, so the agent was stopped.`
       case RunStartProblem.StageAgentUnavailable:
         return RunStartError.describeStageAgent(runStartFailure.stageAgent, runStartFailure.stageId)
-      case RunStartProblem.TimedOut:
-        return `Run ${runStartFailure.runId} hit the timeout of its agent, so the agent was stopped.`
       default:
         return runStartFailure satisfies never
     }

@@ -466,7 +466,7 @@
         },
         "run_stop_reason_check": {
           "name": "run_stop_reason_check",
-          "value": "\"run\".\"stop_reason\" in ('end_turn', 'max_turns', 'refusal', 'cancelled', 'error', 'stranded')"
+          "value": "\"run\".\"stop_reason\" in ('end_turn', 'max_turns', 'refusal', 'cancelled', 'error', 'stranded', 'tool_denied')"
         }
       },
       "columns": {

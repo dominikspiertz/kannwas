@@ -166,16 +166,50 @@ describe('start-run-use-case', () => {
       expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.None)
     })
 
-    it('fails a turn that was cancelled while the caller did not stop it, as a timeout', async () => {
+    it('fails a turn that was cancelled although nobody stopped it and no tool was refused', async () => {
       runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
 
-      const startTimedOutRun = () => startForTicket()
+      const startInterruptedRun = () => startForTicket()
 
-      await expect(startTimedOutRun()).rejects.toThrow(
+      await expect(startInterruptedRun()).rejects.toThrow(
         expect.objectContaining({
-          runStartFailure: expect.objectContaining({ problem: RunStartProblem.TimedOut }),
+          runStartFailure: expect.objectContaining({ problem: RunStartProblem.Interrupted }),
         })
       )
+    })
+
+    it('ends a turn the harness cancelled after a refused tool as halted for a person to look at', async () => {
+      runAgentSpy
+        .mockReset()
+        .mockResolvedValueOnce({ ...turnResult, deniedTools: ['Bash'], stopReason: 'cancelled' })
+
+      const { run } = await startForTicket()
+
+      expect(run).toMatchObject({
+        outcome: RunOutcome.Halted,
+        stopReason: RunStopReason.ToolDenied,
+      })
+    })
+
+    it('holds the ticket after a refused tool, so the agent does not ask again at once', async () => {
+      runAgentSpy
+        .mockReset()
+        .mockResolvedValueOnce({ ...turnResult, deniedTools: ['Bash'], stopReason: 'cancelled' })
+
+      await startForTicket()
+
+      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.AwaitingHuman)
+    })
+
+    it('still notes the tool that was refused when the turn is cancelled', async () => {
+      runAgentSpy
+        .mockReset()
+        .mockResolvedValueOnce({ ...turnResult, deniedTools: ['Bash'], stopReason: 'cancelled' })
+      const { run } = await startForTicket()
+
+      const storedEvents = findEventsByRunId(db, run.id).map(({ kind, payload }) => [kind, payload])
+
+      expect(storedEvents).toEqual([[EventKind.Note, JSON.stringify({ deniedTool: 'Bash' })]])
     })
 
     it('leaves a ticket a person moved to another stage as it is', async () => {

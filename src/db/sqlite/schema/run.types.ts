@@ -5,6 +5,7 @@ export const RunStopReason = {
   Cancelled: 'cancelled',
   Error: 'error',
   Stranded: 'stranded',
+  ToolDenied: 'tool_denied',
 } as const
 
 export type RunStopReason = (typeof RunStopReason)[keyof typeof RunStopReason]

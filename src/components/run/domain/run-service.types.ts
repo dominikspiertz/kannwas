@@ -1,3 +1,14 @@
 import type { runAgent } from '../../agent'
 
-export type AgentStopReason = Awaited<ReturnType<typeof runAgent>>['stopReason']
+type AgentTurn = Awaited<ReturnType<typeof runAgent>>
+
+export type AgentStopReason = AgentTurn['stopReason']
+
+export interface ClassifyRunStopReasonInput {
+  agentStopReason: AgentStopReason
+  deniedTools: AgentTurn['deniedTools']
+  /**
+   * Whether the caller asked the agent to stop, as a daemon that is stopping does.
+   */
+  isStopRequested: boolean
+}

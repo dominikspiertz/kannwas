@@ -20,8 +20,8 @@ describe('run.errors', () => {
         'Run r1 lost its lease while the agent worked, so the agent was stopped.',
       ],
       [
-        { problem: RunStartProblem.TimedOut, runId: 'r1' },
-        'Run r1 hit the timeout of its agent, so the agent was stopped.',
+        { problem: RunStartProblem.Interrupted, runId: 'r1' },
+        'Run r1 was interrupted before its agent finished: the agent hit its timeout, or the harness ended the turn on its own.',
       ],
       [
         {

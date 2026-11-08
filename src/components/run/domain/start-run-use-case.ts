@@ -110,19 +110,21 @@ const executeRun = async (
       throw new RunStartError({ problem: RunStartProblem.LeaseLost, runId: run.id })
     }
 
-    // The agent stops with the same reason for a stop from outside and for its own timeout; only
-    // the signal of the caller tells them apart. A timeout is a failure, so the stall rule sees it.
-    if (agentStopReason === 'cancelled' && !signal.aborted) {
-      throw new RunStartError({ problem: RunStartProblem.TimedOut, runId: run.id })
-    }
-
     noteDeniedTools(deniedTools)
 
-    // No verdict is read from the message yet, so a turn that ended counts as halted.
-    const closedRun = settleRun(store, run, {
-      outcome: RunOutcome.Halted,
-      stopReason: classifyRunStopReason(agentStopReason),
+    const stopReason = classifyRunStopReason({
+      agentStopReason,
+      deniedTools,
+      isStopRequested: signal.aborted,
     })
+
+    // A stop nobody asked for and no refused tool behind it is a failure, so the stall rule sees it.
+    if (!stopReason) {
+      throw new RunStartError({ problem: RunStartProblem.Interrupted, runId: run.id })
+    }
+
+    // No verdict is read from the message yet, so a turn that ended counts as halted.
+    const closedRun = settleRun(store, run, { outcome: RunOutcome.Halted, stopReason })
 
     return { message, run: closedRun }
   } catch (error) {

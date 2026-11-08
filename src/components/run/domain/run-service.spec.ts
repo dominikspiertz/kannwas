@@ -12,14 +12,57 @@ describe('run-service', () => {
   describe('classifyRunStopReason', () => {
     it.each([
       ['a turn that ended', 'end_turn', RunStopReason.EndTurn],
-      ['a turn that was cancelled', 'cancelled', RunStopReason.Cancelled],
       ['a turn the agent refused', 'refusal', RunStopReason.Refusal],
       ['a turn that ran out of tokens', 'max_tokens', RunStopReason.MaxTurns],
       ['a turn that ran out of requests', 'max_turn_requests', RunStopReason.MaxTurns],
     ] as const)('classifies %s', (_description, agentStopReason, runStopReason) => {
-      const classified = classifyRunStopReason(agentStopReason)
+      const classified = classifyRunStopReason({
+        agentStopReason,
+        deniedTools: [],
+        isStopRequested: false,
+      })
 
       expect(classified).toBe(runStopReason)
+    })
+
+    it('calls a cancel the caller asked for cancelled', () => {
+      const classified = classifyRunStopReason({
+        agentStopReason: 'cancelled',
+        deniedTools: [],
+        isStopRequested: true,
+      })
+
+      expect(classified).toBe(RunStopReason.Cancelled)
+    })
+
+    it('calls a cancel the caller asked for cancelled even when a tool was refused', () => {
+      const classified = classifyRunStopReason({
+        agentStopReason: 'cancelled',
+        deniedTools: ['Bash'],
+        isStopRequested: true,
+      })
+
+      expect(classified).toBe(RunStopReason.Cancelled)
+    })
+
+    it('calls a cancel after a refused tool tool_denied', () => {
+      const classified = classifyRunStopReason({
+        agentStopReason: 'cancelled',
+        deniedTools: ['Bash'],
+        isStopRequested: false,
+      })
+
+      expect(classified).toBe(RunStopReason.ToolDenied)
+    })
+
+    it('gives a cancel nobody asked for and no refused tool explains no stop reason', () => {
+      const classified = classifyRunStopReason({
+        agentStopReason: 'cancelled',
+        deniedTools: [],
+        isStopRequested: false,
+      })
+
+      expect(classified).toBeUndefined()
     })
   })
 
@@ -28,6 +71,12 @@ describe('run-service', () => {
       ['a run that failed', RunOutcome.Failed, RunStopReason.Error, TicketStatus.Errored],
       ['a run that was stranded', RunOutcome.Failed, RunStopReason.Stranded, TicketStatus.Errored],
       ['a run the daemon cancelled', RunOutcome.Halted, RunStopReason.Cancelled, TicketStatus.None],
+      [
+        'a run that asked for a tool it was not granted',
+        RunOutcome.Halted,
+        RunStopReason.ToolDenied,
+        TicketStatus.AwaitingHuman,
+      ],
       [
         'a run that ended without a verdict',
         RunOutcome.Halted,

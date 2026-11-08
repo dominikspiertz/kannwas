@@ -1,6 +1,6 @@
 import type { Run } from '../../../db'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
-import type { AgentStopReason } from './run-service.types'
+import type { AgentStopReason, ClassifyRunStopReasonInput } from './run-service.types'
 
 const uuidPattern = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
 const pathPattern = /\S*\/\S*/g
@@ -27,10 +27,22 @@ const maskVariableParts = (text: string) =>
 
 /**
  * The stop reason of a run for the way an agent turn ended, where a turn that ran out of tokens or
- * of requests counts as the cap on turns.
+ * of requests counts as the cap on turns. The harness reports one stop, `cancelled`, for three
+ * things: our own stop, a tool the agent asked for without a grant, and a stop nobody asked for (the
+ * timeout of the agent, or the harness ending the turn). The first two are told apart here; the
+ * third has no stop reason, because it is a failure and not a way a turn ends.
  */
-export const classifyRunStopReason = (agentStopReason: AgentStopReason) =>
-  runStopReasons[agentStopReason]
+export const classifyRunStopReason = ({
+  agentStopReason,
+  deniedTools,
+  isStopRequested,
+}: ClassifyRunStopReasonInput): RunStopReason | undefined => {
+  if (agentStopReason !== 'cancelled' || isStopRequested) {
+    return runStopReasons[agentStopReason]
+  }
+
+  return deniedTools.length > 0 ? RunStopReason.ToolDenied : undefined
+}
 
 /**
  * The status a run leaves its ticket in. A run that failed leaves it errored. A run the daemon
