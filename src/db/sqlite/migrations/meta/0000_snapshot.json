@@ -6,7 +6,7 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "738025d6-5926-4638-b894-f4f83f8bc35b",
+  "id": "debe45c1-6d59-4ad1-85e0-b337f7623e8f",
   "internal": {
     "indexes": {}
   },
@@ -195,6 +195,56 @@
       "name": "command",
       "uniqueConstraints": {}
     },
+    "daemon": {
+      "checkConstraints": {
+        "daemon_singleton_check": {
+          "name": "daemon_singleton_check",
+          "value": "\"daemon\".\"id\" = 1"
+        }
+      },
+      "columns": {
+        "expires_at": {
+          "autoincrement": false,
+          "name": "expires_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "id": {
+          "autoincrement": false,
+          "name": "id",
+          "notNull": true,
+          "primaryKey": true,
+          "type": "integer"
+        },
+        "last_heartbeat": {
+          "autoincrement": false,
+          "name": "last_heartbeat",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "pid": {
+          "autoincrement": false,
+          "name": "pid",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        },
+        "started_at": {
+          "autoincrement": false,
+          "name": "started_at",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "foreignKeys": {},
+      "indexes": {},
+      "name": "daemon",
+      "uniqueConstraints": {}
+    },
     "definition": {
       "checkConstraints": {},
       "columns": {
@@ -231,6 +281,14 @@
           "name": "hash",
           "notNull": true,
           "primaryKey": true,
+          "type": "text"
+        },
+        "system_prompt": {
+          "autoincrement": false,
+          "default": "''",
+          "name": "system_prompt",
+          "notNull": true,
+          "primaryKey": false,
           "type": "text"
         }
       },
@@ -546,7 +604,7 @@
       "checkConstraints": {
         "ticket_status_check": {
           "name": "ticket_status_check",
-          "value": "\"ticket\".\"status\" in ('none', 'working', 'awaiting_human', 'blocked_external', 'errored', 'handed_off')"
+          "value": "\"ticket\".\"status\" in ('none', 'working', 'awaiting_human', 'blocked_external', 'errored', 'stalled', 'handed_off')"
         }
       },
       "columns": {

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import * as Db from '../../../db'
 import { closeStore, openStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
@@ -103,26 +104,15 @@ describe('run-daemon-use-case', () => {
       expect(ticket).toBeDefined()
     })
 
-    it('brings a store of an older version up to date before it ticks', async () => {
+    it('applies the pending migrations once, before it ticks', async () => {
       const board = createBoard()
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
-      const olderStore = openStore(projectDir)
-      olderStore.$client.run('alter table definition drop column system_prompt')
-      olderStore.$client.run(
-        'delete from __drizzle_migrations where created_at = (select max(created_at) from __drizzle_migrations)'
-      )
-      closeStore(olderStore)
+      const migrateStoreSpy = spyOn(Db, 'migrateStore')
 
       await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
 
-      const store = openStore(projectDir)
-      const columns = store.$client
-        .query<{ name: string }, []>("select name from pragma_table_info('definition')")
-        .all()
-      closeStore(store)
-
-      expect(columns.map(({ name }) => name)).toContain('system_prompt')
+      expect(migrateStoreSpy).toHaveBeenCalledTimes(1)
     })
 
     it('ticks until the signal aborts', async () => {

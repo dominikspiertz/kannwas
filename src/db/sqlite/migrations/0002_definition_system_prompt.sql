@@ -1,1 +1,0 @@
-ALTER TABLE `definition` ADD `system_prompt` text DEFAULT '' NOT NULL;

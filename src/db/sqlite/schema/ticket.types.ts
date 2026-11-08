@@ -4,6 +4,7 @@ export const TicketStatus = {
   AwaitingHuman: 'awaiting_human',
   BlockedExternal: 'blocked_external',
   Errored: 'errored',
+  Stalled: 'stalled',
   HandedOff: 'handed_off',
 } as const
 

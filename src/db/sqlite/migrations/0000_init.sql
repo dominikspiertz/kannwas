@@ -33,7 +33,8 @@ CREATE TABLE `definition` (
 	`agent_files` text NOT NULL,
 	`config_file` text NOT NULL,
 	`first_seen_at` integer NOT NULL,
-	`hash` text PRIMARY KEY NOT NULL
+	`hash` text PRIMARY KEY NOT NULL,
+	`system_prompt` text DEFAULT '' NOT NULL
 ) STRICT;
 --> statement-breakpoint
 CREATE TABLE `event` (
@@ -98,9 +99,18 @@ CREATE TABLE `ticket` (
 	`stage_id` text NOT NULL,
 	`status` text NOT NULL,
 	`updated_at` integer NOT NULL,
-	CONSTRAINT "ticket_status_check" CHECK("ticket"."status" in ('none', 'working', 'awaiting_human', 'blocked_external', 'errored', 'handed_off'))
+	CONSTRAINT "ticket_status_check" CHECK("ticket"."status" in ('none', 'working', 'awaiting_human', 'blocked_external', 'errored', 'stalled', 'handed_off'))
 ) STRICT;
 --> statement-breakpoint
 CREATE UNIQUE INDEX `ticket_external_id_unique` ON `ticket` (`external_id`);--> statement-breakpoint
 CREATE INDEX `ticket_stage` ON `ticket` (`stage_id`);--> statement-breakpoint
 CREATE INDEX `ticket_status` ON `ticket` (`status`) WHERE "ticket"."status" != 'none';
+--> statement-breakpoint
+CREATE TABLE `daemon` (
+	`expires_at` integer NOT NULL,
+	`id` integer PRIMARY KEY NOT NULL,
+	`last_heartbeat` integer NOT NULL,
+	`pid` integer NOT NULL,
+	`started_at` integer NOT NULL,
+	CONSTRAINT "daemon_singleton_check" CHECK("daemon"."id" = 1)
+) STRICT;
