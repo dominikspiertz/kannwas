@@ -1,6 +1,7 @@
 import type { Config } from '../../definition'
 import type { Ticket, updateTicket } from '../../ticket'
 import type { BoardTicket } from './board.types'
+import type { createTicketPayload } from './board-ticket-service'
 import type { TicketPayloadInput } from './board-ticket-service.types'
 
 export const BoardMoveState = {
@@ -22,7 +23,7 @@ export interface JudgeBoardMoveInput extends Pick<TicketPayloadInput, 'boardTick
  * A board ticket without a ticket, in the column of a stage.
  */
 export interface CreateBoardMove {
-  payload: Ticket
+  payload: ReturnType<typeof createTicketPayload>
   state: typeof BoardMoveState.Create
 }
 

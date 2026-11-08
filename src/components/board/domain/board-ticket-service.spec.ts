@@ -60,7 +60,6 @@ describe('board-ticket-service', () => {
 
       expect(payload).toMatchObject({
         assignee: 'human',
-        branch: null,
         reworkCount: 0,
         status: TicketStatus.None,
       })

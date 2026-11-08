@@ -2,7 +2,6 @@ import { CryptoHasher } from 'bun'
 import canonicalize from 'canonicalize'
 import { TicketStatus } from '../../../db'
 import { createId } from '../../../shared/utils'
-import type { Ticket } from '../../ticket'
 import type { BoardTicket } from './board.types'
 import type { TicketPayloadInput } from './board-ticket-service.types'
 
@@ -35,10 +34,9 @@ export const createTicketBoardPayload = ({ boardTicket, now, stageId }: TicketPa
  * The ticket for a board ticket Kannwas sees for the first time: it starts in the stage of the
  * board ticket's column and belongs to a human.
  */
-export const createTicketPayload = ({ boardTicket, now, stageId }: TicketPayloadInput): Ticket => ({
+export const createTicketPayload = ({ boardTicket, now, stageId }: TicketPayloadInput) => ({
   ...createTicketBoardPayload({ boardTicket, now, stageId }),
   assignee: 'human',
-  branch: null,
   createdAt: now,
   externalId: boardTicket.id,
   id: createId(),
