@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { TicketStatus } from '../../../db'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestBoardTicket } from './board.fixtures'
@@ -48,6 +49,7 @@ describe('board-move-service', () => {
         payload: {
           ...createTicketBoardPayload({ boardTicket, now, stageId: to.id }),
           stageId: to.id,
+          status: TicketStatus.None,
         },
         state: BoardMoveState.Move,
         ticket,
