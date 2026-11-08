@@ -1,7 +1,8 @@
 import type { Definition } from '../../../db'
 import type { ReadableAgentFile } from './agent-file-client.types'
-import type { ParseConfigResult, ValidConfig } from './config.types'
+import type { UnusableConfig } from './config.types'
 import type { ReadableConfigFile } from './config-file-client.types'
+import type { ResolvedConfig } from './config-schema.types'
 import type { AgentFileProblem } from './resolve-agent-service.types'
 
 export const AdoptionState = {
@@ -24,17 +25,30 @@ export interface AdoptConfigInput {
 }
 
 export interface AdoptedDefinition {
+  /**
+   * The config of the definition, parsed from the text that was adopted.
+   */
+  config: ResolvedConfig
   definition: Definition
   state: typeof AdoptionState.Adopted
 }
 
 export interface UnchangedDefinition {
+  /**
+   * The config of the current definition, parsed from the text that was just read. It is the
+   * config the stored text holds, because the hashes are equal.
+   */
+  config: ResolvedConfig
   definition: Definition
   state: typeof AdoptionState.Unchanged
 }
 
 export interface ConfigRefusedDefinition {
-  parseResult: Exclude<ParseConfigResult, ValidConfig>
+  /**
+   * Why the config cannot be used: it is missing, ambiguous or unreadable, or it was read and does
+   * not parse.
+   */
+  unusableConfig: UnusableConfig
   state: typeof AdoptionState.ConfigRefused
 }
 
@@ -42,6 +56,8 @@ export interface AgentsRefusedDefinition {
   problems: AgentFileProblem[]
   state: typeof AdoptionState.AgentsRefused
 }
+
+export type RefusedAdoption = ConfigRefusedDefinition | AgentsRefusedDefinition
 
 export type AdoptConfigResult =
   | AdoptedDefinition

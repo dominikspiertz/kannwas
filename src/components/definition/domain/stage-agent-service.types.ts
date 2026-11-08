@@ -4,7 +4,6 @@ import type { ResolvedConfig } from './config-schema.types'
 
 export const StageAgentState = {
   AgentFileMissing: 'agent-file-missing',
-  ConfigUnreadable: 'config-unreadable',
   Found: 'found',
   StageHasNoAgent: 'stage-has-no-agent',
   StageUnknown: 'stage-unknown',
@@ -12,10 +11,11 @@ export const StageAgentState = {
 
 export type StageAgentState = (typeof StageAgentState)[keyof typeof StageAgentState]
 
-export type StageAgentDefinition = Pick<Definition, 'agentFiles' | 'configFile' | 'systemPrompt'>
+export interface StageAgentDefinition extends Pick<Definition, 'agentFiles' | 'systemPrompt'> {
+  config: ResolvedConfig
+}
 
 export interface FoundStageAgent extends Pick<LoadedAgentFile, 'agent' | 'agentPrompt'> {
-  config: ResolvedConfig
   /**
    * The system prompt the definition was adopted with. It is empty for a definition from before
    * a system prompt was part of it.
@@ -29,10 +29,6 @@ export interface AgentFileMissingStageAgent {
   state: typeof StageAgentState.AgentFileMissing
 }
 
-export interface ConfigUnreadableStageAgent {
-  state: typeof StageAgentState.ConfigUnreadable
-}
-
 export interface StageHasNoAgentStageAgent {
   state: typeof StageAgentState.StageHasNoAgent
 }
@@ -44,7 +40,6 @@ export interface StageUnknownStageAgent {
 export type FindStageAgentResult =
   | FoundStageAgent
   | AgentFileMissingStageAgent
-  | ConfigUnreadableStageAgent
   | StageHasNoAgentStageAgent
   | StageUnknownStageAgent
 

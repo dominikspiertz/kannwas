@@ -12,28 +12,32 @@ export const adoptConfig = (
   store: Store,
   { configText, now, agentFiles, systemPrompt }: AdoptConfigInput
 ): AdoptConfigResult => {
-  const parseResult = parseConfig(configText)
+  const parseConfigResult = parseConfig(configText)
 
-  if (parseResult.state !== ConfigState.Loaded) {
-    return { parseResult, state: AdoptionState.ConfigRefused }
+  if (parseConfigResult.state !== ConfigState.Loaded) {
+    return { state: AdoptionState.ConfigRefused, unusableConfig: parseConfigResult }
   }
 
-  const resolveResult = resolveAgentFiles(parseResult.config.stages, agentFiles)
+  const resolveAgentFilesResult = resolveAgentFiles(parseConfigResult.config.stages, agentFiles)
 
-  if (resolveResult.state !== ResolveAgentFilesState.Resolved) {
-    return { problems: resolveResult.problems, state: AdoptionState.AgentsRefused }
+  if (resolveAgentFilesResult.state !== ResolveAgentFilesState.Resolved) {
+    return { problems: resolveAgentFilesResult.problems, state: AdoptionState.AgentsRefused }
   }
 
-  const { agentFiles: adoptedAgentFiles } = resolveResult
+  const { agentFiles: adoptedAgentFiles } = resolveAgentFilesResult
   const hash = hashDefinition({
     agentFiles: adoptedAgentFiles,
-    config: parseResult.config,
+    config: parseConfigResult.config,
     systemPrompt,
   })
   const currentDefinition = findCurrentDefinition(store)
 
   if (currentDefinition?.hash === hash) {
-    return { definition: currentDefinition, state: AdoptionState.Unchanged }
+    return {
+      config: parseConfigResult.config,
+      definition: currentDefinition,
+      state: AdoptionState.Unchanged,
+    }
   }
 
   const definition = adoptDefinition(store, {
@@ -45,5 +49,5 @@ export const adoptConfig = (
     systemPrompt,
   })
 
-  return { definition, state: AdoptionState.Adopted }
+  return { config: parseConfigResult.config, definition, state: AdoptionState.Adopted }
 }

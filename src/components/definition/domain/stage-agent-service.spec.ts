@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import { YAML } from 'bun'
 import { createTestAgent, createTestAgentFile, testSystemPrompt } from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
+import { configSchema } from './config-schema'
 import { findStageAgent } from './stage-agent-service'
 import { StageAgentState } from './stage-agent-service.types'
 
@@ -11,7 +11,7 @@ describe('stage-agent-service', () => {
   describe('findStageAgent', () => {
     const agent = createTestAgent()
     const agentFile = createTestAgentFile(agent, 'You implement.')
-    const configFile = YAML.stringify(
+    const config = configSchema.parse(
       createTestConfig({
         stages: [
           { agent: agent.id, id: stageId, label: 'Doing' },
@@ -21,17 +21,16 @@ describe('stage-agent-service', () => {
     )
     const definition = {
       agentFiles: { [agentFile.fileName]: agentFile.text },
-      configFile,
+      config,
       systemPrompt: testSystemPrompt,
     }
 
-    it('finds the agent of a stage, with the agent prompt of its file and the config', () => {
+    it('finds the agent of a stage, with the agent prompt of its file', () => {
       const result = findStageAgent(definition, stageId)
 
       expect(result).toMatchObject({
         agent: { id: agent.id },
         agentPrompt: 'You implement.',
-        config: { stages: [{ id: stageId }, { id: 'review' }] },
         state: StageAgentState.Found,
       })
     })
@@ -68,11 +67,6 @@ describe('stage-agent-service', () => {
       )
 
       expect(result).toEqual({ agentId: agent.id, state: StageAgentState.AgentFileMissing })
-    })
-
-    it('reports a config that cannot be read', () => {
-      const result = findStageAgent({ ...definition, configFile: 'stages: [' }, stageId)
-      expect(result).toEqual({ state: StageAgentState.ConfigUnreadable })
     })
   })
 })

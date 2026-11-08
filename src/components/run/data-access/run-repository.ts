@@ -29,6 +29,20 @@ export const findOpenRunsByTicketId = (db: BunSQLiteDatabase, ticketId: Run['tic
     .orderBy(desc(run.startedAt))
     .all()
 
+export const findLatestRunsByTicketIdAndStageId = (
+  db: BunSQLiteDatabase,
+  ticketId: Run['ticketId'],
+  stageId: Run['stageId'],
+  limit: number
+) =>
+  db
+    .select()
+    .from(run)
+    .where(and(eq(run.ticketId, ticketId), eq(run.stageId, stageId)))
+    .orderBy(desc(run.startedAt))
+    .limit(limit)
+    .all()
+
 export const countRunsByTicketIdAndStageId = (
   db: BunSQLiteDatabase,
   ticketId: Run['ticketId'],

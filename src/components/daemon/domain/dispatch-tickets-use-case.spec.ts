@@ -1,0 +1,326 @@
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { YAML } from 'bun'
+import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
+import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
+import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
+import * as Agent from '../../agent'
+import { AgentProviderId } from '../../agent'
+import { adoptConfig, loadDefinition } from '../../definition'
+import {
+  createTestAgent,
+  createTestAgentFile,
+  testSystemPrompt,
+} from '../../definition/domain/agent.fixtures'
+import { createTestConfig } from '../../definition/domain/config.fixtures'
+import { claimLease, createRun, findOpenRunsByTicketId } from '../../run'
+import { createTestLease } from '../../run/data-access/lease.fixtures'
+import { createTestRun } from '../../run/data-access/run.fixtures'
+import { createTicket, findTicketById } from '../../ticket'
+import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
+import { dispatchTickets } from './dispatch-tickets-use-case'
+import type { CurrentRuns } from './dispatch-tickets-use-case.types'
+
+const stageId = 'doing'
+const pid = 4242
+const projectDir = '/project'
+const { signal } = new AbortController()
+const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
+  deniedTools: [],
+  message: 'Done.',
+  sessionId: 'session-1',
+  stopReason: 'end_turn',
+}
+
+describe('dispatch-tickets-use-case', () => {
+  describe('dispatchTickets', () => {
+    const agent = createTestAgent({ provider: AgentProviderId.Opencode })
+    const agentFile = createTestAgentFile(agent, 'You implement.')
+
+    let now: number
+    let db: ReturnType<typeof createDb>['db']
+    let tempDir: ReturnType<typeof createDb>['tempDir']
+    let currentRuns: CurrentRuns
+    let onRunClosed: ReturnType<typeof mock>
+    let onRunError: ReturnType<typeof mock>
+    let runAgentSpy: ReturnType<typeof spyOn<typeof Agent, 'runAgent'>>
+
+    const adoptStages = (maxConcurrent = 2) =>
+      adoptConfig(db, {
+        agentFiles: [agentFile],
+        configText: YAML.stringify({
+          ...createTestConfig({
+            stages: [
+              { agent: agent.id, id: stageId, label: 'Doing' },
+              { id: 'review', label: 'Review' },
+            ],
+          }),
+          policy: { runs: { maxConcurrent } },
+        }),
+        now,
+        systemPrompt: testSystemPrompt,
+      })
+
+    const dispatch = () => {
+      const definition = loadDefinition(db)
+
+      if (!definition) {
+        throw new Error('The test did not adopt a definition.')
+      }
+
+      return dispatchTickets(db, {
+        ...definition,
+        currentRuns,
+        onRunClosed,
+        onRunError,
+        pid,
+        projectDir,
+        signal,
+      })
+    }
+
+    const createTicketInStage = (overrides = {}) =>
+      createTicket(db, createTestTicket({ stageId, status: TicketStatus.None, ...overrides }))
+
+    const createFailedRun = (ticketId: string, error: string) =>
+      createRun(
+        db,
+        createTestRun({
+          closedAt: now,
+          definitionHash: loadDefinitionHash(),
+          error,
+          outcome: RunOutcome.Failed,
+          stageId,
+          stopReason: RunStopReason.Error,
+          ticketId,
+        })
+      )
+
+    const loadDefinitionHash = () => {
+      const row = db.$client.query<{ hash: string }, []>('select hash from definition').get()
+
+      return row?.hash ?? ''
+    }
+
+    const finishRuns = async () => {
+      await Promise.all(currentRuns.values())
+    }
+
+    beforeEach(() => {
+      now = freezeClock()
+      ;({ db, tempDir } = createDb())
+      currentRuns = new Map()
+      onRunClosed = mock()
+      onRunError = mock()
+      adoptStages()
+      runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValue(turnResult)
+    })
+
+    afterEach(async () => {
+      restoreClock()
+      await destroyDb({ db, tempDir })
+    })
+
+    it('starts the agent of a ticket in a stage that has one', async () => {
+      const ticket = createTicketInStage()
+
+      const { startedTickets } = dispatch()
+      await finishRuns()
+
+      expect(startedTickets).toEqual([ticket])
+    })
+
+    it('asks the agent about the ticket', async () => {
+      const ticket = createTicketInStage()
+
+      dispatch()
+      await finishRuns()
+
+      expect(runAgentSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          prompt: expect.stringContaining(`Work on ticket ${ticket.externalId}`),
+        })
+      )
+    })
+
+    it('does not wait for the run', async () => {
+      const { promise, resolve } = Promise.withResolvers<typeof turnResult>()
+      runAgentSpy.mockReset().mockReturnValueOnce(promise)
+      const ticket = createTicketInStage()
+
+      dispatch()
+
+      expect(findOpenRunsByTicketId(db, ticket.id)).toHaveLength(1)
+      resolve(turnResult)
+      await finishRuns()
+    })
+
+    it('keeps the run in the current runs until it ends', async () => {
+      const { promise, resolve } = Promise.withResolvers<typeof turnResult>()
+      runAgentSpy.mockReset().mockReturnValueOnce(promise)
+      const ticket = createTicketInStage()
+      dispatch()
+      const wasLive = currentRuns.has(ticket.id)
+
+      resolve(turnResult)
+      await finishRuns()
+
+      expect([wasLive, currentRuns.has(ticket.id)]).toEqual([true, false])
+    })
+
+    it('reports a run that ended', async () => {
+      const ticket = createTicketInStage()
+
+      dispatch()
+      await finishRuns()
+
+      expect(onRunClosed).toHaveBeenCalledWith(
+        expect.objectContaining({ outcome: RunOutcome.Halted, ticketId: ticket.id })
+      )
+    })
+
+    it('holds a ticket whose run ended without a verdict, so the agent does not start again', async () => {
+      const ticket = createTicketInStage()
+      dispatch()
+      await finishRuns()
+
+      const { startedTickets } = dispatch()
+
+      expect([startedTickets, findTicketById(db, ticket.id)?.status]).toEqual([
+        [],
+        TicketStatus.AwaitingHuman,
+      ])
+    })
+
+    it('reports a run that threw', async () => {
+      runAgentSpy.mockReset().mockRejectedValueOnce(new Error('The harness crashed.'))
+      const ticket = createTicketInStage()
+
+      dispatch()
+      await finishRuns()
+
+      expect(onRunError).toHaveBeenCalledWith(new Error('The harness crashed.'), ticket)
+    })
+
+    it('leaves the ticket of a run that threw errored', async () => {
+      runAgentSpy.mockReset().mockRejectedValueOnce(new Error('The harness crashed.'))
+      const ticket = createTicketInStage()
+
+      dispatch()
+      await finishRuns()
+
+      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.Errored)
+    })
+
+    it('counts a turn that hit the timeout of the agent as a failure', async () => {
+      runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
+      const ticket = createTicketInStage()
+
+      dispatch()
+      await finishRuns()
+
+      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.Errored)
+    })
+
+    it('starts a ticket again after one failure', async () => {
+      const ticket = createTicketInStage({ status: TicketStatus.Errored })
+      createFailedRun(ticket.id, 'The model was not found.')
+
+      const { startedTickets } = dispatch()
+      await finishRuns()
+
+      expect(startedTickets).toEqual([ticket])
+    })
+
+    it('stalls a ticket whose last two runs failed the same way', () => {
+      const ticket = createTicketInStage({ status: TicketStatus.Errored })
+      createFailedRun(ticket.id, 'The model was not found.')
+      createFailedRun(ticket.id, 'The model was not found.')
+
+      const { startedTickets, stalledTickets } = dispatch()
+
+      expect([startedTickets, stalledTickets.map(({ id }) => id)]).toEqual([[], [ticket.id]])
+    })
+
+    it('says a stall once', () => {
+      createTicketInStage({ status: TicketStatus.Stalled })
+
+      const { stalledTickets } = dispatch()
+
+      expect(stalledTickets).toEqual([])
+    })
+
+    it('records the stall on the ticket', () => {
+      const ticket = createTicketInStage({ status: TicketStatus.Errored })
+      createFailedRun(ticket.id, 'The model was not found.')
+      createFailedRun(ticket.id, 'The model was not found.')
+
+      dispatch()
+
+      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.Stalled)
+    })
+
+    it('leaves a ticket in a stage without an agent alone', () => {
+      createTicketInStage({ stageId: 'review' })
+
+      const { startedTickets } = dispatch()
+
+      expect(startedTickets).toEqual([])
+    })
+
+    it('leaves a ticket that a run holds alone', () => {
+      const ticket = createTicketInStage()
+      const run = createRun(
+        db,
+        createTestRun({ definitionHash: loadDefinitionHash(), ticketId: ticket.id })
+      )
+      claimLease(db, createTestLease({ runId: run.id, ticketId: ticket.id }))
+
+      const { startedTickets } = dispatch()
+
+      expect(startedTickets).toEqual([])
+    })
+
+    it('starts no more runs than the policy allows at once', async () => {
+      now = advanceClock(1)
+      adoptStages(1)
+      createTicketInStage()
+      createTicketInStage()
+
+      const { startedTickets } = dispatch()
+      await finishRuns()
+
+      expect(startedTickets).toHaveLength(1)
+    })
+
+    it('still stalls a ticket while the daemon is at capacity', async () => {
+      now = advanceClock(1)
+      adoptStages(1)
+      createTicketInStage({ createdAt: 1 })
+      const stalling = createTicketInStage({ createdAt: 2, status: TicketStatus.Errored })
+      createFailedRun(stalling.id, 'The model was not found.')
+      createFailedRun(stalling.id, 'The model was not found.')
+
+      const { stalledTickets } = dispatch()
+      await finishRuns()
+
+      expect(stalledTickets.map(({ id }) => id)).toEqual([stalling.id])
+    })
+
+    it('starts nothing when no stage has an agent', () => {
+      const plainConfig = YAML.stringify(
+        createTestConfig({ stages: [{ id: 'review', label: 'Review' }] })
+      )
+      adoptConfig(db, {
+        agentFiles: [],
+        configText: plainConfig,
+        now: advanceClock(1),
+        systemPrompt: testSystemPrompt,
+      })
+      createTicketInStage({ stageId: 'review' })
+
+      const { startedTickets } = dispatch()
+
+      expect(startedTickets).toEqual([])
+    })
+  })
+})

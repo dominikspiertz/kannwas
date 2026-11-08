@@ -5,6 +5,7 @@ import {
   createTicket,
   findTicketByExternalId,
   findTicketById,
+  findTicketsByStageIds,
   updateTicket,
 } from './ticket-repository'
 
@@ -60,5 +61,17 @@ describe('ticket-repository', () => {
   it('returns nothing for a ticket that was never created', () => {
     const updated = updateTicket(db, 'missing', { stageId: 'test' })
     expect(updated).toBeUndefined()
+  })
+
+  it('finds the tickets that stand in the given stages, oldest first', () => {
+    const newer = createTestTicket({ createdAt: 2000, stageId: 'doing' })
+    const older = createTestTicket({ createdAt: 1000, stageId: 'review' })
+    createTicket(db, newer)
+    createTicket(db, older)
+    createTicket(db, createTestTicket({ stageId: 'done' }))
+
+    const found = findTicketsByStageIds(db, ['doing', 'review'])
+
+    expect(found).toEqual([older, newer])
   })
 })

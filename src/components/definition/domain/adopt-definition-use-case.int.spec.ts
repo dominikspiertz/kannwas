@@ -297,8 +297,8 @@ describe('adopt-definition-use-case', () => {
       })
 
       expect(adoption).toMatchObject({
-        parseResult: { state: expectedState },
         state: AdoptionState.ConfigRefused,
+        unusableConfig: { state: expectedState },
       })
     })
 

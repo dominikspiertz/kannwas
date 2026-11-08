@@ -14,11 +14,6 @@ export const runUpCommand = async ({ projectDir }: RunUpCommandInput) => {
     controller.abort()
   }
 
-  const onReady = () => log.info(`Watching the board of ${projectDir}. Press Ctrl-C to stop.`)
-
-  const onTickError = (error: Error) =>
-    log.error(`A tick failed: ${error.message} The daemon keeps running and ticks again.`)
-
   for (const signalName of stopSignals) {
     process.once(signalName, stopDaemon)
   }
@@ -27,8 +22,7 @@ export const runUpCommand = async ({ projectDir }: RunUpCommandInput) => {
 
   try {
     runDaemonResult = await runDaemon({
-      onReady,
-      onTickError,
+      onNotice: ({ level, message }) => log[level](message),
       projectDir,
       signal: controller.signal,
     })

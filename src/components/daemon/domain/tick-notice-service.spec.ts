@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'bun:test'
+import { RunOutcome, RunStopReason } from '../../../db'
+import type { AdoptConfigResult } from '../../definition'
+import { AdoptionState, ConfigState } from '../../definition'
+import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
+import { createTestConfig } from '../../definition/domain/config.fixtures'
+import { configSchema } from '../../definition/domain/config-schema'
+import { createTestRun } from '../../run/data-access/run.fixtures'
+import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
+import type { RunTickResult } from './run-tick-use-case.types'
+import {
+  createReadyNotices,
+  createRunClosedNotice,
+  createRunErrorNotice,
+  createTickErrorNotice,
+  createTickNotices,
+} from './tick-notice-service'
+import { NoticeLevel } from './tick-notice-service.types'
+
+const hashLength = 64
+const config = configSchema.parse(createTestConfig())
+
+const createTickResult = (overrides: Partial<RunTickResult> = {}): RunTickResult => ({
+  adoption: { config, definition: createTestDefinition(), state: AdoptionState.Unchanged },
+  dispatch: { stalledTickets: [], startedTickets: [] },
+  reconciliation: {
+    adoptedTickets: [],
+    movedTickets: [],
+    refreshedTickets: [],
+    unmappedBoardTickets: [],
+  },
+  strandedRuns: [],
+  ...overrides,
+})
+
+describe('tick-notice-service', () => {
+  describe('createTickNotices', () => {
+    it('says nothing about a quiet tick', () => {
+      const notices = createTickNotices(createTickResult(), AdoptionState.Unchanged)
+      expect(notices).toEqual([])
+    })
+
+    it('says a new definition was adopted, every time it is', () => {
+      const definition = createTestDefinition({ hash: '1'.repeat(hashLength) })
+
+      const notices = createTickNotices(
+        createTickResult({ adoption: { config, definition, state: AdoptionState.Adopted } }),
+        AdoptionState.Adopted
+      )
+
+      expect(notices).toEqual([
+        { level: NoticeLevel.Info, message: 'Adopted a new definition (11111111).' },
+      ])
+    })
+
+    it('says a refused config once', () => {
+      const adoption: AdoptConfigResult = {
+        state: AdoptionState.ConfigRefused,
+        unusableConfig: { state: ConfigState.Empty },
+      }
+
+      const notices = createTickNotices(createTickResult({ adoption }), AdoptionState.Unchanged)
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Warn,
+          message:
+            'Kept the current definition. The config file is empty. Add your board and stages, or run "kannwas init" in a new project.',
+        },
+      ])
+    })
+
+    it('does not repeat a refusal it already told', () => {
+      const adoption: AdoptConfigResult = {
+        state: AdoptionState.ConfigRefused,
+        unusableConfig: { state: ConfigState.Empty },
+      }
+
+      const notices = createTickNotices(createTickResult({ adoption }), AdoptionState.ConfigRefused)
+
+      expect(notices).toEqual([])
+    })
+
+    it('says an agent file that was refused, with the reason the definition gives', () => {
+      const adoption: AdoptConfigResult = {
+        problems: [{ agent: 'implementer', problem: 'missing' }],
+        state: AdoptionState.AgentsRefused,
+      }
+
+      const notices = createTickNotices(createTickResult({ adoption }), AdoptionState.Unchanged)
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Warn,
+          message:
+            'Kept the current definition. The agent files cannot be used: agent implementer has no file.',
+        },
+      ])
+    })
+
+    it('says that the definition is current again without telling it', () => {
+      const notices = createTickNotices(createTickResult(), AdoptionState.ConfigRefused)
+      expect(notices).toEqual([])
+    })
+
+    it('says which run was closed as stranded', () => {
+      const strandedRun = createTestRun({ id: 'run-1' })
+
+      const notices = createTickNotices(
+        createTickResult({ strandedRuns: [strandedRun] }),
+        AdoptionState.Unchanged
+      )
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Warn,
+          message: 'Run run-1 had no lease any more. It is closed as stranded.',
+        },
+      ])
+    })
+
+    it('says on which ticket an agent started', () => {
+      const ticket = createTestTicket({ externalId: 'TASK-1' })
+
+      const notices = createTickNotices(
+        createTickResult({ dispatch: { stalledTickets: [], startedTickets: [ticket] } }),
+        AdoptionState.Unchanged
+      )
+
+      expect(notices).toEqual([
+        { level: NoticeLevel.Info, message: 'Started the agent on TASK-1.' },
+      ])
+    })
+
+    it('says which ticket is stalled', () => {
+      const ticket = createTestTicket({ externalId: 'TASK-2' })
+
+      const notices = createTickNotices(
+        createTickResult({ dispatch: { stalledTickets: [ticket], startedTickets: [] } }),
+        AdoptionState.Unchanged
+      )
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Warn,
+          message:
+            'TASK-2 is stalled: its last two runs failed the same way. Nothing runs on it until a person clears it.',
+        },
+      ])
+    })
+  })
+
+  describe('createReadyNotices', () => {
+    it('says it watches the project', () => {
+      const notices = createReadyNotices('/project', [])
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Info,
+          message: 'Watching the board of /project. Press Ctrl-C to stop.',
+        },
+      ])
+    })
+
+    it('warns about each run an earlier daemon left open', () => {
+      const notices = createReadyNotices('/project', [createTestRun({ id: 'run-1' })])
+
+      expect(notices[1]).toEqual({
+        level: NoticeLevel.Warn,
+        message: 'Run run-1 was left open by an earlier daemon. It is closed as stranded.',
+      })
+    })
+  })
+
+  describe('createRunClosedNotice', () => {
+    it('says how the run ended', () => {
+      const notice = createRunClosedNotice(
+        createTestRun({
+          id: 'run-1',
+          outcome: RunOutcome.Halted,
+          stopReason: RunStopReason.EndTurn,
+        })
+      )
+
+      expect(notice).toEqual({
+        level: NoticeLevel.Info,
+        message: 'Run run-1 ended: halted, end_turn.',
+      })
+    })
+  })
+
+  describe('createRunErrorNotice', () => {
+    it('names the ticket and the failure as an error', () => {
+      const notice = createRunErrorNotice(new Error('The harness crashed.'), {
+        externalId: 'TASK-1',
+      })
+
+      expect(notice).toEqual({
+        level: NoticeLevel.Error,
+        message: 'The run on TASK-1 failed: The harness crashed.',
+      })
+    })
+  })
+
+  describe('createTickErrorNotice', () => {
+    it('says the daemon goes on', () => {
+      const notice = createTickErrorNotice(new Error('backlog failed'))
+
+      expect(notice).toEqual({
+        level: NoticeLevel.Error,
+        message: 'A tick failed: backlog failed The daemon keeps running and ticks again.',
+      })
+    })
+  })
+})

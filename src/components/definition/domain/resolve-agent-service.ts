@@ -14,15 +14,15 @@ const parseAgentFiles = (agentFiles: ReadableAgentFile[]) => {
   const invalidAgents: InvalidAgent[] = []
 
   for (const agentFile of agentFiles) {
-    const parseResult = parseAgentFile(agentFile.text)
+    const parseAgentFileResult = parseAgentFile(agentFile.text)
 
-    if (parseResult.state === AgentFileState.Loaded) {
-      const { id } = parseResult.agent
+    if (parseAgentFileResult.state === AgentFileState.Loaded) {
+      const { id } = parseAgentFileResult.agent
 
       agentFilesById.set(id, [...(agentFilesById.get(id) ?? []), agentFile])
     } else {
       const { fileName } = agentFile
-      const { issues } = parseResult
+      const { issues } = parseAgentFileResult
 
       invalidAgents.push({ fileName, issues, problem: AgentProblem.Invalid })
     }

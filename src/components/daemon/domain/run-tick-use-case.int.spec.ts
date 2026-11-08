@@ -1,50 +1,166 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test'
+import { YAML } from 'bun'
+import { RunStopReason } from '../../../db'
+import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
+import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
+import { AdoptionState, findCurrentDefinition } from '../../definition'
+import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
-import { findTicketByExternalId } from '../../ticket'
+import { createRun, findRunById } from '../../run'
+import { claimLease } from '../../run/data-access'
+import { createTestLease } from '../../run/data-access/lease.fixtures'
+import { createTestRun } from '../../run/data-access/run.fixtures'
+import { createTicket, findTicketByExternalId } from '../../ticket'
+import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
+import { DaemonProblem } from './daemon.types'
+import type { CurrentRuns } from './dispatch-tickets-use-case.types'
 import { runTick } from './run-tick-use-case'
 
 describe('run-tick-use-case', () => {
-  const projectDir = '/project'
-  const { stages } = createTestConfig()
-  const [firstStage] = stages
+  const pid = 4242
+  const { signal } = new AbortController()
+  const config = createTestConfig()
+  const [firstStage] = config.stages
+  const configText = YAML.stringify(config)
 
   let now: number
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
+  let projectDir: string
+  let currentRuns: CurrentRuns
 
-  beforeEach(() => {
+  const writeConfigFile = (text: string) =>
+    Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, text)
+
+  const tick = (tickets = [createTestBoardTicket({ status: firstStage?.label })]) =>
+    runTick(db, {
+      board: createTestBoard({ tickets }),
+      currentRuns,
+      now,
+      onRunClosed: mock(),
+      onRunError: mock(),
+      pid,
+      projectDir,
+      signal,
+    })
+
+  beforeEach(async () => {
     now = freezeClock()
     ;({ db, tempDir } = createDb())
+    projectDir = createTempDir()
+    currentRuns = new Map()
+    await writeConfigFile(configText)
   })
 
   afterEach(async () => {
     restoreClock()
     await destroyDb({ db, tempDir })
+    await destroyTempDir(projectDir)
   })
 
   describe('runTick', () => {
+    it('adopts the definition of the project files', async () => {
+      const { adoption } = await tick()
+      expect(adoption.state).toBe(AdoptionState.Adopted)
+    })
+
     it('adopts a task that appeared on the board', async () => {
       const boardTicket = createTestBoardTicket({ status: firstStage?.label })
-      const board = createTestBoard({ tickets: [boardTicket] })
 
-      await runTick(db, { board, now, projectDir, stages })
+      await tick([boardTicket])
 
       expect(findTicketByExternalId(db, boardTicket.id)).toBeDefined()
     })
 
     it('adopts a task that appears on a later tick', async () => {
       const boardTicket = createTestBoardTicket({ status: firstStage?.label })
-      const tickets = [createTestBoardTicket({ status: firstStage?.label })]
-      const board = createTestBoard({ tickets })
-      await runTick(db, { board, now, projectDir, stages })
-      tickets.push(boardTicket)
+      await tick()
 
-      await runTick(db, { board, now, projectDir, stages })
+      await tick([boardTicket])
 
       expect(findTicketByExternalId(db, boardTicket.id)).toBeDefined()
+    })
+
+    it('says the definition is unchanged when the files did not change', async () => {
+      await tick()
+
+      const { adoption } = await tick()
+
+      expect(adoption.state).toBe(AdoptionState.Unchanged)
+    })
+
+    it('adopts an agent file that a stage names after the config was edited', async () => {
+      await tick()
+      const agent = createTestAgent()
+      const agentFile = createTestAgentFile(agent)
+      await Bun.write(`${resolveAgentsDir(projectDir)}/${agentFile.fileName}`, agentFile.text)
+      const [stage, ...otherStages] = config.stages
+      await writeConfigFile(
+        YAML.stringify({ ...config, stages: [{ ...stage, agent: agent.id }, ...otherStages] })
+      )
+
+      const { adoption } = await tick()
+
+      expect(adoption.state).toBe(AdoptionState.Adopted)
+    })
+
+    it('keeps the current definition when an edit of the config is refused', async () => {
+      await tick()
+      const definition = findCurrentDefinition(db)
+      await writeConfigFile('version: 1\n')
+
+      await tick()
+
+      expect(findCurrentDefinition(db)).toEqual(definition)
+    })
+
+    it('says that an edit of the config was refused', async () => {
+      await tick()
+      await writeConfigFile('version: 1\n')
+
+      const { adoption } = await tick()
+
+      expect(adoption.state).toBe(AdoptionState.ConfigRefused)
+    })
+
+    it('closes a run whose lease expired as stranded', async () => {
+      await tick()
+      const { hash } = findCurrentDefinition(db) ?? {}
+      const ticket = createTicket(db, createTestTicket())
+      const run = createRun(db, createTestRun({ definitionHash: hash, ticketId: ticket.id }))
+      claimLease(db, createTestLease({ expiresAt: now - 1, runId: run.id, ticketId: ticket.id }))
+
+      const { strandedRuns } = await tick()
+
+      expect(strandedRuns).toMatchObject([{ id: run.id, stopReason: RunStopReason.Stranded }])
+    })
+
+    it('leaves the expired lease of a run that works in this process', async () => {
+      await tick()
+      const { hash } = findCurrentDefinition(db) ?? {}
+      const ticket = createTicket(db, createTestTicket())
+      const run = createRun(db, createTestRun({ definitionHash: hash, ticketId: ticket.id }))
+      claimLease(db, createTestLease({ expiresAt: now - 1, runId: run.id, ticketId: ticket.id }))
+      currentRuns.set(ticket.id, Promise.resolve())
+
+      await tick()
+
+      expect(findRunById(db, run.id)?.closedAt).toBeNull()
+    })
+
+    it('stops when no definition could be adopted', async () => {
+      await writeConfigFile('version: 1\n')
+
+      const tickWithoutDefinition = tick()
+
+      await expect(tickWithoutDefinition).rejects.toThrow(
+        expect.objectContaining({
+          unavailableDaemon: { problem: DaemonProblem.NoDefinition },
+        })
+      )
     })
   })
 })

@@ -4,5 +4,8 @@ export type { AcquireLeaseInput, RefreshLeaseInput } from './lease-service.types
 export { RunStartError } from './run.errors'
 export type { RunStartFailure } from './run.types'
 export { RunStartProblem } from './run.types'
+export { isSameFailure } from './run-service'
 export { startRun } from './start-run-use-case'
 export type { StartRunInput, StartRunResult } from './start-run-use-case.types'
+export { sweepAbandonedLeases, sweepLeases } from './sweep-leases-use-case'
+export type { SweepLeasesInput } from './sweep-leases-use-case.types'

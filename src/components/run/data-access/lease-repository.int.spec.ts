@@ -8,7 +8,9 @@ import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestLease } from './lease.fixtures'
 import {
   claimLease,
+  findExpiredLeases,
   findLeaseByTicketId,
+  findLeases,
   releaseLease,
   removeExpiredLeases,
   renewLease,
@@ -125,5 +127,29 @@ describe('lease-repository', () => {
     const expired = removeExpiredLeases(db, now)
 
     expect(expired).toEqual([stale])
+  })
+
+  it('finds the leases past their expiry and leaves them in place', () => {
+    const stale = createTestLease({
+      expiresAt: now - msLeaseTtl,
+      runId: run.id,
+      ticketId: run.ticketId,
+    })
+    claimLease(db, stale)
+
+    const expired = findExpiredLeases(db, now)
+
+    expect([expired, findLeaseByTicketId(db, run.ticketId)]).toEqual([[stale], stale])
+  })
+
+  it('finds every lease, expired or not', () => {
+    const live = createTestLease({
+      expiresAt: now + msLeaseTtl,
+      runId: run.id,
+      ticketId: run.ticketId,
+    })
+    claimLease(db, live)
+
+    expect(findLeases(db)).toEqual([live])
   })
 })

@@ -1,22 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { YAML } from 'bun'
 import * as Db from '../../../db'
-import { closeStore, openStore } from '../../../db'
+import { closeStore, openStore, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
+import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
+import * as Agent from '../../agent'
+import { AgentProviderId } from '../../agent'
 import type { BoardTicket } from '../../board'
 import * as Board from '../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../board'
 import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
-import { InvalidConfigError } from '../../definition'
+import { configSchema, findCurrentDefinition, InvalidConfigError } from '../../definition'
+import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { initProject } from '../../definition/domain/init-project-use-case'
-import { findTicketByExternalId } from '../../ticket'
+import { claimLease, createRun } from '../../run'
+import { createTestLease } from '../../run/data-access/lease.fixtures'
+import { createTestRun } from '../../run/data-access/run.fixtures'
+import { createTicket, findTicketByExternalId } from '../../ticket'
+import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { claimDaemon, findDaemon, releaseDaemon } from '../data-access'
 import { createTestDaemon } from '../data-access/daemon.fixtures'
 import { DaemonProblem } from './daemon.types'
 import { runDaemon } from './run-daemon-use-case'
 import { RunDaemonState } from './run-daemon-use-case.types'
+import type { Notice } from './tick-notice-service.types'
+import { NoticeLevel } from './tick-notice-service.types'
 
 describe('run-daemon-use-case', () => {
   const { stages } = createTestConfig()
@@ -28,8 +39,7 @@ describe('run-daemon-use-case', () => {
 
   let projectDir: FilePath
   let controller: AbortController
-  let onReady: () => void
-  let onTickError: (error: Error) => void
+  let onNotice: (notice: Notice) => void
 
   const stopAfterThisTick = (tickets: BoardTicket[] = []) => {
     controller.abort()
@@ -73,8 +83,7 @@ describe('run-daemon-use-case', () => {
     const now = freezeClock()
     projectDir = createTempDir()
     controller = new AbortController()
-    onReady = mock()
-    onTickError = mock()
+    onNotice = mock()
     spyOn(Bun, 'sleep').mockImplementation(() => {
       advanceClock(msWakeInterval)
 
@@ -95,7 +104,7 @@ describe('run-daemon-use-case', () => {
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick([boardTicket]))
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       const store = openStore(projectDir)
       const ticket = findTicketByExternalId(store, boardTicket.id)
@@ -110,7 +119,7 @@ describe('run-daemon-use-case', () => {
       useBoard(board)
       const migrateStoreSpy = spyOn(Db, 'migrateStore')
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(migrateStoreSpy).toHaveBeenCalledTimes(1)
     })
@@ -123,7 +132,7 @@ describe('run-daemon-use-case', () => {
         .mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual(Array.from({ length: tickCount }, () => [projectDir]))
     })
@@ -145,7 +154,7 @@ describe('run-daemon-use-case', () => {
         })
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(secondTickAt - firstTickAt).toBe(msTickInterval)
     })
@@ -160,7 +169,7 @@ describe('run-daemon-use-case', () => {
       })
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual([[projectDir]])
     })
@@ -172,7 +181,7 @@ describe('run-daemon-use-case', () => {
         .mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual([[projectDir], [projectDir]])
     })
@@ -185,9 +194,12 @@ describe('run-daemon-use-case', () => {
         .mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(onTickError).toHaveBeenCalledWith(error)
+      expect(onNotice).toHaveBeenCalledWith({
+        level: NoticeLevel.Error,
+        message: 'A tick failed: backlog failed The daemon keeps running and ticks again.',
+      })
     })
 
     it('waits the tick interval after a tick that failed', async () => {
@@ -207,7 +219,7 @@ describe('run-daemon-use-case', () => {
         })
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(secondTickAt - firstTickAt).toBe(msTickInterval)
     })
@@ -217,9 +229,12 @@ describe('run-daemon-use-case', () => {
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(onReady).toHaveBeenCalledTimes(1)
+      expect(onNotice).toHaveBeenNthCalledWith(1, {
+        level: NoticeLevel.Info,
+        message: `Watching the board of ${projectDir}. Press Ctrl-C to stop.`,
+      })
     })
 
     it('holds the lock while it ticks', async () => {
@@ -232,7 +247,7 @@ describe('run-daemon-use-case', () => {
       })
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(lockHolder).toMatchObject({ pid: process.pid })
     })
@@ -242,7 +257,7 @@ describe('run-daemon-use-case', () => {
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(findLockHolder()).toBeUndefined()
     })
@@ -253,8 +268,7 @@ describe('run-daemon-use-case', () => {
       useBoard(board)
 
       const runDaemonResult = await runDaemon({
-        onReady,
-        onTickError,
+        onNotice,
         projectDir,
         signal: controller.signal,
       })
@@ -267,8 +281,7 @@ describe('run-daemon-use-case', () => {
       holdLockAsOtherDaemon()
 
       const runDaemonResult = await runDaemon({
-        onReady,
-        onTickError,
+        onNotice,
         projectDir,
         signal: controller.signal,
       })
@@ -285,7 +298,7 @@ describe('run-daemon-use-case', () => {
       useBoard(board)
       holdLockAsOtherDaemon()
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual([])
     })
@@ -294,7 +307,7 @@ describe('run-daemon-use-case', () => {
       useBoard(createBoard())
       holdLockAsOtherDaemon()
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(findLockHolder()).toMatchObject({ pid: otherPid })
     })
@@ -303,9 +316,9 @@ describe('run-daemon-use-case', () => {
       useBoard(createBoard())
       holdLockAsOtherDaemon()
 
-      await runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(onReady).not.toHaveBeenCalled()
+      expect(onNotice).not.toHaveBeenCalled()
     })
 
     it('stops when another daemon took the lock over', async () => {
@@ -317,33 +330,193 @@ describe('run-daemon-use-case', () => {
       })
       useBoard(board)
 
-      const daemon = runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      const daemon = runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       await expect(daemon).rejects.toThrow(
         expect.objectContaining({ unavailableDaemon: { problem: DaemonProblem.LockLost } })
       )
     })
 
+    describe('with an agent in the first stage', () => {
+      const agent = createTestAgent({ provider: AgentProviderId.Opencode })
+      const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
+        deniedTools: [],
+        message: 'Done.',
+        sessionId: 'session-1',
+        stopReason: 'end_turn',
+      }
+
+      const findRunStates = () => {
+        const store = openStore(projectDir)
+        const states = store.$client
+          .query<{ outcome: string; status: string; stopReason: string }, []>(
+            'select run.outcome as outcome, run.stop_reason as stopReason, ticket.status as status from run join ticket on ticket.id = run.ticket_id'
+          )
+          .all()
+        closeStore(store)
+
+        return states
+      }
+
+      beforeEach(async () => {
+        const configPath = `${resolveInstanceDir(projectDir)}/config.yaml`
+        const config = configSchema.parse(YAML.parse(await Bun.file(configPath).text()))
+        const [firstStage, ...otherStages] = config.stages
+        const agentFile = createTestAgentFile(agent, 'You implement.')
+        await Bun.write(
+          configPath,
+          YAML.stringify({
+            ...config,
+            stages: [{ ...firstStage, agent: agent.id }, ...otherStages],
+          })
+        )
+        await Bun.write(`${resolveAgentsDir(projectDir)}/${agentFile.fileName}`, agentFile.text)
+      })
+
+      const useBoardTickets = (tickets: BoardTicket[]) => {
+        const board = createBoard()
+        spyOn(board, 'snapshot')
+          .mockResolvedValueOnce(tickets)
+          .mockImplementationOnce(() => stopAfterThisTick(tickets))
+        useBoard(board)
+      }
+
+      it('adopts the agent file that was added after init', async () => {
+        useBoardTickets([])
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        const store = openStore(projectDir)
+        const definition = findCurrentDefinition(store)
+        closeStore(store)
+
+        expect(Object.keys(definition?.agentFiles ?? {})).toEqual([`${agent.id}.md`])
+      })
+
+      it('starts the agent on a ticket that lands in the stage, and reports the run', async () => {
+        spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
+        useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(onNotice).toHaveBeenCalledWith({
+          level: NoticeLevel.Info,
+          message: expect.stringContaining('ended: halted, end_turn.'),
+        })
+      })
+
+      it('starts the agent on a ticket once, not on every tick', async () => {
+        const runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
+        useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(runAgentSpy).toHaveBeenCalledTimes(1)
+      })
+
+      it('holds the ticket after a run that ended without a verdict', async () => {
+        spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
+        useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(findRunStates()).toEqual([
+          {
+            outcome: RunOutcome.Halted,
+            status: TicketStatus.AwaitingHuman,
+            stopReason: RunStopReason.EndTurn,
+          },
+        ])
+      })
+
+      it('cancels a run that is still working when the daemon stops, and waits for it', async () => {
+        spyOn(Agent, 'runAgent').mockImplementationOnce(
+          ({ signal }) =>
+            new Promise(resolve => {
+              signal.addEventListener('abort', () =>
+                resolve({ ...turnResult, stopReason: 'cancelled' })
+              )
+            })
+        )
+        useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(findRunStates()).toEqual([
+          {
+            outcome: RunOutcome.Halted,
+            status: TicketStatus.None,
+            stopReason: RunStopReason.Cancelled,
+          },
+        ])
+      })
+
+      it('reports a run that threw', async () => {
+        spyOn(Agent, 'runAgent').mockRejectedValueOnce(new Error('The harness crashed.'))
+        useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(onNotice).toHaveBeenCalledWith({
+          level: NoticeLevel.Error,
+          message: expect.stringContaining('failed: The harness crashed.'),
+        })
+      })
+    })
+
+    it('says only that it is ready when a tick changed nothing', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      expect(onNotice).toHaveBeenCalledTimes(1)
+    })
+
+    it('closes the runs an earlier daemon left open before it ticks', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+      const store = openStore(projectDir)
+      const ticket = createTicket(store, createTestTicket())
+      const run = createRun(
+        store,
+        createTestRun({ definitionHash: findCurrentDefinition(store)?.hash, ticketId: ticket.id })
+      )
+      claimLease(
+        store,
+        createTestLease({ expiresAt: Date.now() + msLockTtl, runId: run.id, ticketId: ticket.id })
+      )
+      closeStore(store)
+
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      expect(onNotice).toHaveBeenCalledWith({
+        level: NoticeLevel.Warn,
+        message: `Run ${run.id} was left open by an earlier daemon. It is closed as stranded.`,
+      })
+    })
+
     it('stays quiet when the project is refused', async () => {
       const emptyDir = createTempDir()
 
       const daemon = runDaemon({
-        onReady,
-        onTickError,
+        onNotice,
         projectDir: emptyDir,
         signal: controller.signal,
       })
 
       await Promise.allSettled([daemon])
 
-      expect(onReady).not.toHaveBeenCalled()
+      expect(onNotice).not.toHaveBeenCalled()
       await destroyTempDir(emptyDir)
     })
 
     it('refuses a config that names a board nobody drives', async () => {
       useBoard(undefined)
 
-      const daemon = runDaemon({ onReady, onTickError, projectDir, signal: controller.signal })
+      const daemon = runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       await expect(daemon).rejects.toThrow(BoardUnavailableError)
     })
@@ -352,8 +525,7 @@ describe('run-daemon-use-case', () => {
       const emptyDir = createTempDir()
 
       const daemon = runDaemon({
-        onReady,
-        onTickError,
+        onNotice,
         projectDir: emptyDir,
         signal: controller.signal,
       })

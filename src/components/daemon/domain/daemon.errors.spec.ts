@@ -28,6 +28,11 @@ describe('daemon.errors', () => {
         'Kannwas cannot use its store (/project/.kannwas/project.db): no such table: ticket. The file may be damaged or belong to another version of Kannwas.',
       ],
       [
+        'a store with no definition to run',
+        { problem: DaemonProblem.NoDefinition },
+        'The store holds no definition that this version can read. Run "kannwas init" again, or restore the store from a backup.',
+      ],
+      [
         'a lock that was taken over',
         { problem: DaemonProblem.LockLost },
         'Another "kannwas up" took over the lock of this project while this one was not renewing it. This one stops.',

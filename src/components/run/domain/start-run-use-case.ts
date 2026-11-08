@@ -1,28 +1,20 @@
-import parseDuration from 'parse-duration'
 import type { Event, Run, Store } from '../../../db'
 import { EventKind, RunOutcome, RunStopReason } from '../../../db'
-import { convertToError, createId } from '../../../shared/utils'
+import { convertDurationToMs, convertToError, createId } from '../../../shared/utils'
 import type { AgentEvent } from '../../agent'
 import { runAgent } from '../../agent'
-import { findCurrentDefinition, findStageAgent, StageAgentState } from '../../definition'
+import { findStageAgent, StageAgentState } from '../../definition'
 import { appendEvent } from '../../event'
-import { findTicketById } from '../../ticket'
-import {
-  closeRun,
-  countRunsByTicketIdAndStageId,
-  createRun,
-  releaseLease,
-  stopRun,
-} from '../data-access'
+import { countRunsByTicketIdAndStageId, createRun } from '../data-access'
 import { createEventPayload } from './event-service'
 import { acquireLease, refreshLease } from './lease-service'
 import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'
 import { classifyRunStopReason } from './run-service'
+import { settleRun } from './settle-run-use-case'
 import type {
   ExecuteRunInput,
   OpenRunInput,
-  SettleRunInput,
   StartRunInput,
   StartRunResult,
 } from './start-run-use-case.types'
@@ -53,20 +45,6 @@ const createRunWithLease = (
     return run
   })
 
-const settleRun = (
-  store: Store,
-  runId: Run['id'],
-  { error = null, outcome, stopReason }: SettleRunInput
-) =>
-  // The stop of the session and the close of the run are one fact, so a failure between them leaves neither.
-  store.transaction(() => {
-    const now = Date.now()
-
-    stopRun(store, runId, { stoppedAt: now, stopReason })
-
-    return closeRun(store, runId, { closedAt: now, error, outcome })
-  })
-
 // Every event of a run takes the next seq, so the order the agent reported is the order stored.
 const createEventRecorder = (store: Store, runId: Run['id']) => {
   let seq = 0
@@ -92,8 +70,8 @@ const createEventRecorder = (store: Store, runId: Run['id']) => {
   }
 }
 
-// The lease is released whether the turn ends or fails, because nobody else can free it before it
-// expires. A turn that fails closes the run as failed and throws again.
+// Settling a run frees its lease, whether the turn ends or fails. A turn that fails closes the run as
+// failed and throws again.
 const executeRun = async (
   store: Store,
   { agent, projectDir, run, sessionPrompt, signal, ttl }: ExecuteRunInput
@@ -132,51 +110,45 @@ const executeRun = async (
       throw new RunStartError({ problem: RunStartProblem.LeaseLost, runId: run.id })
     }
 
+    // The agent stops with the same reason for a stop from outside and for its own timeout; only
+    // the signal of the caller tells them apart. A timeout is a failure, so the stall rule sees it.
+    if (agentStopReason === 'cancelled' && !signal.aborted) {
+      throw new RunStartError({ problem: RunStartProblem.TimedOut, runId: run.id })
+    }
+
     noteDeniedTools(deniedTools)
 
     // No verdict is read from the message yet, so a turn that ended counts as halted.
-    const closedRun = settleRun(store, run.id, {
+    const closedRun = settleRun(store, run, {
       outcome: RunOutcome.Halted,
       stopReason: classifyRunStopReason(agentStopReason),
     })
 
     return { message, run: closedRun }
   } catch (error) {
-    settleRun(store, run.id, {
+    settleRun(store, run, {
       error: convertToError(error).message,
       outcome: RunOutcome.Failed,
       stopReason: RunStopReason.Error,
     })
 
     throw error
-  } finally {
-    releaseLease(store, run.id)
   }
 }
 
 /**
- * Runs the agent of the stage a ticket stands in, once. The run row and the lease of the ticket
- * are written first; the prompt is the system prompt of the definition, when it has one, the agent prompt and the prompt of the run. Every event the
+ * Runs the agent of the stage a ticket stands in, once, under the definition the caller holds. The
+ * caller has read the ticket and parsed the config; this does not look at the store again for
+ * them. The run row and the lease of the ticket are written first; the prompt is the system prompt
+ * of the definition, when it has one, the agent prompt and the prompt of the run. Every event the
  * agent reports is stored and keeps the lease alive. The run is closed when the turn ends, as
  * halted until a verdict is read, or as failed when the turn throws. The lease is released either way.
  */
 export const startRun = async (
   store: Store,
-  { pid, projectDir, prompt, signal, ticketId }: StartRunInput
+  { config, definition, pid, projectDir, prompt, signal, ticket }: StartRunInput
 ): Promise<StartRunResult> => {
-  const ticket = findTicketById(store, ticketId)
-
-  if (!ticket) {
-    throw new RunStartError({ problem: RunStartProblem.TicketUnknown, ticketId })
-  }
-
-  const definition = findCurrentDefinition(store)
-
-  if (!definition) {
-    throw new RunStartError({ problem: RunStartProblem.NoDefinition })
-  }
-
-  const stageAgentResult = findStageAgent(definition, ticket.stageId)
+  const stageAgentResult = findStageAgent({ ...definition, config }, ticket.stageId)
 
   if (stageAgentResult.state !== StageAgentState.Found) {
     throw new RunStartError({
@@ -186,20 +158,16 @@ export const startRun = async (
     })
   }
 
-  const { agent, agentPrompt, config, systemPrompt } = stageAgentResult
+  const { agent, agentPrompt, systemPrompt } = stageAgentResult
   const { idleTimeout, timeout } = config.policy.runs
-  const ttl = parseDuration(idleTimeout)
-
-  if (!ttl) {
-    throw new RunStartError({ problem: RunStartProblem.ConfigUnreadable })
-  }
+  const ttl = convertDurationToMs(idleTimeout)
 
   const run = createRunWithLease(store, {
     agent,
     definitionHash: definition.hash,
     pid,
     stageId: ticket.stageId,
-    ticketId,
+    ticketId: ticket.id,
     ttl,
   })
 

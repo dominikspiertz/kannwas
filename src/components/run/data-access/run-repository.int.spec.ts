@@ -11,10 +11,15 @@ import {
   closeRun,
   countRunsByTicketIdAndStageId,
   createRun,
+  findLatestRunsByTicketIdAndStageId,
   findOpenRunsByTicketId,
   findRunById,
   stopRun,
 } from './run-repository'
+
+const firstStartedAt = 1000
+const secondStartedAt = 2000
+const thirdStartedAt = 3000
 
 describe('run-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -59,7 +64,7 @@ describe('run-repository', () => {
 
   it('closes a run, recording the outcome the pipeline decided', () => {
     const payload = createTestRun({ definitionHash, ticketId: ticket.id })
-    const update = { closedAt: now, outcome: RunOutcome.Advanced }
+    const update = { closedAt: now, error: null, outcome: RunOutcome.Advanced }
 
     createRun(db, payload)
     const closed = closeRun(db, payload.id, update)
@@ -78,7 +83,7 @@ describe('run-repository', () => {
 
     createRun(db, closedRun)
     createRun(db, openRun)
-    closeRun(db, closedRun.id, { closedAt: now, outcome: RunOutcome.Advanced })
+    closeRun(db, closedRun.id, { closedAt: now, error: null, outcome: RunOutcome.Advanced })
     const found = findOpenRunsByTicketId(db, ticket.id)
 
     expect(found).toEqual([openRun])
@@ -98,5 +103,19 @@ describe('run-repository', () => {
   it('counts no run for a ticket that never ran', () => {
     const counted = countRunsByTicketIdAndStageId(db, ticket.id, 'doing')
     expect(counted).toEqual({ runCount: 0 })
+  })
+
+  it('finds the latest runs of a ticket in a stage, newest first and no more than asked', () => {
+    const runs = [firstStartedAt, secondStartedAt, thirdStartedAt].map(startedAt =>
+      createRun(
+        db,
+        createTestRun({ definitionHash, stageId: 'doing', startedAt, ticketId: ticket.id })
+      )
+    )
+    createRun(db, createTestRun({ definitionHash, stageId: 'review', ticketId: ticket.id }))
+
+    const found = findLatestRunsByTicketIdAndStageId(db, ticket.id, 'doing', 2)
+
+    expect(found).toEqual(runs.slice(1).toReversed())
   })
 })

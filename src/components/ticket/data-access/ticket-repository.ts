@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import type { Ticket } from '../../../db/sqlite'
 import { ticket } from '../../../db/sqlite'
@@ -12,8 +12,29 @@ export const findTicketById = (db: BunSQLiteDatabase, id: Ticket['id']) =>
 export const findTicketByExternalId = (db: BunSQLiteDatabase, externalId: Ticket['externalId']) =>
   db.select().from(ticket).where(eq(ticket.externalId, externalId)).get()
 
+export const findTicketsByStageIds = (db: BunSQLiteDatabase, stageIds: Ticket['stageId'][]) =>
+  db
+    .select()
+    .from(ticket)
+    .where(inArray(ticket.stageId, stageIds))
+    .orderBy(asc(ticket.createdAt))
+    .all()
+
 export const updateTicket = (
   db: BunSQLiteDatabase,
   id: Ticket['id'],
   payload: Partial<typeof ticket.$inferInsert>
 ) => db.update(ticket).set(payload).where(eq(ticket.id, id)).returning().get()
+
+export const updateTicketInStage = (
+  db: BunSQLiteDatabase,
+  id: Ticket['id'],
+  stageId: Ticket['stageId'],
+  payload: Partial<typeof ticket.$inferInsert>
+) =>
+  db
+    .update(ticket)
+    .set(payload)
+    .where(and(eq(ticket.id, id), eq(ticket.stageId, stageId)))
+    .returning()
+    .get()

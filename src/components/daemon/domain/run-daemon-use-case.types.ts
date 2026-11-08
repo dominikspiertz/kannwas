@@ -1,5 +1,6 @@
 import type { Daemon } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
+import type { Notice } from './tick-notice-service.types'
 
 export const RunDaemonState = {
   AlreadyRunning: 'already-running',
@@ -8,14 +9,11 @@ export const RunDaemonState = {
 
 export interface RunDaemonInput {
   /**
-   * Called once the project, the board and the store are checked, this daemon holds the lock and
-   * the first tick is next.
+   * Called with everything a person running the daemon should read: that it is ready, a new
+   * definition, a refusal (once), a started run, a run that ended or failed, a stall, a tick that
+   * failed. The wording is made here; the caller only shows it.
    */
-  onReady: () => void
-  /**
-   * Called with the error of a tick that failed. The daemon keeps running and ticks again.
-   */
-  onTickError: (error: Error) => void
+  onNotice: (notice: Notice) => void
   projectDir: FilePath
   signal: AbortSignal
 }
@@ -30,3 +28,8 @@ export interface StoppedDaemon {
 }
 
 export type RunDaemonResult = AlreadyRunningDaemon | StoppedDaemon
+
+export interface BootstrapDaemonInput extends Pick<RunDaemonInput, 'onNotice' | 'projectDir'> {
+  pid: Daemon['pid']
+  ttl: number
+}

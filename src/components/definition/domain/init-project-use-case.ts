@@ -8,6 +8,7 @@ import {
 } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import { requireBoard } from '../../board'
+import { AdoptionRefusedError } from './adopt.errors'
 import { adoptConfig } from './adopt-definition-use-case'
 import { AdoptionState } from './adopt-definition-use-case.types'
 import { readAgentFiles } from './agent-file-client'
@@ -34,11 +35,14 @@ const setupStore = ({ configText, now, projectDir, agentFiles, systemPrompt }: S
 
   try {
     migrateStore(store)
-    const { state } = adoptConfig(store, { agentFiles, configText, now, systemPrompt })
+    const adoptConfigResult = adoptConfig(store, { agentFiles, configText, now, systemPrompt })
 
     // The config was just rendered and names no agent, so a refusal is a defect, not a user error.
-    if (state === AdoptionState.ConfigRefused || state === AdoptionState.AgentsRefused) {
-      throw new Error(`Kannwas refused the config it just wrote (${state}).`)
+    if (
+      adoptConfigResult.state === AdoptionState.ConfigRefused ||
+      adoptConfigResult.state === AdoptionState.AgentsRefused
+    ) {
+      throw new AdoptionRefusedError(adoptConfigResult)
     }
   } finally {
     closeStore(store)

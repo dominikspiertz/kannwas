@@ -1,6 +1,8 @@
 export {
   claimLease,
+  findExpiredLeases,
   findLeaseByTicketId,
+  findLeases,
   releaseLease,
   removeExpiredLeases,
   renewLease,
@@ -9,6 +11,7 @@ export {
   closeRun,
   countRunsByTicketIdAndStageId,
   createRun,
+  findLatestRunsByTicketIdAndStageId,
   findOpenRunsByTicketId,
   findRunById,
   stopRun,

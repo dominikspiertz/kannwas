@@ -223,8 +223,8 @@ describe('init-project-use-case', () => {
 
     it('fails and takes its files away when the store refuses the config it was given', async () => {
       spyOn(AdoptDefinition, 'adoptConfig').mockReturnValueOnce({
-        parseResult: { state: ConfigState.Empty },
         state: AdoptionState.ConfigRefused,
+        unusableConfig: { state: ConfigState.Empty },
       })
 
       const initializeWithRefusal = initProject({ chooseBoard, now, projectDir })

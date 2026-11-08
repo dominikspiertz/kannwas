@@ -1,7 +1,9 @@
+export { AdoptionRefusedError } from './adopt.errors'
 export { adoptConfig } from './adopt-definition-use-case'
 export type {
   AdoptConfigInput,
   AdoptConfigResult,
+  RefusedAdoption,
 } from './adopt-definition-use-case.types'
 export { AdoptionState } from './adopt-definition-use-case.types'
 export type { InvalidAgentFile, LoadedAgentFile, ParseAgentFileResult } from './agent.types'
@@ -20,6 +22,7 @@ export { inspectStore } from './inspect-store-use-case'
 export type { InspectStoreResult } from './inspect-store-use-case.types'
 export { StoreState } from './inspect-store-use-case.types'
 export { inspectConfig, loadConfig } from './load-config-use-case'
+export { loadDefinition } from './load-definition-use-case'
 export { parseAgentFile } from './parse-agent-service'
 export { parseConfig } from './parse-config-service'
 export { findStageAgent } from './stage-agent-service'
@@ -29,4 +32,10 @@ export type {
   StageAgentFailure,
 } from './stage-agent-service.types'
 export { StageAgentState } from './stage-agent-service.types'
+export { syncDefinition } from './sync-definition-use-case'
+export type {
+  LoadedDefinition,
+  SyncDefinitionInput,
+  SyncDefinitionResult,
+} from './sync-definition-use-case.types'
 export { readSystemPromptFile } from './system-prompt-file-client'

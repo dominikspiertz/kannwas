@@ -2,6 +2,7 @@ import type { Daemon, locateStore } from '../../../db'
 
 export const DaemonProblem = {
   LockLost: 'lock-lost',
+  NoDefinition: 'no-definition',
   StoreLocked: 'store-locked',
   StoreMissing: 'store-missing',
   StoreUnusable: 'store-unusable',
@@ -11,6 +12,10 @@ export type DaemonProblem = (typeof DaemonProblem)[keyof typeof DaemonProblem]
 
 export interface LockLostDaemon {
   problem: typeof DaemonProblem.LockLost
+}
+
+export interface NoDefinitionDaemon {
+  problem: typeof DaemonProblem.NoDefinition
 }
 
 export interface StoreLockedDaemon {
@@ -31,6 +36,7 @@ export interface StoreUnusableDaemon {
 
 export type UnavailableDaemon =
   | LockLostDaemon
+  | NoDefinitionDaemon
   | StoreLockedDaemon
   | StoreMissingDaemon
   | StoreUnusableDaemon

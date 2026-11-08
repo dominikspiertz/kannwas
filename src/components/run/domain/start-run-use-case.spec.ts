@@ -1,17 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { YAML } from 'bun'
-import { EventKind, RunOutcome, RunStopReason } from '../../../db'
+import type { Definition, Ticket } from '../../../db'
+import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import * as Agent from '../../agent'
 import { AgentProviderId } from '../../agent'
-import * as Definition from '../../definition'
-import {
-  adoptConfig,
-  adoptDefinition,
-  findCurrentDefinition,
-  StageAgentState,
-} from '../../definition'
+import type { ResolvedConfig } from '../../definition'
+import { AdoptionState, adoptConfig, adoptDefinition, StageAgentState } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import {
   createTestAgent,
@@ -20,7 +16,7 @@ import {
 } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { findEventsByRunId } from '../../event'
-import { createTicket } from '../../ticket'
+import { createTicket, findTicketById, updateTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import {
   createRun,
@@ -31,7 +27,6 @@ import {
 import { createTestRun } from '../data-access/run.fixtures'
 import { LeaseHeldError } from './lease.errors'
 import { acquireLease } from './lease-service'
-import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'
 import { startRun } from './start-run-use-case'
 
@@ -76,11 +71,17 @@ describe('start-run-use-case', () => {
     let now: number
     let db: ReturnType<typeof createDb>['db']
     let tempDir: ReturnType<typeof createDb>['tempDir']
+    let ticket: Ticket
     let ticketId: string
+    let config: ResolvedConfig
+    let definition: Definition
     let lostSignal: AbortSignal | undefined
     let runAgentSpy: ReturnType<typeof spyOn<typeof Agent, 'runAgent'>>
 
-    const startForTicket = () => startRun(db, { pid, projectDir, prompt, signal, ticketId })
+    const startForTicket = (input: Partial<Parameters<typeof startRun>[1]> = {}) =>
+      startRun(db, { config, definition, pid, projectDir, prompt, signal, ticket, ...input })
+
+    const startStoppedForTicket = () => startForTicket({ signal: AbortSignal.abort() })
 
     const findRunRows = () =>
       db.$client
@@ -92,13 +93,20 @@ describe('start-run-use-case', () => {
     beforeEach(() => {
       now = freezeClock()
       ;({ db, tempDir } = createDb())
-      adoptConfig(db, {
+      const adoption = adoptConfig(db, {
         agentFiles: [agentFile],
         configText,
         now,
         systemPrompt: testSystemPrompt,
       })
-      ;({ id: ticketId } = createTicket(db, createTestTicket({ stageId })))
+
+      if (adoption.state !== AdoptionState.Adopted) {
+        throw new Error('The fixture config was not adopted.')
+      }
+
+      ;({ config, definition } = adoption)
+      ticket = createTicket(db, createTestTicket({ stageId }))
+      ticketId = ticket.id
       runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
     })
 
@@ -140,9 +148,46 @@ describe('start-run-use-case', () => {
     it('counts the stop of a cancelled turn as cancelled', async () => {
       runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
 
-      const { run } = await startForTicket()
+      const { run } = await startStoppedForTicket()
 
       expect(run.stopReason).toBe(RunStopReason.Cancelled)
+    })
+
+    it('holds the ticket for a person when the run ends without a verdict', async () => {
+      await startForTicket()
+      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.AwaitingHuman)
+    })
+
+    it('frees the ticket for the next start when the daemon cancelled the turn', async () => {
+      runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
+
+      await startStoppedForTicket()
+
+      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.None)
+    })
+
+    it('fails a turn that was cancelled while the caller did not stop it, as a timeout', async () => {
+      runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
+
+      const startTimedOutRun = () => startForTicket()
+
+      await expect(startTimedOutRun()).rejects.toThrow(
+        expect.objectContaining({
+          runStartFailure: expect.objectContaining({ problem: RunStartProblem.TimedOut }),
+        })
+      )
+    })
+
+    it('leaves a ticket a person moved to another stage as it is', async () => {
+      runAgentSpy.mockReset().mockImplementationOnce(() => {
+        updateTicket(db, ticketId, { stageId: 'review', status: TicketStatus.None })
+
+        return Promise.resolve(turnResult)
+      })
+
+      await startForTicket()
+
+      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.None)
     })
 
     it('counts the attempts of the same ticket in the same stage', async () => {
@@ -163,17 +208,7 @@ describe('start-run-use-case', () => {
     })
 
     it('leaves the system prompt out for a definition adopted without one', async () => {
-      adoptDefinition(
-        db,
-        createTestDefinition({
-          adoptedAt: now + 1,
-          agentFiles: { [agentFile.fileName]: agentFile.text },
-          configFile: configText,
-          systemPrompt: '',
-        })
-      )
-
-      await startForTicket()
+      await startForTicket({ definition: { ...definition, systemPrompt: '' } })
 
       expect(runAgentSpy).toHaveBeenCalledWith(
         expect.objectContaining({ prompt: `${instructions}\n\n${prompt}` })
@@ -295,6 +330,11 @@ describe('start-run-use-case', () => {
         ])
       })
 
+      it('leaves the ticket errored', async () => {
+        await startForTicket().catch(() => undefined)
+        expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.Errored)
+      })
+
       it('releases the lease', async () => {
         await startForTicket().catch(() => undefined)
         const remainingLease = findLeaseByTicketId(db, ticketId)
@@ -369,37 +409,11 @@ describe('start-run-use-case', () => {
     })
 
     describe('when no run can start', () => {
-      it('refuses a ticket nobody knows', async () => {
-        const startUnknown = () =>
-          startRun(db, { pid, projectDir, prompt, signal, ticketId: 'missing' })
-
-        await expect(startUnknown()).rejects.toThrow(
-          expect.objectContaining({
-            runStartFailure: { problem: RunStartProblem.TicketUnknown, ticketId: 'missing' },
-          })
-        )
-      })
-
-      it('refuses a project that adopted no definition', async () => {
-        const { db: emptyDb, tempDir: emptyDir } = createDb()
-        const { id } = createTicket(emptyDb, createTestTicket())
-
-        const startWithoutDefinition = () =>
-          startRun(emptyDb, { pid, projectDir, prompt, signal, ticketId: id })
-
-        await expect(startWithoutDefinition()).rejects.toThrow(
-          expect.objectContaining({ runStartFailure: { problem: RunStartProblem.NoDefinition } })
-        )
-        await destroyDb({ db: emptyDb, tempDir: emptyDir })
-      })
-
       it.each([
         ['a stage that no agent works', 'review', StageAgentState.StageHasNoAgent],
         ['a stage the definition does not have', 'nowhere', StageAgentState.StageUnknown],
       ])('refuses %s', async (_description, ticketStageId, state) => {
-        const { id } = createTicket(db, createTestTicket({ stageId: ticketStageId }))
-
-        const startInStage = () => startRun(db, { pid, projectDir, prompt, signal, ticketId: id })
+        const startInStage = () => startForTicket({ ticket: { ...ticket, stageId: ticketStageId } })
 
         await expect(startInStage()).rejects.toThrow(
           expect.objectContaining({
@@ -413,12 +427,8 @@ describe('start-run-use-case', () => {
       })
 
       it('refuses a stage whose agent file the definition does not hold', async () => {
-        adoptDefinition(
-          db,
-          createTestDefinition({ adoptedAt: now + 1, agentFiles: {}, configFile: configText })
-        )
-
-        const startWithoutFile = () => startForTicket()
+        const startWithoutFile = () =>
+          startForTicket({ definition: { ...definition, agentFiles: {} } })
 
         await expect(startWithoutFile()).rejects.toThrow(
           expect.objectContaining({
@@ -427,41 +437,6 @@ describe('start-run-use-case', () => {
               stageAgent: { agentId: agent.id, state: StageAgentState.AgentFileMissing },
               stageId,
             },
-          })
-        )
-      })
-
-      it('refuses a definition whose config cannot be read', async () => {
-        adoptDefinition(db, createTestDefinition({ adoptedAt: now + 1, configFile: 'stages: [' }))
-
-        const startWithBrokenConfig = () => startForTicket()
-
-        await expect(startWithBrokenConfig()).rejects.toThrow(RunStartError)
-      })
-
-      it('refuses a config whose idle timeout is no duration', async () => {
-        const found = Definition.findStageAgent(
-          findCurrentDefinition(db) ?? createTestDefinition(),
-          stageId
-        )
-        if (found.state !== StageAgentState.Found) {
-          throw new Error('The fixture definition has no agent in its stage.')
-        }
-        const { config } = found
-        const { runs } = config.policy
-        spyOn(Definition, 'findStageAgent').mockReturnValueOnce({
-          ...found,
-          config: {
-            ...config,
-            policy: { ...config.policy, runs: { ...runs, idleTimeout: 'soon' } },
-          },
-        })
-
-        const startWithBadTimeout = () => startForTicket()
-
-        await expect(startWithBadTimeout()).rejects.toThrow(
-          expect.objectContaining({
-            runStartFailure: { problem: RunStartProblem.ConfigUnreadable },
           })
         )
       })

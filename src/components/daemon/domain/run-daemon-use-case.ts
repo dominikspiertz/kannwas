@@ -1,33 +1,84 @@
-import parseDuration from 'parse-duration'
-import type { Store } from '../../../db'
+import type { Daemon, Store } from '../../../db'
 import { closeStore, migrateStore } from '../../../db'
-import { convertToError } from '../../../shared/utils'
+import { convertDurationToMs, convertToError } from '../../../shared/utils'
 import { requireBoardByName } from '../../board'
-import { inspectStore, loadConfig } from '../../definition'
+import type { AdoptionState as AdoptionStateValue } from '../../definition'
+import { AdoptionState, inspectStore, loadConfig } from '../../definition'
+import { sweepAbandonedLeases } from '../../run'
 import { releaseDaemon } from '../data-access'
 import { acquireDaemonLock } from './acquire-daemon-lock-use-case'
 import { AcquireDaemonLockState } from './acquire-daemon-lock-use-case.types'
+import type { CurrentRuns } from './dispatch-tickets-use-case.types'
 import { openStore } from './open-store-use-case'
 import { renewDaemonLock } from './renew-daemon-lock-use-case'
-import type { RunDaemonInput, RunDaemonResult } from './run-daemon-use-case.types'
+import type {
+  BootstrapDaemonInput,
+  RunDaemonInput,
+  RunDaemonResult,
+} from './run-daemon-use-case.types'
 import { RunDaemonState } from './run-daemon-use-case.types'
 import { runTick } from './run-tick-use-case'
 import type { RunTickInput } from './run-tick-use-case.types'
+import {
+  createReadyNotices,
+  createRunClosedNotice,
+  createRunErrorNotice,
+  createTickErrorNotice,
+  createTickNotices,
+} from './tick-notice-service'
 
 const msLockGrace = 30_000
 const msWakeInterval = 250
 
-// A tick that fails is reported and the daemon goes on: the next tick runs the same pass again.
+// A tick that fails is reported and the daemon goes on: the next tick runs the same pass again. The
+// answer is the adoption state to compare the next tick with, so a refusal is told once.
 const runTickAndReport = async (
   store: Store,
   input: RunTickInput,
-  onTickError: RunDaemonInput['onTickError']
+  onNotice: RunDaemonInput['onNotice'],
+  previousAdoptionState: AdoptionStateValue
 ) => {
   try {
-    await runTick(store, input)
+    const runTickResult = await runTick(store, input)
+
+    for (const notice of createTickNotices(runTickResult, previousAdoptionState)) {
+      onNotice(notice)
+    }
+
+    return runTickResult.adoption.state
   } catch (error) {
-    onTickError(convertToError(error))
+    onNotice(createTickErrorNotice(convertToError(error)))
+
+    return previousAdoptionState
   }
+}
+
+const loadDaemonSettings = async (projectDir: RunDaemonInput['projectDir']) => {
+  const config = await loadConfig(projectDir)
+  const board = await requireBoardByName({ name: config.board.adapter, projectDir })
+
+  return { board, tickInterval: convertDurationToMs(config.policy.daemon.tickInterval) }
+}
+
+// Brings the store up to date, takes the lock of the project, and closes what a dead daemon left.
+// The answer is the daemon that holds the lock when it is another one.
+const bootstrapDaemon = (
+  store: Store,
+  { onNotice, pid, projectDir, ttl }: BootstrapDaemonInput
+): Daemon | undefined => {
+  migrateStore(store)
+
+  const { daemon, state } = acquireDaemonLock(store, { now: Date.now(), pid, ttl })
+
+  if (state === AcquireDaemonLockState.Held) {
+    return daemon
+  }
+
+  for (const notice of createReadyNotices(projectDir, sweepAbandonedLeases(store))) {
+    onNotice(notice)
+  }
+
+  return undefined
 }
 
 /**
@@ -35,56 +86,63 @@ const runTickAndReport = async (
  * ticks never overlap. A tick that fails is reported and does not stop the daemon. The wait is
  * cut into short sleeps, so a stop is seen within one of them and not after a whole tick
  * interval. A project has one daemon: when another one holds the lock, this one ticks not at
- * all and answers with the one that does.
+ * all and answers with the one that does. Runs go on between ticks. When the daemon stops, it
+ * cancels them and waits until each one is closed.
  */
 export const runDaemon = async ({
-  onReady,
-  onTickError,
+  onNotice,
   projectDir,
   signal,
 }: RunDaemonInput): Promise<RunDaemonResult> => {
-  const config = await loadConfig(projectDir)
-  const board = await requireBoardByName({ name: config.board.adapter, projectDir })
-  const tickInterval = parseDuration(config.policy.daemon.tickInterval)
+  const { board, tickInterval } = await loadDaemonSettings(projectDir)
+  const store = openStore(projectDir, await inspectStore(projectDir))
+  const { pid } = process
+  const ttl = tickInterval + msLockGrace
+  const currentRuns: CurrentRuns = new Map()
+  const runController = new AbortController()
+  let previousAdoptionState: AdoptionStateValue = AdoptionState.Unchanged
+  let nextTickAt = Date.now()
 
-  if (tickInterval) {
-    const store = openStore(projectDir, await inspectStore(projectDir))
-    const { pid } = process
-    const ttl = tickInterval + msLockGrace
+  try {
+    const runningDaemon = bootstrapDaemon(store, { onNotice, pid, projectDir, ttl })
 
-    try {
-      migrateStore(store)
-
-      const { daemon, state } = acquireDaemonLock(store, { now: Date.now(), pid, ttl })
-
-      if (state === AcquireDaemonLockState.Held) {
-        return { daemon, state: RunDaemonState.AlreadyRunning }
-      }
-
-      onReady()
-
-      let nextTickAt = Date.now()
-
-      while (!signal.aborted) {
-        if (Date.now() >= nextTickAt) {
-          renewDaemonLock(store, { now: Date.now(), pid, ttl })
-          await runTickAndReport(
-            store,
-            { board, now: Date.now(), projectDir, stages: config.stages },
-            onTickError
-          )
-          nextTickAt = Date.now() + tickInterval
-        }
-
-        // The sleep ends nothing: it paces the loop. A stop is seen when the loop comes back to
-        // its condition, so a short sleep makes the stop fast and a tick still waits for nextTickAt.
-        await Bun.sleep(msWakeInterval)
-      }
-    } finally {
-      releaseDaemon(store, pid)
-      closeStore(store)
+    if (runningDaemon) {
+      return { daemon: runningDaemon, state: RunDaemonState.AlreadyRunning }
     }
-  }
 
-  return { state: RunDaemonState.Stopped }
+    while (!signal.aborted) {
+      if (Date.now() >= nextTickAt) {
+        const now = Date.now()
+
+        renewDaemonLock(store, { now, pid, ttl })
+        previousAdoptionState = await runTickAndReport(
+          store,
+          {
+            board,
+            currentRuns,
+            now,
+            onRunClosed: run => onNotice(createRunClosedNotice(run)),
+            onRunError: (error, ticket) => onNotice(createRunErrorNotice(error, ticket)),
+            pid,
+            projectDir,
+            signal: runController.signal,
+          },
+          onNotice,
+          previousAdoptionState
+        )
+        nextTickAt = Date.now() + tickInterval
+      }
+
+      // The sleep ends nothing: it paces the loop. A stop is seen when the loop comes back to
+      // its condition, so a short sleep makes the stop fast and a tick still waits for nextTickAt.
+      await Bun.sleep(msWakeInterval)
+    }
+
+    return { state: RunDaemonState.Stopped }
+  } finally {
+    runController.abort()
+    await Promise.allSettled(currentRuns.values())
+    releaseDaemon(store, pid)
+    closeStore(store)
+  }
 }
