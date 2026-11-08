@@ -1,18 +1,11 @@
-export interface MissingConfigFile {
-  exists: false
-  path: string
-}
-
 export interface ReadableConfigFile {
-  exists: true
   path: string
   text: string
 }
 
 export interface UnreadableConfigFile {
-  error: unknown
-  exists: true
+  message: string
   path: string
 }
 
-export type ConfigFileRead = MissingConfigFile | ReadableConfigFile | UnreadableConfigFile
+export type ConfigFile = ReadableConfigFile | UnreadableConfigFile

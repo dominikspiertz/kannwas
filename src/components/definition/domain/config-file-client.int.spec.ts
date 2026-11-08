@@ -19,47 +19,40 @@ describe('config-file-client', () => {
   })
 
   describe('readConfigFiles', () => {
-    it('reports both files as missing when .kannwas does not exist', async () => {
-      const configFileReads = await readConfigFiles(projectDir)
-
-      expect(configFileReads).toEqual([
-        { exists: false, path: `${resolveInstanceDir(projectDir)}/config.yaml` },
-        { exists: false, path: `${resolveInstanceDir(projectDir)}/config.yml` },
-      ])
+    it('reads no file when .kannwas does not exist', async () => {
+      const configFiles = await readConfigFiles(projectDir)
+      expect(configFiles).toEqual([])
     })
 
-    it.each([
-      ['config.yaml', 0],
-      ['config.yml', 1],
-    ])('returns the text of %s', async (name, position) => {
+    it.each(['config.yaml', 'config.yml'])('returns the text of %s', async name => {
       await writeKannwasFile(name, 'version: 1\n')
 
-      const configFileReads = await readConfigFiles(projectDir)
+      const configFiles = await readConfigFiles(projectDir)
 
-      expect(configFileReads[position]).toEqual({
-        exists: true,
-        path: `${resolveInstanceDir(projectDir)}/${name}`,
-        text: 'version: 1\n',
-      })
+      expect(configFiles).toEqual([
+        { path: `${resolveInstanceDir(projectDir)}/${name}`, text: 'version: 1\n' },
+      ])
     })
 
     it('returns both files when both exist', async () => {
       await writeKannwasFile('config.yaml', 'a: 1\n')
       await writeKannwasFile('config.yml', 'b: 2\n')
 
-      const configFileReads = await readConfigFiles(projectDir)
+      const configFiles = await readConfigFiles(projectDir)
 
-      expect(configFileReads.map(({ exists }) => exists)).toEqual([true, true])
+      expect(configFiles.map(({ path }) => path)).toEqual([
+        `${resolveInstanceDir(projectDir)}/config.yaml`,
+        `${resolveInstanceDir(projectDir)}/config.yml`,
+      ])
     })
 
-    it('reports a directory in place of the file as existing, with an error', async () => {
+    it('says why a directory in place of the file cannot be read', async () => {
       await writeKannwasFile('config.yaml/keep', '')
 
-      const [yamlRead] = await readConfigFiles(projectDir)
+      const [configFile] = await readConfigFiles(projectDir)
 
-      expect(yamlRead).toEqual({
-        error: expect.any(Error),
-        exists: true,
+      expect(configFile).toEqual({
+        message: expect.any(String),
         path: `${resolveInstanceDir(projectDir)}/config.yaml`,
       })
     })

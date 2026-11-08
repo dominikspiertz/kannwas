@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
-import { renderConfigFile } from './config-file-service'
+import { ConfigState } from './config.types'
+import { chooseConfigFile, renderConfigFile } from './config-file-service'
 import { configSchema } from './config-schema'
 import { createStages } from './stage-service'
 
@@ -46,6 +47,41 @@ describe('config-file-service', () => {
     ])('keeps a label with %s a string', (_description, label) => {
       const text = renderConfigFile({ board, stages: [{ id: 'review', label }] })
       expect(YAML.parse(text)).toMatchObject({ stages: [{ label }] })
+    })
+  })
+
+  describe('chooseConfigFile', () => {
+    const readable = { path: '/project/.kannwas/config.yaml', text: 'version: 1' }
+    const other = { path: '/project/.kannwas/config.yml', text: 'version: 1' }
+    const unreadable = { message: 'EACCES', path: readable.path }
+
+    it('chooses the one file there is', () => {
+      const chosenConfigFile = chooseConfigFile([readable])
+      expect(chosenConfigFile).toEqual(readable)
+    })
+
+    it('reports that there is no file', () => {
+      const chosenConfigFile = chooseConfigFile([])
+      expect(chosenConfigFile).toEqual({ state: ConfigState.Missing })
+    })
+
+    it('reports both paths when the project has two files', () => {
+      const chosenConfigFile = chooseConfigFile([readable, other])
+
+      expect(chosenConfigFile).toEqual({
+        paths: [readable.path, other.path],
+        state: ConfigState.Ambiguous,
+      })
+    })
+
+    it('reports a file that cannot be read with the reason', () => {
+      const chosenConfigFile = chooseConfigFile([unreadable])
+
+      expect(chosenConfigFile).toEqual({
+        message: 'EACCES',
+        path: readable.path,
+        state: ConfigState.Unreadable,
+      })
     })
   })
 })

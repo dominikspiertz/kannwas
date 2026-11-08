@@ -1,8 +1,33 @@
 import { YAML } from 'bun'
+import { ConfigState } from './config.types'
+import type { ConfigFile } from './config-file-client.types'
 import type { RenderConfigFileInput } from './config-file-service.types'
 import { configVersion } from './config-schema'
 
 const trailingSpaces = / +$/gm
+
+/**
+ * The one config file of a project, or why there is none to read.
+ */
+export const chooseConfigFile = (configFiles: ConfigFile[]) => {
+  const [configFile, ...otherConfigFiles] = configFiles
+
+  if (!configFile) {
+    return { state: ConfigState.Missing }
+  }
+
+  if (otherConfigFiles.length > 0) {
+    return { paths: configFiles.map(({ path }) => path), state: ConfigState.Ambiguous }
+  }
+
+  if ('message' in configFile) {
+    const { message, path } = configFile
+
+    return { message, path, state: ConfigState.Unreadable }
+  }
+
+  return configFile
+}
 
 export const renderConfigFile = ({ board, stages }: RenderConfigFileInput) =>
   [

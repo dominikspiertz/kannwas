@@ -1,23 +1,27 @@
-import { resolveInstanceDir } from '../../../shared/utils'
-import type { ConfigFileRead } from './config-file-client.types'
+import { convertToError, resolveInstanceDir } from '../../../shared/utils'
+import type { ConfigFile } from './config-file-client.types'
 
 const configFileNames = ['config.yaml', 'config.yml']
 
-const readConfigFile = async (path: string): Promise<ConfigFileRead> => {
+const readConfigFile = async (path: string): Promise<ConfigFile | undefined> => {
   try {
-    return { exists: true, path, text: await Bun.file(path).text() }
+    return { path, text: await Bun.file(path).text() }
   } catch (error) {
-    const isFileMissing = error instanceof Error && 'code' in error && error.code === 'ENOENT'
+    const readError = convertToError(error)
+    const isFileMissing = 'code' in readError && readError.code === 'ENOENT'
 
-    if (isFileMissing) {
-      return { exists: false, path }
-    }
-
-    return { error, exists: true, path }
+    return isFileMissing ? undefined : { message: readError.message, path }
   }
 }
 
-export const readConfigFiles = async (projectDir: string) =>
-  await Promise.all(
+/**
+ * Reads the config files that exist, in the order of their names. A file that is not there is not
+ * in the answer, and a file that cannot be read says why.
+ */
+export const readConfigFiles = async (projectDir: string) => {
+  const configFiles = await Promise.all(
     configFileNames.map(name => readConfigFile(`${resolveInstanceDir(projectDir)}/${name}`))
   )
+
+  return configFiles.filter(configFile => configFile !== undefined)
+}
