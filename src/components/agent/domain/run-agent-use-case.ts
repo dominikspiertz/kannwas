@@ -1,4 +1,4 @@
-import parseDuration from 'parse-duration'
+import { convertDurationToMs } from '../../../shared/utils'
 import { runAcpSession } from './acp-client'
 import { requireProvider } from './require-provider-use-case'
 import type { RunAgentInput } from './run-agent-use-case.types'
@@ -9,7 +9,7 @@ import type { RunAgentInput } from './run-agent-use-case.types'
 export const runAgent = async ({ agent, onEvent, projectDir, prompt, signal }: RunAgentInput) => {
   const provider = requireProvider(agent.provider)
 
-  const timeout = agent.timeout ? parseDuration(agent.timeout) : undefined
+  const timeout = agent.timeout ? convertDurationToMs(agent.timeout) : undefined
   const stopSignals = timeout ? [signal, AbortSignal.timeout(timeout)] : [signal]
 
   return await runAcpSession({

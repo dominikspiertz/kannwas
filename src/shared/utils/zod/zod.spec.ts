@@ -1,6 +1,12 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { YAML } from 'bun'
-import { durationSchema, jsonTextSchema, yamlTextSchema } from './zod'
+import { convertDurationToMs, durationSchema, jsonTextSchema, yamlTextSchema } from './zod'
+
+const msPerSecond = 1000
+const secondsPerQuarterHour = 900
+const secondsPerTwoHours = 7200
+const msPerQuarterHour = secondsPerQuarterHour * msPerSecond
+const msPerTwoHours = secondsPerTwoHours * msPerSecond
 
 describe('zod', () => {
   describe('jsonTextSchema', () => {
@@ -78,5 +84,24 @@ describe('zod', () => {
 
       expect(durationError?.issues[0]?.message).toContain(message)
     })
+  })
+
+  describe('convertDurationToMs', () => {
+    it.each([
+      ['15m', msPerQuarterHour],
+      ['2h', msPerTwoHours],
+      ['1s', msPerSecond],
+    ])('turns %s into milliseconds', (duration, milliseconds) => {
+      const converted = convertDurationToMs(duration)
+      expect(converted).toBe(milliseconds)
+    })
+
+    it.each([['soon'], ['0s'], ['-5m']])(
+      'refuses %s, which the schema never lets through',
+      duration => {
+        const convert = () => convertDurationToMs(duration)
+        expect(convert).toThrow(`"${duration}" is not a positive duration.`)
+      }
+    )
   })
 })

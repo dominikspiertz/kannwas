@@ -1,1 +1,1 @@
-export { durationSchema, jsonTextSchema, yamlTextSchema } from './zod'
+export { convertDurationToMs, durationSchema, jsonTextSchema, yamlTextSchema } from './zod'

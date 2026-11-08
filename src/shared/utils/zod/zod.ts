@@ -48,3 +48,17 @@ export const durationSchema = z
   .refine(value => (parseDuration(value) ?? 0) > 0, {
     error: ({ input }) => `"${input}" is not a positive duration.`,
   })
+
+/**
+ * The milliseconds of a duration that `durationSchema` accepted. Config and agent files are
+ * validated when they are read, so a text this refuses is a defect, not a user error.
+ */
+export const convertDurationToMs = (duration: string) => {
+  const milliseconds = parseDuration(duration)
+
+  if (!milliseconds || milliseconds <= 0) {
+    throw new Error(`"${duration}" is not a positive duration.`)
+  }
+
+  return milliseconds
+}
