@@ -115,7 +115,7 @@ Place every new file by this tree; when a case is not covered, ask.
 6. `shared/` never imports a component.
 7. No `index.ts` contains logic.
 
-`src/imports.spec.ts` enforces all seven. If it fails, the layout is wrong, not the test.
+No test enforces these rules yet; a review keeps them. A test that does (`src/imports.spec.ts`) is planned: when it exists and fails, the layout is wrong, not the test.
 
 ## Exports
 
