@@ -52,7 +52,7 @@ chore: set up the bun and typescript toolchain
 fix: prevent a second agent starting on a ticket that is already running
 ```
 
-Types: `feat`, `fix`, `chore`, `ci`, `refactor`, `spike`.
+Types: `feat`, `fix`, `chore`, `ci`, `docs`, `refactor`, `spike`.
 
 ## Layout
 
