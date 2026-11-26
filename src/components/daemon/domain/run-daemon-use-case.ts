@@ -141,7 +141,7 @@ export const runDaemon = async ({
     return { state: RunDaemonState.Stopped }
   } finally {
     runController.abort()
-    await Promise.allSettled(currentRuns.values())
+    await Promise.allSettled(currentRuns.values().map(({ promise }) => promise))
     releaseDaemon(store, pid)
     closeStore(store)
   }

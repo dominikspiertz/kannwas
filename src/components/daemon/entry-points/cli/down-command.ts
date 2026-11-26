@@ -1,9 +1,9 @@
 import { log } from '@clack/prompts'
 import { stopDaemon } from '../../domain/stop-daemon-use-case'
 import { StopDaemonState } from '../../domain/stop-daemon-use-case.types'
-import type { RunDownCommandInput } from './down-command.types'
+import type { DownCommandInput } from './down-command.types'
 
-export const runDownCommand = async ({ projectDir }: RunDownCommandInput) => {
+export const downCommand = async ({ projectDir }: DownCommandInput) => {
   const stopDaemonResult = await stopDaemon({ projectDir })
 
   switch (stopDaemonResult.state) {

@@ -1,5 +1,7 @@
 export { DaemonUnavailableError } from './daemon.errors'
 export { DaemonProblem, DaemonStopProblem } from './daemon.types'
+export { CommandQueueError } from './queue.errors'
+export { QueueProblem } from './queue.types'
 export { runDaemon } from './run-daemon-use-case'
 export type { RunDaemonInput, RunDaemonResult } from './run-daemon-use-case.types'
 export { RunDaemonState } from './run-daemon-use-case.types'

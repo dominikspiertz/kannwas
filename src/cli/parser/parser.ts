@@ -1,10 +1,11 @@
 import { log } from '@clack/prompts'
+import type { CAC } from 'cac'
 import { cac } from 'cac'
 import { handleCliError } from '../error-handler'
-import type { RunParserInput } from './parser.types'
+import type { CommandDefinition, RunParserInput } from './parser.types'
 import { CliExitCode } from './parser.types'
 
-const runMatchedCommand = async (cli: ReturnType<typeof cac>) => {
+const runMatchedCommand = async (cli: CAC) => {
   try {
     await cli.runMatchedCommand()
 
@@ -22,11 +23,31 @@ const runMatchedCommand = async (cli: ReturnType<typeof cac>) => {
   }
 }
 
-export const runParser = async ({ argv, commands }: RunParserInput): Promise<number> => {
+function registerCommand<T extends string>(
+  cli: CAC,
+  name: string,
+  { args, handler }: CommandDefinition<T>
+) {
+  const usage = [name, ...args.map(argName => `<${argName}>`)].join(' ')
+
+  // cac hands over the declared arguments first, then its own options, which a handler never sees.
+  cli.command(usage).action(async (...values: unknown[]) => {
+    const namedArgs = Object.fromEntries(
+      args.map((argName, index) => [argName, `${values[index]}`])
+    ) as Record<T, string> // `fromEntries` loses the names, which are the ones in `args`
+
+    await handler({ args: namedArgs })
+  })
+}
+
+export async function runParser<T extends string>({
+  argv,
+  commands,
+}: RunParserInput<T>): Promise<number> {
   const cli = cac('kannwas')
 
-  for (const [name, handler] of Object.entries(commands)) {
-    cli.command(name).action(handler)
+  for (const [name, definition] of Object.entries(commands)) {
+    registerCommand(cli, name, definition)
   }
 
   cli.help()
@@ -34,9 +55,7 @@ export const runParser = async ({ argv, commands }: RunParserInput): Promise<num
   const { options } = cli.parse(argv, { run: false })
 
   if (cli.matchedCommand) {
-    const exitCode = await runMatchedCommand(cli)
-
-    return exitCode
+    return await runMatchedCommand(cli)
   }
 
   if (options.help) {

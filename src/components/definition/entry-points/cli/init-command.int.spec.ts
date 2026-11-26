@@ -11,14 +11,14 @@ import { createTestBoard } from '../../../board/domain/board.fixtures'
 import { createTestConfig } from '../../domain/config.fixtures'
 import { InitError } from '../../domain/init.errors'
 import { loadConfig } from '../../domain/load-config-use-case'
-import { runInitCommand } from './init-command'
+import { initCommand } from './init-command'
 
 const { stages } = createTestConfig()
 const statuses = stages.map(({ label }) => label)
 const board = createTestBoard({ source: { state: BoardSourceState.Found, statuses } })
 
 describe('init-command', () => {
-  describe('runInitCommand', () => {
+  describe('initCommand', () => {
     let projectDir: FilePath
     let now: number
 
@@ -40,7 +40,7 @@ describe('init-command', () => {
     })
 
     it('asks which board the project uses', async () => {
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       expect(ClackPrompts.select).toHaveBeenCalledWith({
         message: 'Which board does this project use?',
@@ -56,7 +56,7 @@ describe('init-command', () => {
 
       spyOn(Board, 'listBoards').mockReturnValueOnce([emptyBoard, board])
 
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       expect(ClackPrompts.select).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -75,7 +75,7 @@ describe('init-command', () => {
 
       spyOn(Board, 'listBoards').mockReturnValueOnce([brokenBoard])
 
-      await Promise.allSettled([runInitCommand({ now, projectDir })])
+      await Promise.allSettled([initCommand({ now, projectDir })])
 
       expect(ClackPrompts.select).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -93,7 +93,7 @@ describe('init-command', () => {
 
       spyOn(Board, 'listBoards').mockReturnValueOnce([board, otherBoard])
 
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       const config = await loadConfig(projectDir)
 
@@ -103,13 +103,13 @@ describe('init-command', () => {
     it('writes nothing after the board choice is cancelled', async () => {
       spyOn(ClackPrompts, 'isCancel').mockReturnValueOnce(true)
 
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
 
     it('asks for the directory it is about to use', async () => {
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       expect(ClackPrompts.confirm).toHaveBeenCalledWith({
         message: `Create a Kannwas project in ${projectDir} on ${board.name}?`,
@@ -117,19 +117,19 @@ describe('init-command', () => {
     })
 
     it('writes the config after a yes', async () => {
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(true)
     })
 
     it('tells where it initialized', async () => {
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
       expect(ClackPrompts.log.success).toHaveBeenCalledWith(`Initialized Kannwas in ${projectDir}.`)
     })
 
     it('writes nothing after a cancel', async () => {
       spyOn(ClackPrompts, 'isCancel').mockReturnValueOnce(false).mockReturnValueOnce(true)
 
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
@@ -137,15 +137,15 @@ describe('init-command', () => {
     it('writes nothing after a no', async () => {
       spyOn(ClackPrompts, 'confirm').mockResolvedValueOnce(false)
 
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
 
     it('says that the project is already initialized', async () => {
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       expect(ClackPrompts.log.info).toHaveBeenCalledWith(
         'This project is already initialized. Nothing was changed.'
@@ -155,7 +155,7 @@ describe('init-command', () => {
     it('lets the refusal of a project it must not overwrite reach the error handler', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, '')
 
-      const initializeRefusedProject = runInitCommand({ now, projectDir })
+      const initializeRefusedProject = initCommand({ now, projectDir })
 
       await expect(initializeRefusedProject).rejects.toThrow(InitError)
     })
@@ -163,16 +163,16 @@ describe('init-command', () => {
     it('asks nothing of a project it refuses', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, '')
 
-      await Promise.allSettled([runInitCommand({ now, projectDir })])
+      await Promise.allSettled([initCommand({ now, projectDir })])
 
       expect(ClackPrompts.select).not.toHaveBeenCalled()
     })
 
     it('asks nothing of an initialized project', async () => {
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
       spyOn(ClackPrompts, 'select').mockClear()
 
-      await runInitCommand({ now, projectDir })
+      await initCommand({ now, projectDir })
 
       expect(ClackPrompts.select).not.toHaveBeenCalled()
     })
@@ -180,7 +180,7 @@ describe('init-command', () => {
     it('stops before it writes when the agents folder is blocked', async () => {
       await Bun.write(resolveAgentsDir(projectDir), '')
 
-      await Promise.allSettled([runInitCommand({ now, projectDir })])
+      await Promise.allSettled([initCommand({ now, projectDir })])
 
       expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
     })
@@ -190,7 +190,7 @@ describe('init-command', () => {
         throw new Error('disk full')
       })
 
-      const initializeWithFullDisk = runInitCommand({ now, projectDir })
+      const initializeWithFullDisk = initCommand({ now, projectDir })
 
       await expect(initializeWithFullDisk).rejects.toThrow(InitError)
     })
@@ -200,7 +200,7 @@ describe('init-command', () => {
         throw new Error('disk full')
       })
 
-      const initializeWithFullDisk = runInitCommand({ now, projectDir })
+      const initializeWithFullDisk = initCommand({ now, projectDir })
 
       await expect(initializeWithFullDisk).rejects.toThrow(
         expect.objectContaining({ message: expect.stringContaining('disk full') })
@@ -215,7 +215,7 @@ describe('init-command', () => {
       spyOn(Board, 'listBoards').mockReturnValueOnce([unavailableBoard])
       spyOn(ClackPrompts, 'select').mockResolvedValueOnce(unavailableBoard)
 
-      const initializeWithoutBoard = runInitCommand({ now, projectDir })
+      const initializeWithoutBoard = initCommand({ now, projectDir })
 
       await expect(initializeWithoutBoard).rejects.toThrow(BoardUnavailableError)
     })
@@ -223,7 +223,7 @@ describe('init-command', () => {
     it('does not hide an error it does not know', async () => {
       spyOn(Db, 'storeExists').mockRejectedValueOnce(new Error('unexpected'))
 
-      const runAgain = runInitCommand({ now, projectDir })
+      const runAgain = initCommand({ now, projectDir })
 
       await expect(runAgain).rejects.toThrow('unexpected')
     })

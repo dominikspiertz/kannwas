@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { check, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { CommandVerb } from './command.types'
 import { ticket } from './ticket'
 
@@ -22,7 +22,7 @@ export const command = sqliteTable(
   },
   table => [
     check('command_verb_check', sql`${table.verb} in (${commandVerbs})`),
-    uniqueIndex('command_pending').on(table.createdAt).where(sql`${table.consumedAt} is null`),
+    index('command_pending').on(table.createdAt, table.id).where(sql`${table.consumedAt} is null`),
   ]
 )
 

@@ -2,6 +2,7 @@ import type { Run } from '../../../db'
 import type { ReconcileBoardInput, ReconcileBoardResult } from '../../board'
 import type { AdoptConfigResult } from '../../definition'
 import type { DispatchTicketsInput, DispatchTicketsResult } from './dispatch-tickets-use-case.types'
+import type { ExecuteCommandsResult } from './execute-commands-use-case.types'
 
 export interface RunTickInput
   extends Omit<ReconcileBoardInput, 'stages'>,
@@ -13,6 +14,10 @@ export interface RunTickResult {
    * the one that was already current, or a refusal that leaves the current one in place.
    */
   adoption: AdoptConfigResult
+  /**
+   * The commands a person gave since the tick before, and what became of each.
+   */
+  executeCommandsResult: ExecuteCommandsResult
   dispatch: DispatchTicketsResult
   reconciliation: ReconcileBoardResult
   /**

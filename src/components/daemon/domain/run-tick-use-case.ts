@@ -5,12 +5,13 @@ import { sweepLeases } from '../../run'
 import { DaemonUnavailableError } from './daemon.errors'
 import { DaemonProblem } from './daemon.types'
 import { dispatchTickets } from './dispatch-tickets-use-case'
+import { executeCommands } from './execute-commands-use-case'
 import type { RunTickInput, RunTickResult } from './run-tick-use-case.types'
 
 /**
  * One pass of the loop, in this order: adopt a changed definition, close runs that nobody works
- * on, take over what moved on the board, and last start the agents, so a start always uses the
- * definition that was adopted a moment ago. The definition and its parsed config are resolved
+ * on, take over what moved on the board, do what a person asked on the command line, and last
+ * start the agents, so a start always uses the definition that was adopted a moment ago. The definition and its parsed config are resolved
  * once here and handed down. The daemon calls it every tick; a test calls it directly.
  */
 export const runTick = async (
@@ -32,6 +33,10 @@ export const runTick = async (
     stages: config.stages,
   })
 
+  // After the board, so a person's card move is adopted first; before the dispatch, so a `run`
+  // starts in this tick.
+  const executeCommandsResult = executeCommands(store, { config, currentRuns, now })
+
   const dispatch = dispatchTickets(store, {
     ...dispatchInput,
     board,
@@ -41,5 +46,5 @@ export const runTick = async (
     projectDir,
   })
 
-  return { adoption, dispatch, reconciliation, strandedRuns }
+  return { adoption, dispatch, executeCommandsResult, reconciliation, strandedRuns }
 }

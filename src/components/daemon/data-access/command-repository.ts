@@ -3,7 +3,7 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import type { Command } from '../../../db/sqlite'
 import { command } from '../../../db/sqlite'
 
-export const enqueueCommand = (db: BunSQLiteDatabase, payload: typeof command.$inferInsert) =>
+export const createCommand = (db: BunSQLiteDatabase, payload: typeof command.$inferInsert) =>
   db.insert(command).values(payload).returning().get()
 
 export const dequeueNextCommand = (db: BunSQLiteDatabase, now: number) =>

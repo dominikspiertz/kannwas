@@ -9,7 +9,7 @@ const argvPrefix = ['bun', 'kannwas']
 describe('parser', () => {
   describe('runParser', () => {
     it('succeeds when the handler of the command it is given finishes', async () => {
-      const commands = { init: async () => undefined }
+      const commands = { init: { args: [], handler: async () => undefined } }
 
       const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
 
@@ -20,7 +20,7 @@ describe('parser', () => {
       spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
       const failingInit = spyOn({ run: async () => undefined }, 'run')
       failingInit.mockRejectedValueOnce(new AppError('not-ready', 'The board is not ready.'))
-      const commands = { init: failingInit }
+      const commands = { init: { args: [], handler: failingInit } }
 
       const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
 
@@ -30,7 +30,7 @@ describe('parser', () => {
     it('does not hide an error that is a bug', async () => {
       const brokenInit = spyOn({ run: async () => undefined }, 'run')
       brokenInit.mockRejectedValueOnce(new TypeError('undefined is not a function'))
-      const commands = { init: brokenInit }
+      const commands = { init: { args: [], handler: brokenInit } }
 
       const runBrokenCommand = runParser({ argv: [...argvPrefix, 'init'], commands })
 
@@ -39,11 +39,43 @@ describe('parser', () => {
 
     it('runs only the handler that matches', async () => {
       const runOther = spyOn({ run: async () => undefined }, 'run')
-      const commands = { init: async () => undefined, other: runOther }
+      const commands = {
+        init: { args: [], handler: async () => undefined },
+        other: { args: [], handler: runOther },
+      }
 
       await runParser({ argv: [...argvPrefix, 'init'], commands })
 
       expect(runOther).not.toHaveBeenCalled()
+    })
+
+    it('hands the handler the arguments the command declares, by name', async () => {
+      const handler = spyOn({ run: async () => undefined }, 'run')
+      const commands = { run: { args: ['ticket'], handler } }
+
+      await runParser({ argv: [...argvPrefix, 'run', 'TASK-7'], commands })
+
+      expect(handler).toHaveBeenCalledWith({ args: { ticket: 'TASK-7' } })
+    })
+
+    it('keeps an argument that looks like a number as the text it was typed as', async () => {
+      const handler = spyOn({ run: async () => undefined }, 'run')
+      const commands = { run: { args: ['ticket'], handler } }
+
+      await runParser({ argv: [...argvPrefix, 'run', '007'], commands })
+
+      expect(handler).toHaveBeenCalledWith({ args: { ticket: '007' } })
+    })
+
+    it('fails without running the handler when an argument is missing', async () => {
+      spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
+      spyOn(console, 'info').mockReturnValueOnce()
+      const handler = spyOn({ run: async () => undefined }, 'run')
+      const commands = { run: { args: ['ticket'], handler } }
+
+      const exitCode = await runParser({ argv: [...argvPrefix, 'run'], commands })
+
+      expect([exitCode, handler.mock.calls.length]).toEqual([CliExitCode.Failure, 0])
     })
 
     it('fails for a command it does not know', async () => {

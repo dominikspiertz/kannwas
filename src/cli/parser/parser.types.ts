@@ -1,3 +1,5 @@
+import type { CAC } from 'cac'
+
 export const CliExitCode = {
   Failure: 1,
   Success: 0,
@@ -5,13 +7,27 @@ export const CliExitCode = {
 
 export type CliExitCode = (typeof CliExitCode)[keyof typeof CliExitCode]
 
-/**
- * Receives the arguments the command name declares (`run <ticket>`) as strings, then the options
- * object of the parser.
- */
-export type CommandHandler = (...args: never[]) => Promise<void>
+export interface CommandHandlerInput<T extends string = string> {
+  /**
+   * The values of the arguments the command declares, by the name it gave each.
+   */
+  args: Record<T, string>
+}
 
-export interface RunParserInput {
-  argv: string[]
-  commands: Record<string, CommandHandler>
+export type CommandHandler<T extends string = string> = (
+  input: CommandHandlerInput<T>
+) => Promise<void>
+
+export interface CommandDefinition<T extends string = string> {
+  /**
+   * The names of the arguments a person must give after the command name, in order. A command
+   * with none declares an empty list.
+   */
+  args: T[]
+  handler: CommandHandler<T>
+}
+
+export interface RunParserInput<T extends string = string> {
+  argv: NonNullable<Parameters<CAC['parse']>[0]>
+  commands: Record<string, CommandDefinition<T>>
 }

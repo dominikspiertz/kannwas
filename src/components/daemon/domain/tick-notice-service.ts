@@ -1,7 +1,9 @@
 import type { Run, Ticket } from '../../../db'
+import { CommandVerb } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import type { AdoptConfigResult } from '../../definition'
 import { AdoptionRefusedError, AdoptionState } from '../../definition'
+import type { ExecutedCommand } from './execute-commands-use-case.types'
 import type { RunTickResult } from './run-tick-use-case.types'
 import type { Notice } from './tick-notice-service.types'
 import { NoticeLevel } from './tick-notice-service.types'
@@ -34,13 +36,29 @@ const createAdoptionNotices = (
   return []
 }
 
+const createCommandNotice = ({ command, error, ticket }: ExecutedCommand): Notice => {
+  if (error !== undefined) {
+    const subject = ticket ? ` ${ticket.externalId}` : ''
+
+    return { level: NoticeLevel.Warn, message: `Could not ${command.verb}${subject}: ${error}` }
+  }
+
+  return {
+    level: NoticeLevel.Info,
+    message:
+      command.verb === CommandVerb.Cancel
+        ? `Cancelling the run on ${ticket.externalId}. It waits for a person.`
+        : `Cleared ${ticket.externalId} to run.`,
+  }
+}
+
 /**
  * What a person running the daemon should read about a tick. A refusal of the definition repeats on
  * every tick until a file is fixed, so it is told once: only when the state differs from the one of
  * the tick before.
  */
 export const createTickNotices = (
-  { adoption, dispatch, strandedRuns }: RunTickResult,
+  { adoption, executeCommandsResult, dispatch, strandedRuns }: RunTickResult,
   previousAdoptionState: AdoptConfigResult['state']
 ): Notice[] => [
   ...createAdoptionNotices(adoption, previousAdoptionState),
@@ -48,6 +66,7 @@ export const createTickNotices = (
     level: NoticeLevel.Warn,
     message: `Run ${id} had no lease any more. It is closed as stranded.`,
   })),
+  ...executeCommandsResult.map(createCommandNotice),
   ...dispatch.startedTickets.map(({ externalId }) => ({
     level: NoticeLevel.Info,
     message: `Started the agent on ${externalId}.`,

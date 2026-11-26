@@ -1,33 +1,88 @@
 import type { Store, Ticket } from '../../../db'
-import { TicketStatus } from '../../../db'
+import { RunStopReason, TicketStatus } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import type { StartRunResult } from '../../run'
 import { findLatestRunsByTicketIdAndStageId, findLeases, startRun } from '../../run'
-import { findTicketsByStageIds, updateTicket } from '../../ticket'
+import { findTicketsByStageIds, updateTicket, updateTicketInStage } from '../../ticket'
 import { createRunPrompt, judgeDispatch } from './dispatch-service'
 import { DispatchState } from './dispatch-service.types'
-import type { DispatchTicketsInput, DispatchTicketsResult } from './dispatch-tickets-use-case.types'
+import type {
+  DispatchTicketsInput,
+  DispatchTicketsResult,
+  WatchRunInput,
+} from './dispatch-tickets-use-case.types'
 import { routeTicketOnBoard } from './route-ticket-on-board-use-case'
 
 const failureCount = 2
 
 const watchRun = async (
-  ticket: Ticket,
-  runPromise: Promise<StartRunResult>,
-  {
-    currentRuns,
-    onRunClosed,
-    onRunError,
-  }: Pick<DispatchTicketsInput, 'currentRuns' | 'onRunClosed' | 'onRunError'>
+  store: Store,
+  { ticket, ...watchInput }: WatchRunInput,
+  runPromise: Promise<StartRunResult>
 ) => {
+  const { cancel, cancelSignal, currentRuns, onRunClosed, onRunError } = watchInput
+
   try {
     const { run } = await runPromise
+
+    // A run a person cancelled leaves the ticket with them. A cancel that came too late to stop the
+    // turn left a verdict, which stands. A run the daemon's stop cancelled is not held: the next
+    // daemon starts it again.
+    if (cancelSignal.aborted && run.stopReason === RunStopReason.Cancelled) {
+      updateTicketInStage(store, ticket.id, run.stageId, {
+        status: TicketStatus.AwaitingHuman,
+        updatedAt: Date.now(),
+      })
+    }
+
     onRunClosed(run)
   } catch (error) {
     onRunError(convertToError(error), ticket)
   } finally {
-    currentRuns.delete(ticket.id)
+    // A tick between the end of the run and here may have started the next run of the ticket.
+    if (currentRuns.get(ticket.id)?.cancel === cancel) {
+      currentRuns.delete(ticket.id)
+    }
   }
+}
+
+// The run is not awaited: its lease is written by now, and it goes on in the current runs.
+const startTicketRun = (
+  store: Store,
+  ticket: Ticket,
+  {
+    board,
+    config,
+    currentRuns,
+    definition,
+    pid,
+    projectDir,
+    signal,
+    ...callbacks
+  }: DispatchTicketsInput
+) => {
+  const cancelController = new AbortController()
+  const runPromise = startRun(store, {
+    config,
+    definition,
+    onJudgment: async judgedRun => await routeTicketOnBoard({ ...judgedRun, board, projectDir }),
+    pid,
+    projectDir,
+    prompt: createRunPrompt(ticket),
+    signal: AbortSignal.any([signal, cancelController.signal]),
+    ticket,
+  })
+
+  const cancel = () => cancelController.abort()
+
+  currentRuns.set(ticket.id, {
+    cancel,
+    promise: watchRun(
+      store,
+      { ...callbacks, cancel, cancelSignal: cancelController.signal, currentRuns, ticket },
+      runPromise
+    ),
+  })
 }
 
 /**
@@ -38,17 +93,9 @@ const watchRun = async (
  */
 export const dispatchTickets = (
   store: Store,
-  {
-    board,
-    config,
-    definition,
-    currentRuns,
-    pid,
-    projectDir,
-    signal,
-    ...callbacks
-  }: DispatchTicketsInput
+  input: DispatchTicketsInput
 ): DispatchTicketsResult => {
+  const { config, currentRuns } = input
   const stageIds = config.stages.filter(({ agent }) => agent).map(({ id }) => id)
   const dispatchTicketsResult: DispatchTicketsResult = { stalledTickets: [], startedTickets: [] }
 
@@ -79,19 +126,7 @@ export const dispatchTickets = (
       dispatchState === DispatchState.Ready &&
       currentRuns.size < config.policy.runs.maxConcurrent
     ) {
-      const runPromise = startRun(store, {
-        config,
-        definition,
-        onJudgment: async judgedRun =>
-          await routeTicketOnBoard({ ...judgedRun, board, projectDir }),
-        pid,
-        projectDir,
-        prompt: createRunPrompt(ticket),
-        signal,
-        ticket,
-      })
-
-      currentRuns.set(ticket.id, watchRun(ticket, runPromise, { currentRuns, ...callbacks }))
+      startTicketRun(store, ticket, input)
       dispatchTicketsResult.startedTickets.push(ticket)
     }
   }

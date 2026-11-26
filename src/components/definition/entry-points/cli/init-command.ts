@@ -3,7 +3,7 @@ import type { InspectedBoard } from '../../../board'
 import { BoardSourceState, inspectBoards } from '../../../board'
 import { initProject } from '../../domain/init-project-use-case'
 import { InitState } from '../../domain/init-project-use-case.types'
-import type { RunInitCommandInput } from './init-command.types'
+import type { InitCommandInput } from './init-command.types'
 
 const describeBoardSource = ({ source }: InspectedBoard) => {
   switch (source.state) {
@@ -18,7 +18,7 @@ const describeBoardSource = ({ source }: InspectedBoard) => {
   }
 }
 
-const chooseBoard = async ({ projectDir }: Pick<RunInitCommandInput, 'projectDir'>) => {
+const chooseBoard = async ({ projectDir }: Pick<InitCommandInput, 'projectDir'>) => {
   const inspectedBoards = await inspectBoards({ projectDir })
 
   const chosenBoard = await select({
@@ -45,7 +45,7 @@ const chooseBoard = async ({ projectDir }: Pick<RunInitCommandInput, 'projectDir
   return chosenBoard
 }
 
-export const runInitCommand = async (input: RunInitCommandInput) => {
+export const initCommand = async (input: InitCommandInput) => {
   const initResult = await initProject({ ...input, chooseBoard: () => chooseBoard(input) })
 
   switch (initResult.state) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { RunOutcome, RunStopReason } from '../../../db'
+import { CommandVerb, RunOutcome, RunStopReason } from '../../../db'
 import type { AdoptConfigResult } from '../../definition'
 import { AdoptionState, ConfigState } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
@@ -7,6 +7,7 @@ import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { configSchema } from '../../definition/domain/config-schema'
 import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
+import { createTestCommand } from '../data-access/command.fixtures'
 import type { RunTickResult } from './run-tick-use-case.types'
 import {
   createReadyNotices,
@@ -23,6 +24,7 @@ const config = configSchema.parse(createTestConfig())
 const createTickResult = (overrides: Partial<RunTickResult> = {}): RunTickResult => ({
   adoption: { config, definition: createTestDefinition(), state: AdoptionState.Unchanged },
   dispatch: { stalledTickets: [], startedTickets: [] },
+  executeCommandsResult: [],
   reconciliation: {
     adoptedTickets: [],
     movedTickets: [],
@@ -38,6 +40,66 @@ describe('tick-notice-service', () => {
     it('says nothing about a quiet tick', () => {
       const notices = createTickNotices(createTickResult(), AdoptionState.Unchanged)
       expect(notices).toEqual([])
+    })
+
+    it('says a run was cleared for a ticket', () => {
+      const ticket = createTestTicket({ externalId: 'TASK-1' })
+      const command = createTestCommand({ verb: CommandVerb.Run })
+
+      const notices = createTickNotices(
+        createTickResult({ executeCommandsResult: [{ command, error: undefined, ticket }] }),
+        AdoptionState.Unchanged
+      )
+
+      expect(notices).toEqual([{ level: NoticeLevel.Info, message: 'Cleared TASK-1 to run.' }])
+    })
+
+    it('says a run is cancelled', () => {
+      const ticket = createTestTicket({ externalId: 'TASK-1' })
+      const command = createTestCommand({ verb: CommandVerb.Cancel })
+
+      const notices = createTickNotices(
+        createTickResult({ executeCommandsResult: [{ command, error: undefined, ticket }] }),
+        AdoptionState.Unchanged
+      )
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Info,
+          message: 'Cancelling the run on TASK-1. It waits for a person.',
+        },
+      ])
+    })
+
+    it('warns when a command could not be done', () => {
+      const ticket = createTestTicket({ externalId: 'TASK-1' })
+      const command = createTestCommand({ verb: CommandVerb.Cancel })
+
+      const notices = createTickNotices(
+        createTickResult({
+          executeCommandsResult: [{ command, error: 'No run works on it.', ticket }],
+        }),
+        AdoptionState.Unchanged
+      )
+
+      expect(notices).toEqual([
+        { level: NoticeLevel.Warn, message: 'Could not cancel TASK-1: No run works on it.' },
+      ])
+    })
+
+    it('warns without a ticket when the command names none', () => {
+      const command = createTestCommand({ ticketId: null, verb: CommandVerb.Poke })
+
+      const notices = createTickNotices(
+        createTickResult({
+          executeCommandsResult: [{ command, error: 'It names no ticket.', ticket: undefined }],
+        }),
+        AdoptionState.Unchanged
+      )
+
+      expect(notices).toEqual([
+        { level: NoticeLevel.Warn, message: 'Could not poke: It names no ticket.' },
+      ])
     })
 
     it('says a new definition was adopted, every time it is', () => {

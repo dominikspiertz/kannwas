@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { createTestCommand } from './command.fixtures'
-import { dequeueNextCommand, enqueueCommand, recordCommandError } from './command-repository'
+import { createCommand, dequeueNextCommand, recordCommandError } from './command-repository'
 
 describe('command-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -21,10 +21,10 @@ describe('command-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('enqueues a command that is then dequeued', () => {
+  it('creates a command that is then dequeued', () => {
     const payload = createTestCommand()
 
-    enqueueCommand(db, payload)
+    createCommand(db, payload)
     const dequeued = dequeueNextCommand(db, now)
 
     expect(dequeued).toEqual({ ...payload, consumedAt: now })
@@ -34,8 +34,8 @@ describe('command-repository', () => {
     const older = createTestCommand({ createdAt: now - 2 * msBetweenCommands })
     const newer = createTestCommand({ createdAt: now - msBetweenCommands })
 
-    enqueueCommand(db, newer)
-    enqueueCommand(db, older)
+    createCommand(db, newer)
+    createCommand(db, older)
     const dequeued = dequeueNextCommand(db, now)
 
     expect(dequeued).toEqual({ ...older, consumedAt: now })
@@ -46,7 +46,7 @@ describe('command-repository', () => {
     const firstClaim = now
     const secondClaim = advanceClock(msBetweenCommands)
 
-    enqueueCommand(db, payload)
+    createCommand(db, payload)
     dequeueNextCommand(db, firstClaim)
     const second = dequeueNextCommand(db, secondClaim)
 
@@ -57,7 +57,7 @@ describe('command-repository', () => {
     const payload = createTestCommand()
     const error = 'board adapter unreachable'
 
-    enqueueCommand(db, payload)
+    createCommand(db, payload)
     dequeueNextCommand(db, now)
     const recorded = recordCommandError(db, payload.id, error)
 

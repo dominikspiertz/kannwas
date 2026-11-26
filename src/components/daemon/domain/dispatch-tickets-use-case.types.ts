@@ -3,11 +3,23 @@ import type { FilePath } from '../../../shared/utils'
 import type { Board } from '../../board'
 import type { ResolvedConfig } from '../../definition'
 
+export interface CurrentRun {
+  /**
+   * Stops this run alone. The ticket is then held for a person, so the next tick does not start it
+   * again.
+   */
+  cancel: () => void
+  /**
+   * Settles when the run is closed and its ticket is settled.
+   */
+  promise: Promise<void>
+}
+
 /**
  * The runs that are working now, by the ticket each one works on. A run takes itself out when it
  * ends.
  */
-export type CurrentRuns = Map<Ticket['id'], Promise<void>>
+export type CurrentRuns = Map<Ticket['id'], CurrentRun>
 
 export interface DispatchTicketsInput {
   /**
@@ -43,4 +55,17 @@ export interface DispatchTicketsResult {
    * Tickets whose run started in this pass. The run goes on after the pass returns.
    */
   startedTickets: Ticket[]
+}
+
+export interface WatchRunInput
+  extends Pick<DispatchTicketsInput, 'currentRuns' | 'onRunClosed' | 'onRunError'> {
+  /**
+   * The cancel of the run, which tells its own entry in the current runs from a later one.
+   */
+  cancel: CurrentRun['cancel']
+  /**
+   * Aborts only when a person cancels the run, not when the daemon stops.
+   */
+  cancelSignal: AbortSignal
+  ticket: Ticket
 }

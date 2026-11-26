@@ -2,11 +2,11 @@ import { log } from '@clack/prompts'
 import { runDaemon } from '../../domain/run-daemon-use-case'
 import type { RunDaemonResult } from '../../domain/run-daemon-use-case.types'
 import { RunDaemonState } from '../../domain/run-daemon-use-case.types'
-import type { RunUpCommandInput } from './up-command.types'
+import type { UpCommandInput } from './up-command.types'
 
 const stopSignals = ['SIGINT', 'SIGTERM'] as const
 
-export const runUpCommand = async ({ projectDir }: RunUpCommandInput) => {
+export const upCommand = async ({ projectDir }: UpCommandInput) => {
   const controller = new AbortController()
 
   const stopDaemon = (signalName: NodeJS.Signals) => {

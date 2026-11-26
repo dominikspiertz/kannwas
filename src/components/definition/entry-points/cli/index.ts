@@ -1,1 +1,1 @@
-export { runInitCommand } from './init-command'
+export { initCommand } from './init-command'

@@ -144,7 +144,7 @@ describe('run-tick-use-case', () => {
       const ticket = createTicket(db, createTestTicket())
       const run = createRun(db, createTestRun({ definitionHash: hash, ticketId: ticket.id }))
       claimLease(db, createTestLease({ expiresAt: now - 1, runId: run.id, ticketId: ticket.id }))
-      currentRuns.set(ticket.id, Promise.resolve())
+      currentRuns.set(ticket.id, { cancel: () => undefined, promise: Promise.resolve() })
 
       await tick()
 

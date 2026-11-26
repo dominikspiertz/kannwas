@@ -104,7 +104,7 @@ describe('dispatch-tickets-use-case', () => {
     }
 
     const finishRuns = async () => {
-      await Promise.all(currentRuns.values())
+      await Promise.all([...currentRuns.values()].map(({ promise }) => promise))
     }
 
     beforeEach(() => {
@@ -194,6 +194,24 @@ describe('dispatch-tickets-use-case', () => {
         [],
         TicketStatus.AwaitingHuman,
       ])
+    })
+
+    it('holds the ticket of a run that a person cancelled', async () => {
+      runAgentSpy.mockReset().mockImplementationOnce(
+        ({ signal: runSignal }) =>
+          new Promise(resolve => {
+            runSignal?.addEventListener('abort', () =>
+              resolve({ ...turnResult, stopReason: 'cancelled' })
+            )
+          })
+      )
+      const ticket = createTicketInStage()
+      dispatch()
+
+      currentRuns.get(ticket.id)?.cancel()
+      await finishRuns()
+
+      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.AwaitingHuman)
     })
 
     it('reports a run that threw', async () => {
