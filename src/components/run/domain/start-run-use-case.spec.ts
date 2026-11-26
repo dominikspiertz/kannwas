@@ -79,7 +79,17 @@ describe('start-run-use-case', () => {
     let runAgentSpy: ReturnType<typeof spyOn<typeof Agent, 'runAgent'>>
 
     const startForTicket = (input: Partial<Parameters<typeof startRun>[1]> = {}) =>
-      startRun(db, { config, definition, pid, projectDir, prompt, signal, ticket, ...input })
+      startRun(db, {
+        config,
+        definition,
+        onJudgment: () => Promise.resolve(true),
+        pid,
+        projectDir,
+        prompt,
+        signal,
+        ticket,
+        ...input,
+      })
 
     const startStoppedForTicket = () => startForTicket({ signal: AbortSignal.abort() })
 

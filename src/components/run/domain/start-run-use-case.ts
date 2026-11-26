@@ -89,13 +89,12 @@ const concludeTurn = async (
   let settledJudgment = judgment
 
   if (judgment) {
-    const isRouted =
-      (await onJudgment?.({
-        agentName,
-        judgment,
-        run: judgeInput.run,
-        ticket: judgeInput.ticket,
-      })) ?? true
+    const isRouted = await onJudgment({
+      agentName,
+      judgment,
+      run: judgeInput.run,
+      ticket: judgeInput.ticket,
+    })
 
     settledJudgment = isRouted ? judgment : holdJudgment(judgment)
 

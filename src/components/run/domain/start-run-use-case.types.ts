@@ -29,7 +29,7 @@ export interface StartRunInput {
    * the ticket was routed to the stage of the judgment: when it was not, the ticket stays in its stage
    * and waits for a person. A throw closes the run as failed and leaves the ticket where it was.
    */
-  onJudgment?: (judgedRun: JudgedRun) => Promise<boolean>
+  onJudgment: (judgedRun: JudgedRun) => Promise<boolean>
   pid: number
   projectDir: RunAgentInput['projectDir']
   signal: RunAgentInput['signal']
