@@ -106,6 +106,13 @@ const talkToHarness = async (
         break
       }
 
+      // A stop that came while the harness was still starting has no turn to cancel, and the
+      // listener above never sees a signal that fired before it was added.
+      if (signal.aborted) {
+        stopReason = 'cancelled'
+        break
+      }
+
       // The turns are sequential: each prompt waits for the answer to the one before it.
       stopReason = await promptSession(context, { sessionId, startTurn, text })
     }

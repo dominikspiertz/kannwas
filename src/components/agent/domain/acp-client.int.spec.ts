@@ -65,6 +65,11 @@ describe('acp-client', () => {
       expect(result.message).toContain('prompt=work first')
     })
 
+    it('sends no prompt when the signal aborted while the harness started', async () => {
+      const result = await run({ signal: AbortSignal.abort() })
+      expect(result).toMatchObject({ message: '', stopReason: 'cancelled' })
+    })
+
     it('sets the model of the agent file and the options of the provider', async () => {
       const result = await run()
       expect(result.message).toContain('options={"mode":"default","model":"b"}')
