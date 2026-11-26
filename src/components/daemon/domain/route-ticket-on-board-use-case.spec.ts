@@ -1,6 +1,7 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { RunOutcome, TicketStatus } from '../../../db'
-import { createTestBoard } from '../../board/domain/board.fixtures'
+import { fingerprintBoardTicket } from '../../board'
+import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
 import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { routeTicketOnBoard } from './route-ticket-on-board-use-case'
@@ -12,9 +13,14 @@ describe('route-ticket-on-board-use-case', () => {
   describe('routeTicketOnBoard', () => {
     const agentName = 'GLaDOS'
 
-    const createInput = (overrides: Partial<RouteTicketOnBoardInput['judgment']> = {}) => ({
+    const boardTicket = createTestBoardTicket({ id: 'TASK-7', status: 'Doing' })
+
+    const createInput = (
+      overrides: Partial<RouteTicketOnBoardInput['judgment']> = {},
+      cardOnBoard = boardTicket
+    ) => ({
       agentName,
-      board: createTestBoard(),
+      board: createTestBoard({ tickets: [cardOnBoard] }),
       judgment: {
         outcome: RunOutcome.Advanced,
         reason: 'Done.',
@@ -25,7 +31,10 @@ describe('route-ticket-on-board-use-case', () => {
       },
       projectDir,
       run: createTestRun({ stageId: 'doing' }),
-      ticket: createTestTicket({ externalId: 'TASK-7' }),
+      ticket: createTestTicket({
+        boardFingerprint: fingerprintBoardTicket(boardTicket),
+        externalId: 'TASK-7',
+      }),
     })
 
     it('moves the ticket to the column of the stage it was routed to', async () => {
@@ -37,6 +46,30 @@ describe('route-ticket-on-board-use-case', () => {
       expect(updateTicket).toHaveBeenCalledWith(
         projectDir,
         expect.objectContaining({ id: 'TASK-7', status: 'Test' })
+      )
+    })
+
+    it('does not move a card a person changed while the agent worked', async () => {
+      const input = createInput({}, { ...boardTicket, status: 'To Do' })
+      const updateTicket = spyOn(input.board, 'updateTicket')
+
+      await routeTicketOnBoard(input)
+
+      expect(updateTicket).toHaveBeenCalledWith(
+        projectDir,
+        expect.objectContaining({ status: undefined })
+      )
+    })
+
+    it('says in the comment that the card was not moved', async () => {
+      const input = createInput({}, { ...boardTicket, status: 'To Do' })
+      const updateTicket = spyOn(input.board, 'updateTicket')
+
+      await routeTicketOnBoard(input)
+
+      expect(updateTicket).toHaveBeenCalledWith(
+        projectDir,
+        expect.objectContaining({ comment: expect.stringContaining('was not moved') })
       )
     })
 

@@ -10,6 +10,7 @@ export type {
   UnknownBoard,
 } from './board.types'
 export { BoardProblem, BoardSourceState } from './board.types'
+export { fingerprintBoardTicket } from './board-ticket-service'
 export { inspectBoardTool } from './inspect-board-tool-use-case'
 export type { InspectBoardToolResult } from './inspect-board-tool-use-case.types'
 export { BoardToolState } from './inspect-board-tool-use-case.types'
