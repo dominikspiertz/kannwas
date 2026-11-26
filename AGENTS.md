@@ -158,6 +158,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   word (`dispatch`, `event`, `judgment`).
 - Make a member optional only where its absence is handled: declare it once at the source, derive it
   elsewhere, resolve the fallback in the one caller that needs a value.
+- Do not write an optional call with a fallback (`(await cb?.(x)) ?? y`): make the function a required
+  parameter, or resolve its absence once at the boundary with a default value.
 - Write "one or more" as a non-empty tuple and one loop, never a first element plus a special case.
 - Inline a value used once, unless its name says what the literal does not (a magic value, a long
   message).
