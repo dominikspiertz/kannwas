@@ -24,13 +24,8 @@ const listVerdictTexts = (message: string) => {
 }
 
 // The last JSON block that names a verdict wins, so a code sample before or after it does not stand
-// in for it. A message without such a block may be the object alone.
-const extractVerdictText = (message: string) => {
-  const [verdictText] = listVerdictTexts(message).reverse()
-  const trimmedMessage = message.trim()
-
-  return verdictText ?? (trimmedMessage.startsWith('{') ? trimmedMessage : undefined)
-}
+// in for it.
+const extractVerdictText = (message: string) => listVerdictTexts(message).at(-1)
 
 /**
  * Reads the verdict an agent ends its last message with. No block is a result of its own, apart

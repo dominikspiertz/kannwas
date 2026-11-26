@@ -31,7 +31,6 @@ describe('parse-verdict-service', () => {
     })
 
     it.each([
-      ['a message that is only the object', JSON.stringify(verdictBlock)],
       ['prose before the block', `All done.\n\n${fence(verdictJson)}`],
       ['Windows line breaks', `Done.\n\n${fence(verdictJson)}`.replaceAll('\n', '\r\n')],
       ['an earlier code sample', `${fence('const a = 1', 'ts')}\n\nDone.\n\n${fence(verdictJson)}`],
@@ -57,6 +56,8 @@ describe('parse-verdict-service', () => {
     it.each([
       ['an empty message', ''],
       ['a message without a block', 'Done, everything works.'],
+      ['a message that is only the object', JSON.stringify(verdictBlock)],
+      ['an object with prose after it', `${JSON.stringify(verdictBlock)} Thanks!`],
       ['a block that names no verdict', fence('{"answer":42}')],
       ['a verdict in a code sample of another language', fence(verdictJson, 'ts')],
     ])('finds no verdict in %s', (_description, message) => {
@@ -68,7 +69,6 @@ describe('parse-verdict-service', () => {
       ['a trailing comma', fence('{"verdict": "pass", "report": "r", "reason": "x",}')],
       ['an unknown verdict', fence(JSON.stringify({ ...verdictBlock, verdict: 'maybe' }))],
       ['a block without a reason', fence(JSON.stringify({ report: 'x', verdict: 'pass' }))],
-      ['an object with prose after it', `${JSON.stringify(verdictBlock)} Thanks!`],
     ])('refuses %s', (_description, message) => {
       expect(parseVerdict(message)).toMatchObject({ state: VerdictState.Invalid })
     })
