@@ -135,7 +135,7 @@ export const serveTestAgent = () => {
       return { configOptions, sessionId }
     })
     .onRequest('session/set_config_option', ({ params }) => {
-      chosenOptions[params.configId] = String('value' in params ? params.value : '')
+      chosenOptions[params.configId] = `${'value' in params ? params.value : ''}`
 
       return { configOptions }
     })

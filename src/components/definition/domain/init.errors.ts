@@ -10,7 +10,7 @@ export class InitError extends AppError {
   readonly rollbackCause?: Error
 
   static describeReason(reason: unknown) {
-    return reason instanceof Error ? reason.message : String(reason)
+    return reason instanceof Error ? reason.message : `${reason}`
   }
 
   static describeRefusal({ inspectionResult }: RefusedInit) {
