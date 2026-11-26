@@ -1,3 +1,4 @@
+import { log } from '@clack/prompts'
 import { cac } from 'cac'
 import { handleCliError } from '../error-handler'
 import type { RunParserInput } from './parser.types'
@@ -9,6 +10,14 @@ const runMatchedCommand = async (cli: ReturnType<typeof cac>) => {
 
     return CliExitCode.Success
   } catch (error) {
+    // A missing or surplus argument is the person's typo, not a bug.
+    if (error instanceof Error && error.name === 'CACError') {
+      log.error(error.message)
+      cli.outputHelp()
+
+      return CliExitCode.Failure
+    }
+
     return handleCliError(error)
   }
 }

@@ -12,7 +12,7 @@ export const dequeueNextCommand = (db: BunSQLiteDatabase, now: number) =>
       .select()
       .from(command)
       .where(isNull(command.consumedAt))
-      .orderBy(asc(command.createdAt))
+      .orderBy(asc(command.createdAt), asc(command.id))
       .limit(1)
       .get()
 

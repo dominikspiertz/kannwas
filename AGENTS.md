@@ -156,10 +156,15 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Name an operation with the verb its siblings use for that effect (`create*`, `update*`, `find*By*`);
   keep one word per concept across type, function, callback and spec title, and never reuse a taken
   word (`dispatch`, `event`, `judgment`).
+- Name an id that stands alone for its entity (`ticketId`, `ticketExternalId`); on the entity, in a
+  function already named for it (`findTicketByExternalId(db, externalId)`) and in a short destructure
+  from it, the entity is already said, so the name stays bare.
 - Make a member optional only where its absence is handled: declare it once at the source, derive it
   elsewhere, resolve the fallback in the one caller that needs a value.
 - Do not write an optional call with a fallback (`(await cb?.(x)) ?? y`): make the function a required
   parameter, or resolve its absence once at the boundary with a default value.
+- Cast to a boolean with `!!value`, never `Boolean(value)`; cast to a string with a template literal
+  (`` `${value}` ``), never `String(value)`.
 - Write "one or more" as a non-empty tuple and one loop, never a first element plus a special case.
 - Inline a value used once, unless its name says what the literal does not (a magic value, a long
   message).
