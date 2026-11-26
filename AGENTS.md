@@ -153,6 +153,16 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   caller does not fetch rows to hand them down. Pass only what the callee cannot know. A fact several
   functions need lives as state on the row they already load (`ticket.status`), not as a set a caller
   builds.
+- Name an operation with the verb its siblings use for that effect (`create*`, `update*`, `find*By*`);
+  keep one word per concept across type, function, callback and spec title, and never reuse a taken
+  word (`dispatch`, `event`, `judgment`).
+- Make a member optional only where its absence is handled: declare it once at the source, derive it
+  elsewhere, resolve the fallback in the one caller that needs a value.
+- Write "one or more" as a non-empty tuple and one loop, never a first element plus a special case.
+- Inline a value used once, unless its name says what the literal does not (a magic value, a long
+  message).
+- Parse a known format with the runtime's built-in, then a package; ignore unknown keys in what an
+  agent sends, reject them in config.
 - Derive a type from its owner: `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>`, `Pick`/`Omit`.
 - Declare object shapes as `interface` and compose with `extends`. Use `type` for unions, mapped and
   conditional types, and function signatures.
