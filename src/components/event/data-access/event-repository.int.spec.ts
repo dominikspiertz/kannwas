@@ -7,7 +7,7 @@ import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestEvent } from './event.fixtures'
-import { appendEvent, findEventsByRunId } from './event-repository'
+import { createEvent, findEventsByRunId } from './event-repository'
 
 describe('event-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -32,10 +32,10 @@ describe('event-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('appends an event that is then found by its run', () => {
+  it('creates an event that is then found by its run', () => {
     const payload = createTestEvent({ runId })
 
-    appendEvent(db, payload)
+    createEvent(db, payload)
     const found = findEventsByRunId(db, runId)
 
     expect(found).toEqual([payload])
@@ -45,8 +45,8 @@ describe('event-repository', () => {
     const second = createTestEvent({ runId, seq: 2 })
     const first = createTestEvent({ runId, seq: 1 })
 
-    appendEvent(db, second)
-    appendEvent(db, first)
+    createEvent(db, second)
+    createEvent(db, first)
     const found = findEventsByRunId(db, runId)
 
     expect(found).toEqual([first, second])

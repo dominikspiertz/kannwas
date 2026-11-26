@@ -34,6 +34,7 @@ export const runTick = async (
 
   const dispatch = dispatchTickets(store, {
     ...dispatchInput,
+    board,
     config,
     currentRuns,
     definition,

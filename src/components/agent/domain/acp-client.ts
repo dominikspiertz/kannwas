@@ -1,9 +1,11 @@
-import type { ClientContext, SessionConfigOption } from '@agentclientprotocol/sdk'
+import type { ClientContext, PromptResponse, SessionConfigOption } from '@agentclientprotocol/sdk'
 import { client, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
 import type {
+  PromptSessionInput,
   RunAcpSessionInput,
   RunAcpSessionResult,
   SetConfigOptionsInput,
+  TalkToHarnessInput,
 } from './acp-client.types'
 import { AgentRunError } from './agent.errors'
 import { AgentRunProblem } from './agent.types'
@@ -47,9 +49,23 @@ const setConfigOptions = async (
   }
 }
 
+const promptSession = async (
+  context: ClientContext,
+  { sessionId, startTurn, text }: PromptSessionInput
+) => {
+  startTurn()
+
+  const { stopReason } = await context.request(methods.agent.session.prompt, {
+    prompt: [{ text, type: 'text' }],
+    sessionId,
+  })
+
+  return stopReason
+}
+
 const talkToHarness = async (
   context: ClientContext,
-  { agent, cwd, prompt, provider, signal }: Omit<RunAcpSessionInput, 'onEvent'>
+  { agent, cwd, prompts, provider, signal, startTurn }: TalkToHarnessInput
 ) => {
   const { configOptions: providerOptions = [], createSessionMeta, id: providerId } = provider
 
@@ -81,10 +97,18 @@ const talkToHarness = async (
   signal.addEventListener('abort', cancelTurn, { once: true })
 
   try {
-    const { stopReason } = await context.request(methods.agent.session.prompt, {
-      prompt: [{ text: prompt, type: 'text' }],
-      sessionId,
-    })
+    // A prompt is sent only after a turn that ended on its own, so the first one counts as sent
+    // after one. The list holds at least one prompt, so the loop sets the stop reason.
+    let stopReason: PromptResponse['stopReason'] = 'end_turn'
+
+    for (const text of prompts) {
+      if (stopReason !== 'end_turn') {
+        break
+      }
+
+      // The turns are sequential: each prompt waits for the answer to the one before it.
+      stopReason = await promptSession(context, { sessionId, startTurn, text })
+    }
 
     return { sessionId, stopReason }
   } finally {
@@ -94,16 +118,16 @@ const talkToHarness = async (
 }
 
 /**
- * Starts the harness of a provider, talks ACP to it over its standard input and output for one
- * prompt, and ends it again. The model and the grants of the agent file go into the session, and
- * the signal cancels the turn. A tool the agent asks for without a grant is
+ * Starts the harness of a provider, talks ACP to it over its standard input and output for its
+ * prompts in turn, and ends it again. The model and the grants of the agent file go into
+ * the session, and the signal cancels the turn. A tool the agent asks for without a grant is
  * refused and listed in the result.
  */
 export const runAcpSession = async ({
   agent,
   cwd,
   onEvent,
-  prompt,
+  prompts,
   provider,
   signal,
 }: RunAcpSessionInput): Promise<RunAcpSessionResult> => {
@@ -142,7 +166,16 @@ export const runAcpSession = async ({
         return refusePermission(params)
       })
       .connectWith(ndJsonStream(harnessInput, harness.stdout), context =>
-        talkToHarness(context, { agent, cwd, prompt, provider, signal })
+        talkToHarness(context, {
+          agent,
+          cwd,
+          prompts,
+          provider,
+          signal,
+          startTurn: () => {
+            message = ''
+          },
+        })
       )
 
     return { ...talkToHarnessResult, deniedTools, message }

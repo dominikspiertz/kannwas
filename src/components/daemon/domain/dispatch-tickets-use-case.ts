@@ -7,6 +7,7 @@ import { findTicketsByStageIds, updateTicket } from '../../ticket'
 import { createRunPrompt, judgeDispatch } from './dispatch-service'
 import { DispatchState } from './dispatch-service.types'
 import type { DispatchTicketsInput, DispatchTicketsResult } from './dispatch-tickets-use-case.types'
+import { routeTicketOnBoard } from './route-ticket-on-board-use-case'
 
 const failureCount = 2
 
@@ -37,7 +38,16 @@ const watchRun = async (
  */
 export const dispatchTickets = (
   store: Store,
-  { config, definition, currentRuns, pid, projectDir, signal, ...callbacks }: DispatchTicketsInput
+  {
+    board,
+    config,
+    definition,
+    currentRuns,
+    pid,
+    projectDir,
+    signal,
+    ...callbacks
+  }: DispatchTicketsInput
 ): DispatchTicketsResult => {
   const stageIds = config.stages.filter(({ agent }) => agent).map(({ id }) => id)
   const dispatchTicketsResult: DispatchTicketsResult = { stalledTickets: [], startedTickets: [] }
@@ -72,6 +82,8 @@ export const dispatchTickets = (
       const runPromise = startRun(store, {
         config,
         definition,
+        onJudgment: async judgedRun =>
+          await routeTicketOnBoard({ ...judgedRun, board, projectDir }),
         pid,
         projectDir,
         prompt: createRunPrompt(ticket),

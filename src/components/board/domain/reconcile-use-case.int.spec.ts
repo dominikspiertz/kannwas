@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { TicketStatus } from '../../../db'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { findTicketByExternalId } from '../../ticket'
+import { findTicketByExternalId, updateTicket } from '../../ticket'
 import { createTestBoard, createTestBoardTicket } from './board.fixtures'
 import type { Board } from './board.types'
 import { reconcileBoard } from './reconcile-use-case'
@@ -41,7 +42,12 @@ describe('reconcile-use-case', () => {
       const boardTicket = createTestBoardTicket({ status: firstStage.label })
       const board = createTestBoard({ tickets: [boardTicket] })
 
-      const { adoptedTickets } = await reconcileBoard(db, { board, now, projectDir, stages })
+      const { adoptedTickets } = await reconcileBoard(db, {
+        board,
+        now,
+        projectDir,
+        stages,
+      })
 
       expect(adoptedTickets.map(({ externalId }) => externalId)).toEqual([boardTicket.id])
     })
@@ -52,7 +58,12 @@ describe('reconcile-use-case', () => {
       })
       await reconcileBoard(db, { board, now, projectDir, stages })
 
-      const { adoptedTickets } = await reconcileBoard(db, { board, now, projectDir, stages })
+      const { adoptedTickets } = await reconcileBoard(db, {
+        board,
+        now,
+        projectDir,
+        stages,
+      })
 
       expect(adoptedTickets).toEqual([])
     })
@@ -61,7 +72,12 @@ describe('reconcile-use-case', () => {
       const boardTicket = createTestBoardTicket({ status: 'Nowhere' })
       const board = createTestBoard({ tickets: [boardTicket] })
 
-      const { unmappedBoardTickets } = await reconcileBoard(db, { board, now, projectDir, stages })
+      const { unmappedBoardTickets } = await reconcileBoard(db, {
+        board,
+        now,
+        projectDir,
+        stages,
+      })
 
       expect(unmappedBoardTickets).toEqual([boardTicket])
     })
@@ -98,6 +114,17 @@ describe('reconcile-use-case', () => {
           boardStageId: secondStage.id,
           stageId: secondStage.id,
         })
+      })
+
+      it('leaves a ticket alone while a run works on it', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        const { id } = findTicketByExternalId(db, boardTicket.id) ?? { id: '' }
+        updateTicket(db, id, { status: TicketStatus.Working })
+        tickets[0] = { ...boardTicket, status: secondStage.label }
+
+        await reconcileTestBoard(board)
+
+        expect(findTicketByExternalId(db, boardTicket.id)?.stageId).toBe(firstStage.id)
       })
 
       it('reports the ticket it moved', async () => {

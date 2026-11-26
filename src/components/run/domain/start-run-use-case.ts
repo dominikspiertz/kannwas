@@ -1,23 +1,29 @@
-import type { Event, Run, Store } from '../../../db'
-import { EventKind, RunOutcome, RunStopReason } from '../../../db'
+import type { Run, Store } from '../../../db'
+import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { convertDurationToMs, convertToError, createId } from '../../../shared/utils'
 import type { AgentEvent } from '../../agent'
 import { runAgent } from '../../agent'
 import { findStageAgent, StageAgentState } from '../../definition'
-import { appendEvent } from '../../event'
+import { updateTicketInStage } from '../../ticket'
 import { countRunsByTicketIdAndStageId, createRun } from '../data-access'
-import { createEventPayload } from './event-service'
+import { judgeVerdict } from './judge-verdict-service'
 import { acquireLease, refreshLease } from './lease-service'
+import { parseVerdict } from './parse-verdict-service'
+import { recordAgentEvent, recordDeniedTools, recordJudgment } from './record-run-event-use-case'
 import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'
 import { classifyRunStopReason } from './run-service'
 import { settleRun } from './settle-run-use-case'
 import type {
+  ConcludeTurnInput,
   ExecuteRunInput,
+  JudgeTurnInput,
   OpenRunInput,
+  RequireStopReasonInput,
   StartRunInput,
   StartRunResult,
 } from './start-run-use-case.types'
+import { createVerdictPrompt } from './verdict-prompt-service'
 
 const createRunWithLease = (
   store: Store,
@@ -41,44 +47,70 @@ const createRunWithLease = (
     })
 
     acquireLease(store, { now, pid, runId: run.id, ticketId, ttl })
+    updateTicketInStage(store, ticketId, stageId, { status: TicketStatus.Working, updatedAt: now })
 
     return run
   })
 
-// Every event of a run takes the next seq, so the order the agent reported is the order stored.
-const createEventRecorder = (store: Store, runId: Run['id']) => {
-  let seq = 0
+const judgeTurn = ({ config, message, run, ticket }: JudgeTurnInput) =>
+  judgeVerdict({
+    maxReworks: config.policy.runs.maxReworks,
+    parseVerdictResult: parseVerdict(message),
+    reworkCount: ticket.reworkCount,
+    stageId: run.stageId,
+    stages: config.stages,
+  })
 
-  const recordEvent = (payload: Pick<Event, 'kind' | 'payload'>) => {
-    appendEvent(store, { ...payload, at: Date.now(), id: createId(), runId, seq })
-    seq += 1
+// A stop nobody asked for and no refused tool behind it is a failure, so the stall rule sees it.
+const requireStopReason = ({ runId, ...classifyInput }: RequireStopReasonInput) => {
+  const stopReason = classifyRunStopReason(classifyInput)
+
+  if (!stopReason) {
+    throw new RunStartError({ problem: RunStartProblem.Interrupted, runId })
   }
 
-  return {
-    noteDeniedTools: (deniedTools: string[]) => {
-      for (const deniedTool of deniedTools) {
-        recordEvent({ kind: EventKind.Note, payload: JSON.stringify({ deniedTool }) })
-      }
-    },
-    recordAgentEvent: (agentEvent: AgentEvent) => {
-      const eventPayload = createEventPayload(agentEvent)
+  return stopReason
+}
 
-      if (eventPayload) {
-        recordEvent(eventPayload)
-      }
-    },
+const failRun = (store: Store, run: Run, error: Error) =>
+  settleRun(store, run, {
+    error: error.message,
+    outcome: RunOutcome.Failed,
+    stopReason: RunStopReason.Error,
+  })
+
+// Only a turn that ended on its own has a verdict to read. Any other stop leaves the ticket with a
+// person, as before.
+const concludeTurn = async (
+  store: Store,
+  { agentName, onJudgment, stopReason, ...judgeInput }: ConcludeTurnInput
+) => {
+  const judgment = stopReason === RunStopReason.EndTurn ? judgeTurn(judgeInput) : undefined
+
+  if (judgment) {
+    await onJudgment?.({ agentName, judgment, run: judgeInput.run, ticket: judgeInput.ticket })
+    // Recorded after the judgment is written, so a write that fails leaves no report of a judgment
+    // that never happened.
+    recordJudgment(store, { judgment, runId: judgeInput.run.id })
   }
+
+  return settleRun(store, judgeInput.run, {
+    nextStageId: judgment?.stage?.id,
+    outcome: judgment?.outcome ?? RunOutcome.Halted,
+    reworkCount: judgment?.reworkCount,
+    stopReason,
+    ticketStatus: judgment?.ticketStatus,
+  })
 }
 
 // Settling a run frees its lease, whether the turn ends or fails. A turn that fails closes the run as
 // failed and throws again.
 const executeRun = async (
   store: Store,
-  { agent, projectDir, run, sessionPrompt, signal, ttl }: ExecuteRunInput
+  { agent, projectDir, prompts, run, signal, ttl, ...turnInput }: ExecuteRunInput
 ) => {
   const leaseLossController = new AbortController()
   let isLeaseLost = false
-  const { noteDeniedTools, recordAgentEvent } = createEventRecorder(store, run.id)
 
   // The heartbeat is every event the agent reports, so a run that says nothing expires. A lease that
   // is gone cannot be renewed, so the agent is stopped instead of working on without one.
@@ -90,7 +122,7 @@ const executeRun = async (
       return
     }
 
-    recordAgentEvent(agentEvent)
+    recordAgentEvent(store, { agentEvent, runId: run.id })
   }
 
   try {
@@ -102,7 +134,7 @@ const executeRun = async (
       agent,
       onEvent: observeEvent,
       projectDir,
-      prompt: sessionPrompt,
+      prompts,
       signal: AbortSignal.any([signal, leaseLossController.signal]),
     })
 
@@ -110,29 +142,25 @@ const executeRun = async (
       throw new RunStartError({ problem: RunStartProblem.LeaseLost, runId: run.id })
     }
 
-    noteDeniedTools(deniedTools)
+    recordDeniedTools(store, { deniedTools, runId: run.id })
 
-    const stopReason = classifyRunStopReason({
+    const stopReason = requireStopReason({
       agentStopReason,
       deniedTools,
       isStopRequested: signal.aborted,
+      runId: run.id,
     })
 
-    // A stop nobody asked for and no refused tool behind it is a failure, so the stall rule sees it.
-    if (!stopReason) {
-      throw new RunStartError({ problem: RunStartProblem.Interrupted, runId: run.id })
-    }
-
-    // No verdict is read from the message yet, so a turn that ended counts as halted.
-    const closedRun = settleRun(store, run, { outcome: RunOutcome.Halted, stopReason })
+    const closedRun = await concludeTurn(store, {
+      ...turnInput,
+      message,
+      run,
+      stopReason,
+    })
 
     return { message, run: closedRun }
   } catch (error) {
-    settleRun(store, run, {
-      error: convertToError(error).message,
-      outcome: RunOutcome.Failed,
-      stopReason: RunStopReason.Error,
-    })
+    failRun(store, run, convertToError(error))
 
     throw error
   }
@@ -140,15 +168,15 @@ const executeRun = async (
 
 /**
  * Runs the agent of the stage a ticket stands in, once, under the definition the caller holds. The
- * caller has read the ticket and parsed the config; this does not look at the store again for
- * them. The run row and the lease of the ticket are written first; the prompt is the system prompt
- * of the definition, when it has one, the agent prompt and the prompt of the run. Every event the
- * agent reports is stored and keeps the lease alive. The run is closed when the turn ends, as
- * halted until a verdict is read, or as failed when the turn throws. The lease is released either way.
+ * caller has read the ticket and parsed the config. The run row and the lease are written first.
+ * When the work turn ends on its own, the agent is asked for its verdict in a fixed follow-up of
+ * the same session; the verdict is judged, handed to `onJudgment` and only then stored, so the
+ * board is written before the store. A missing or invalid verdict leaves the run halted, any
+ * other stop halts it too, and a throw closes it as failed. The lease is released in every case.
  */
 export const startRun = async (
   store: Store,
-  { config, definition, pid, projectDir, prompt, signal, ticket }: StartRunInput
+  { config, definition, onJudgment, pid, projectDir, prompt, signal, ticket }: StartRunInput
 ): Promise<StartRunResult> => {
   const stageAgentResult = findStageAgent({ ...definition, config }, ticket.stageId)
 
@@ -175,10 +203,18 @@ export const startRun = async (
 
   return await executeRun(store, {
     agent: { ...agent, timeout: agent.timeout ?? timeout },
+    agentName: agent.name,
+    config,
+    onJudgment,
     projectDir,
+    // The work, then the fixed request for the verdict, in the same session.
+    prompts: [
+      [systemPrompt, agentPrompt, prompt].filter(Boolean).join('\n\n'),
+      createVerdictPrompt({ stageId: ticket.stageId, stages: config.stages }),
+    ],
     run,
-    sessionPrompt: [systemPrompt, agentPrompt, prompt].filter(Boolean).join('\n\n'),
     signal,
+    ticket,
     ttl,
   })
 }

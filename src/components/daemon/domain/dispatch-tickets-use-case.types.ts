@@ -1,5 +1,6 @@
 import type { Definition, Run, Ticket } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
+import type { Board } from '../../board'
 import type { ResolvedConfig } from '../../definition'
 
 /**
@@ -9,6 +10,10 @@ import type { ResolvedConfig } from '../../definition'
 export type CurrentRuns = Map<Ticket['id'], Promise<void>>
 
 export interface DispatchTicketsInput {
+  /**
+   * Where the judgment of a run is written.
+   */
+  board: Board
   config: ResolvedConfig
   definition: Definition
   currentRuns: CurrentRuns

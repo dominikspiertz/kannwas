@@ -34,7 +34,7 @@ describe('run-agent-use-case', () => {
         agent,
         onEvent: () => undefined,
         projectDir,
-        prompt: 'hi',
+        prompts: ['hi'],
         signal,
       })
 
@@ -51,7 +51,7 @@ describe('run-agent-use-case', () => {
         agent,
         onEvent: () => controller.abort(),
         projectDir,
-        prompt: 'hang',
+        prompts: ['hang'],
         signal: controller.signal,
       })
 
@@ -63,7 +63,7 @@ describe('run-agent-use-case', () => {
         agent: { ...agent, timeout: '300ms' },
         onEvent: () => undefined,
         projectDir,
-        prompt: 'hang',
+        prompts: ['hang'],
         signal,
       })
 
@@ -77,7 +77,7 @@ describe('run-agent-use-case', () => {
         agent,
         onEvent: () => undefined,
         projectDir,
-        prompt: 'hi',
+        prompts: ['hi'],
         signal,
       })
 

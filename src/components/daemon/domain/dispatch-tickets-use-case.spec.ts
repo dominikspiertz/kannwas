@@ -5,6 +5,7 @@ import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/t
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import * as Agent from '../../agent'
 import { AgentProviderId } from '../../agent'
+import { createTestBoard } from '../../board/domain/board.fixtures'
 import { adoptConfig, loadDefinition } from '../../definition'
 import {
   createTestAgent,
@@ -69,6 +70,7 @@ describe('dispatch-tickets-use-case', () => {
 
       return dispatchTickets(db, {
         ...definition,
+        board: createTestBoard(),
         currentRuns,
         onRunClosed,
         onRunError,
@@ -137,7 +139,10 @@ describe('dispatch-tickets-use-case', () => {
 
       expect(runAgentSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          prompt: expect.stringContaining(`Work on ticket ${ticket.externalId}`),
+          prompts: [
+            expect.stringContaining(`Work on ticket ${ticket.externalId}`),
+            expect.any(String),
+          ],
         })
       )
     })

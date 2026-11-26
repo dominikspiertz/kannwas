@@ -24,7 +24,7 @@ describe('acp-client', () => {
         agent: { model: 'b', tools: ['Read'] },
         cwd,
         onEvent: event => events.push(event),
-        prompt: 'hello',
+        prompts: ['hello'],
         provider: testProvider,
         signal: new AbortController().signal,
         ...overrides,
@@ -46,8 +46,23 @@ describe('acp-client', () => {
     })
 
     it('hands the prompt to the agent', async () => {
-      const result = await run({ prompt: 'reverse the word' })
+      const result = await run({ prompts: ['reverse the word'] })
       expect(result.message).toContain('prompt=reverse the word')
+    })
+
+    it('asks the follow-up in the same session when the first turn ends on its own', async () => {
+      const result = await run({ prompts: ['work first', 'now report'] })
+      expect(result.message).toContain('prompt=now report')
+    })
+
+    it('answers with the follow-up alone, not with the first turn', async () => {
+      const result = await run({ prompts: ['work first', 'now report'] })
+      expect(result.message).not.toContain('work first')
+    })
+
+    it('sends one prompt when there is no other', async () => {
+      const result = await run({ prompts: ['work first'] })
+      expect(result.message).toContain('prompt=work first')
     })
 
     it('sets the model of the agent file and the options of the provider', async () => {
@@ -91,7 +106,7 @@ describe('acp-client', () => {
     })
 
     it('refuses a tool that was not granted and lists it', async () => {
-      const result = await run({ prompt: 'ask' })
+      const result = await run({ prompts: ['ask'] })
 
       expect(result).toMatchObject({
         deniedTools: ['Bash'],
@@ -100,7 +115,7 @@ describe('acp-client', () => {
     })
 
     it('cancels a request that has nothing to refuse it with', async () => {
-      const result = await run({ prompt: 'ask-only' })
+      const result = await run({ prompts: ['ask-only'] })
       expect(result.message).toContain('outcome=cancelled')
     })
 
@@ -109,7 +124,7 @@ describe('acp-client', () => {
 
       const result = await run({
         onEvent: () => controller.abort(),
-        prompt: 'hang',
+        prompts: ['hang'],
         signal: controller.signal,
       })
 

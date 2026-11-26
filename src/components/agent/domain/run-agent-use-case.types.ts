@@ -6,7 +6,7 @@ export interface RunAgentSetup extends AgentSetup {
   timeout?: string
 }
 
-export interface RunAgentInput extends Pick<RunAcpSessionInput, 'onEvent' | 'prompt'> {
+export interface RunAgentInput extends Pick<RunAcpSessionInput, 'onEvent' | 'prompts'> {
   agent: RunAgentSetup
   projectDir: string
   /**

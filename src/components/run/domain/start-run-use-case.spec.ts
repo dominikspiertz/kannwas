@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { YAML } from 'bun'
 import type { Definition, Ticket } from '../../../db'
 import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
@@ -83,6 +83,15 @@ describe('start-run-use-case', () => {
 
     const startStoppedForTicket = () => startForTicket({ signal: AbortSignal.abort() })
 
+    const findAgentEvents = (runId: string) =>
+      findEventsByRunId(db, runId).filter(({ kind }) => kind !== EventKind.Report)
+
+    const endWithVerdict = (verdict: Record<string, unknown>) =>
+      runAgentSpy.mockReset().mockResolvedValueOnce({
+        ...turnResult,
+        message: `Done.\n\n\`\`\`json\n${JSON.stringify({ reason: 'Because.', report: 'Report.', ...verdict })}\n\`\`\``,
+      })
+
     const findRunRows = () =>
       db.$client
         .query<{ error: string | null; outcome: string; stopReason: string }, []>(
@@ -134,7 +143,7 @@ describe('start-run-use-case', () => {
       })
     })
 
-    it('closes the run as halted, because no verdict is read yet', async () => {
+    it('closes the run as halted, because its message holds no verdict', async () => {
       const { run } = await startForTicket()
 
       expect(run).toMatchObject({
@@ -237,7 +246,9 @@ describe('start-run-use-case', () => {
       await startForTicket()
 
       expect(runAgentSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ prompt: `${testSystemPrompt}\n\n${instructions}\n\n${prompt}` })
+        expect.objectContaining({
+          prompts: [`${testSystemPrompt}\n\n${instructions}\n\n${prompt}`, expect.any(String)],
+        })
       )
     })
 
@@ -245,7 +256,7 @@ describe('start-run-use-case', () => {
       await startForTicket({ definition: { ...definition, systemPrompt: '' } })
 
       expect(runAgentSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ prompt: `${instructions}\n\n${prompt}` })
+        expect.objectContaining({ prompts: [`${instructions}\n\n${prompt}`, expect.any(String)] })
       )
     })
 
@@ -268,6 +279,19 @@ describe('start-run-use-case', () => {
       const { run } = await startForTicket()
 
       expect(heldLease).toMatchObject({ pid, runId: run.id, ticketId })
+    })
+
+    it('marks the ticket as working while the agent works', async () => {
+      let workingStatus: Ticket['status'] | undefined
+      runAgentSpy.mockReset().mockImplementationOnce(() => {
+        workingStatus = findTicketById(db, ticketId)?.status
+
+        return Promise.resolve(turnResult)
+      })
+
+      await startForTicket()
+
+      expect(workingStatus).toBe(TicketStatus.Working)
     })
 
     it('renews the lease on every event the agent reports', async () => {
@@ -302,7 +326,7 @@ describe('start-run-use-case', () => {
       })
 
       const { run } = await startForTicket()
-      const storedEvents = findEventsByRunId(db, run.id).map(({ kind, seq }) => [kind, seq])
+      const storedEvents = findAgentEvents(run.id).map(({ kind, seq }) => [kind, seq])
 
       expect(storedEvents).toEqual([
         [EventKind.Message, 0],
@@ -318,7 +342,7 @@ describe('start-run-use-case', () => {
       })
 
       const { run } = await startForTicket()
-      const storedEvents = findEventsByRunId(db, run.id)
+      const storedEvents = findAgentEvents(run.id)
 
       expect(storedEvents).toEqual([])
     })
@@ -331,7 +355,7 @@ describe('start-run-use-case', () => {
       })
 
       const { run } = await startForTicket()
-      const storedEvents = findEventsByRunId(db, run.id).map(({ kind, payload, seq }) => [
+      const storedEvents = findAgentEvents(run.id).map(({ kind, payload, seq }) => [
         kind,
         payload,
         seq,
@@ -341,6 +365,164 @@ describe('start-run-use-case', () => {
         [EventKind.Message, JSON.stringify(messageEvent), 0],
         [EventKind.Note, JSON.stringify({ deniedTool: 'Bash' }), 1],
       ])
+    })
+
+    describe('when the agent ends with a verdict', () => {
+      beforeEach(() => {
+        ticket = updateTicket(db, ticketId, { reworkCount: 0 })
+      })
+
+      it('closes the run as advanced and moves the ticket on after a pass', async () => {
+        endWithVerdict({ verdict: 'pass' })
+
+        const { run } = await startForTicket()
+
+        expect(run.outcome).toBe(RunOutcome.Advanced)
+      })
+
+      it('leaves the ticket in the next stage, free to run, after a pass', async () => {
+        endWithVerdict({ verdict: 'pass' })
+
+        await startForTicket()
+
+        expect(findTicketById(db, ticketId)).toMatchObject({
+          stageId: 'review',
+          status: TicketStatus.None,
+        })
+      })
+
+      it('counts a rework and hands the ticket to a person when no stage is before', async () => {
+        endWithVerdict({ verdict: 'rework' })
+
+        await startForTicket()
+
+        expect(findTicketById(db, ticketId)).toMatchObject({
+          reworkCount: 1,
+          stageId,
+          status: TicketStatus.AwaitingHuman,
+        })
+      })
+
+      it('goes where a rework is routed', async () => {
+        endWithVerdict({ route_to: 'review', verdict: 'rework' })
+
+        await startForTicket()
+
+        expect(findTicketById(db, ticketId)).toMatchObject({
+          reworkCount: 1,
+          stageId: 'review',
+          status: TicketStatus.None,
+        })
+      })
+
+      it('hands the ticket to a person at the rework that passes the cap', async () => {
+        ticket = updateTicket(db, ticketId, { reworkCount: config.policy.runs.maxReworks })
+        endWithVerdict({ route_to: 'review', verdict: 'rework' })
+
+        await startForTicket()
+
+        expect(findTicketById(db, ticketId)).toMatchObject({
+          stageId,
+          status: TicketStatus.AwaitingHuman,
+        })
+      })
+
+      it('keeps the stage and the rework count of a run that ended without a verdict', async () => {
+        ticket = updateTicket(db, ticketId, { reworkCount: 2 })
+
+        await startForTicket()
+
+        expect(findTicketById(db, ticketId)).toMatchObject({ reworkCount: 2, stageId })
+      })
+
+      it('holds a blocked ticket as blocked', async () => {
+        endWithVerdict({ verdict: 'blocked' })
+
+        await startForTicket()
+
+        expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.BlockedExternal)
+      })
+
+      it('records the judgment as a report of the run', async () => {
+        endWithVerdict({ verdict: 'pass' })
+
+        const { run } = await startForTicket()
+        const reports = findEventsByRunId(db, run.id).filter(
+          ({ kind }) => kind === EventKind.Report
+        )
+
+        expect(reports).toHaveLength(1)
+      })
+
+      it('hands the judged run over while the run is still open', async () => {
+        endWithVerdict({ verdict: 'pass' })
+        let openRunCount = 0
+
+        await startForTicket({
+          onJudgment: () => {
+            openRunCount = findOpenRunsByTicketId(db, ticketId).length
+
+            return Promise.resolve()
+          },
+        })
+
+        expect(openRunCount).toBe(1)
+      })
+
+      it('hands over the stage the ticket goes to', async () => {
+        endWithVerdict({ verdict: 'pass' })
+        const onJudgment = mock(() => Promise.resolve())
+
+        await startForTicket({ onJudgment })
+
+        expect(onJudgment).toHaveBeenCalledWith(
+          expect.objectContaining({
+            judgment: expect.objectContaining({ stage: { id: 'review', label: 'Review' } }),
+          })
+        )
+      })
+
+      it('asks the agent for its verdict in a follow-up that names the stages', async () => {
+        endWithVerdict({ verdict: 'pass' })
+
+        await startForTicket()
+
+        expect(runAgentSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            prompts: [expect.any(String), expect.stringContaining('- `review` (Review)')],
+          })
+        )
+      })
+
+      it('hands over the name of the agent', async () => {
+        endWithVerdict({ verdict: 'pass' })
+        const onJudgment = mock(() => Promise.resolve())
+
+        await startForTicket({ onJudgment })
+
+        expect(onJudgment).toHaveBeenCalledWith(expect.objectContaining({ agentName: agent.name }))
+      })
+
+      it('hands over nothing for a turn that did not end on its own', async () => {
+        runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'refusal' })
+        const onJudgment = mock(() => Promise.resolve())
+
+        await startForTicket({ onJudgment })
+
+        expect(onJudgment).not.toHaveBeenCalled()
+      })
+
+      it('closes the run as failed and leaves the ticket in its stage when the judgment cannot be written', async () => {
+        endWithVerdict({ verdict: 'pass' })
+        const failure = new Error('board down')
+
+        await startForTicket({ onJudgment: () => Promise.reject(failure) }).catch(() => undefined)
+
+        expect(findTicketById(db, ticketId)).toMatchObject({
+          stageId,
+          status: TicketStatus.Errored,
+        })
+      })
     })
 
     describe('when the turn fails', () => {

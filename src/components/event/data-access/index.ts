@@ -1,1 +1,1 @@
-export { appendEvent, findEventsByRunId } from './event-repository'
+export { countEventsByRunId, createEvent, findEventsByRunId } from './event-repository'

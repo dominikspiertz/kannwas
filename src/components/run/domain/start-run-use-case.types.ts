@@ -1,6 +1,21 @@
-import type { Definition, Run, Ticket } from '../../../db'
+import type { Definition, Run, RunStopReason, Ticket } from '../../../db'
 import type { RunAgentInput } from '../../agent'
 import type { Agent, ResolvedConfig } from '../../definition'
+import type { ClassifyRunStopReasonInput } from './run-service.types'
+import type { VerdictJudgment } from './verdict.types'
+
+/**
+ * A run the daemon judged: what it made of the end of the run, before the run is closed.
+ */
+export interface JudgedRun {
+  /**
+   * The display name of the agent that ran, which the board shows as the author of the report.
+   */
+  agentName: Agent['name']
+  judgment: VerdictJudgment
+  run: Run
+  ticket: Ticket
+}
 
 export interface StartRunInput {
   /**
@@ -8,6 +23,12 @@ export interface StartRunInput {
    */
   config: ResolvedConfig
   definition: Definition
+  /**
+   * Called with the judged run for a turn that ended on its own, after it is recorded and before the
+   * run is closed. It writes the judgment where it is needed, such as the board. A throw closes the
+   * run as failed and leaves the ticket where it was.
+   */
+  onJudgment?: (judgedRun: JudgedRun) => Promise<void>
   pid: number
   projectDir: RunAgentInput['projectDir']
   signal: RunAgentInput['signal']
@@ -29,12 +50,29 @@ export interface OpenRunInput extends Pick<Run, 'definitionHash' | 'stageId' | '
   ttl: number
 }
 
-export interface ExecuteRunInput extends Pick<RunAgentInput, 'agent' | 'projectDir'> {
+export interface ExecuteRunInput
+  extends Pick<RunAgentInput, 'agent' | 'projectDir'>,
+    Pick<StartRunInput, 'config' | 'onJudgment' | 'ticket'>,
+    Pick<JudgedRun, 'agentName'>,
+    Pick<RunAgentInput, 'prompts'> {
   run: Run
-  /**
-   * The system prompt, the agent prompt and the prompt of the run, joined.
-   */
-  sessionPrompt: string
   signal: AbortSignal
   ttl: number
+}
+
+export interface JudgeTurnInput extends Pick<ExecuteRunInput, 'config' | 'run' | 'ticket'> {
+  /**
+   * What the agent answered when it was asked for its verdict.
+   */
+  message: string
+}
+
+export interface ConcludeTurnInput
+  extends JudgeTurnInput,
+    Pick<ExecuteRunInput, 'agentName' | 'onJudgment'> {
+  stopReason: RunStopReason
+}
+
+export interface RequireStopReasonInput extends ClassifyRunStopReasonInput {
+  runId: Run['id']
 }

@@ -1,4 +1,5 @@
 import type { Store } from '../../../db'
+import { TicketStatus } from '../../../db'
 import { createTicket, findTicketByExternalId, updateTicket } from '../../ticket'
 import { judgeBoardMove, summarizeBoardMoves } from './board-move-service'
 import type { ApplyBoardMoveResult, JudgeBoardMoveResult } from './board-move-service.types'
@@ -40,14 +41,16 @@ export const reconcileBoard = async (
 ): Promise<ReconcileBoardResult> => {
   const boardTickets = await board.snapshot(projectDir)
 
-  const judgeBoardMoveResults = boardTickets.map(boardTicket =>
-    judgeBoardMove({
-      boardTicket,
-      now,
-      stages,
-      ticket: findTicketByExternalId(store, boardTicket.id),
-    })
-  )
+  // A ticket a run works on is left alone: the run writes its own move to the board before it settles,
+  // and taking that over now would drop the stage and the rework count the run is about to store.
+  // What changed meanwhile is taken over on the first tick after the run ends.
+  const judgeBoardMoveResults = boardTickets.map(boardTicket => {
+    const ticket = findTicketByExternalId(store, boardTicket.id)
+
+    return ticket?.status === TicketStatus.Working
+      ? { state: BoardMoveState.Unchanged }
+      : judgeBoardMove({ boardTicket, now, stages, ticket })
+  })
 
   const applyBoardMoveResults = judgeBoardMoveResults.map(judgeBoardMoveResult =>
     applyBoardMove(store, judgeBoardMoveResult)
