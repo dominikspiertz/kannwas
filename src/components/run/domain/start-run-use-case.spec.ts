@@ -462,7 +462,7 @@ describe('start-run-use-case', () => {
           onJudgment: () => {
             openRunCount = findOpenRunsByTicketId(db, ticketId).length
 
-            return Promise.resolve()
+            return Promise.resolve(true)
           },
         })
 
@@ -471,7 +471,7 @@ describe('start-run-use-case', () => {
 
       it('hands over the stage the ticket goes to', async () => {
         endWithVerdict({ verdict: 'pass' })
-        const onJudgment = mock(() => Promise.resolve())
+        const onJudgment = mock(() => Promise.resolve(true))
 
         await startForTicket({ onJudgment })
 
@@ -494,9 +494,33 @@ describe('start-run-use-case', () => {
         )
       })
 
+      it('keeps the ticket in its stage for a person when the judgment was not routed', async () => {
+        endWithVerdict({ verdict: 'pass' })
+
+        await startForTicket({ onJudgment: () => Promise.resolve(false) })
+
+        expect(findTicketById(db, ticketId)).toMatchObject({
+          stageId,
+          status: TicketStatus.AwaitingHuman,
+        })
+      })
+
+      it('records the hold, not the move, when the judgment was not routed', async () => {
+        endWithVerdict({ verdict: 'pass' })
+
+        const { run } = await startForTicket({ onJudgment: () => Promise.resolve(false) })
+        const [report] = findEventsByRunId(db, run.id).filter(
+          ({ kind }) => kind === EventKind.Report
+        )
+
+        expect(JSON.parse(report?.payload ?? '{}')).toMatchObject({
+          ticketStatus: TicketStatus.AwaitingHuman,
+        })
+      })
+
       it('hands over the name of the agent', async () => {
         endWithVerdict({ verdict: 'pass' })
-        const onJudgment = mock(() => Promise.resolve())
+        const onJudgment = mock(() => Promise.resolve(true))
 
         await startForTicket({ onJudgment })
 
@@ -505,7 +529,7 @@ describe('start-run-use-case', () => {
 
       it('hands over nothing for a turn that did not end on its own', async () => {
         runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'refusal' })
-        const onJudgment = mock(() => Promise.resolve())
+        const onJudgment = mock(() => Promise.resolve(true))
 
         await startForTicket({ onJudgment })
 

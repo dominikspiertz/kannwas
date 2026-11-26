@@ -25,10 +25,11 @@ export interface StartRunInput {
   definition: Definition
   /**
    * Called with the judged run for a turn that ended on its own, after it is recorded and before the
-   * run is closed. It writes the judgment where it is needed, such as the board. A throw closes the
-   * run as failed and leaves the ticket where it was.
+   * run is closed. It writes the judgment where it is needed, such as the board. It answers whether
+   * the ticket was routed to the stage of the judgment: when it was not, the ticket stays in its stage
+   * and waits for a person. A throw closes the run as failed and leaves the ticket where it was.
    */
-  onJudgment?: (judgedRun: JudgedRun) => Promise<void>
+  onJudgment?: (judgedRun: JudgedRun) => Promise<boolean>
   pid: number
   projectDir: RunAgentInput['projectDir']
   signal: RunAgentInput['signal']

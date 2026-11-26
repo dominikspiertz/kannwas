@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { RunOutcome, TicketStatus } from '../../../db'
-import { judgeVerdict } from './judge-verdict-service'
+import { holdJudgment, judgeVerdict } from './judge-verdict-service'
 import type { JudgeVerdictInput } from './judge-verdict-service.types'
 import { VerdictKind, VerdictState } from './verdict.types'
 import type { Verdict } from './verdict-schema.types'
@@ -156,6 +156,25 @@ describe('judge-verdict-service', () => {
           ticketStatus: TicketStatus.AwaitingHuman,
         })
       })
+    })
+  })
+
+  describe('holdJudgment', () => {
+    it('keeps the ticket in its stage and holds it for a person when the judgment moved it', () => {
+      const judgment = holdJudgment(judge(createVerdict()))
+
+      expect(judgment).toMatchObject({
+        stage: undefined,
+        ticketStatus: TicketStatus.AwaitingHuman,
+      })
+    })
+
+    it('leaves a judgment that moves nothing as it is', () => {
+      const blockedJudgment = judge(createVerdict({ verdict: VerdictKind.Blocked }))
+
+      const heldJudgment = holdJudgment(blockedJudgment)
+
+      expect(heldJudgment).toBe(blockedJudgment)
     })
   })
 })

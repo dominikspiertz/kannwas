@@ -95,6 +95,16 @@ const judgeFoundVerdict = (input: JudgeFoundVerdictInput): VerdictJudgment => {
 }
 
 /**
+ * The judgment of a run whose move to another stage was not written, because a person changed the
+ * card on the board meanwhile: the ticket stays in its stage and waits for a person. A judgment
+ * that moves nothing stays as it is.
+ */
+export const holdJudgment = (judgment: VerdictJudgment): VerdictJudgment =>
+  judgment.stage
+    ? { ...judgment, stage: undefined, ticketStatus: TicketStatus.AwaitingHuman }
+    : judgment
+
+/**
  * What a run's verdict does to its ticket. The daemon records the flow and does not police it: the
  * agent names the stage, and the only check is that it is one. Without a `route_to` a pass goes one
  * stage on and a rework one back. A move to an earlier stage is a rework only when the agent says so,

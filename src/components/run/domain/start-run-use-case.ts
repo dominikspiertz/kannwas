@@ -6,7 +6,7 @@ import { runAgent } from '../../agent'
 import { findStageAgent, StageAgentState } from '../../definition'
 import { updateTicketInStage } from '../../ticket'
 import { countRunsByTicketIdAndStageId, createRun } from '../data-access'
-import { judgeVerdict } from './judge-verdict-service'
+import { holdJudgment, judgeVerdict } from './judge-verdict-service'
 import { acquireLease, refreshLease } from './lease-service'
 import { parseVerdict } from './parse-verdict-service'
 import { recordAgentEvent, recordDeniedTools, recordJudgment } from './record-run-event-use-case'
@@ -86,20 +86,30 @@ const concludeTurn = async (
   { agentName, onJudgment, stopReason, ...judgeInput }: ConcludeTurnInput
 ) => {
   const judgment = stopReason === RunStopReason.EndTurn ? judgeTurn(judgeInput) : undefined
+  let settledJudgment = judgment
 
   if (judgment) {
-    await onJudgment?.({ agentName, judgment, run: judgeInput.run, ticket: judgeInput.ticket })
+    const isRouted =
+      (await onJudgment?.({
+        agentName,
+        judgment,
+        run: judgeInput.run,
+        ticket: judgeInput.ticket,
+      })) ?? true
+
+    settledJudgment = isRouted ? judgment : holdJudgment(judgment)
+
     // Recorded after the judgment is written, so a write that fails leaves no report of a judgment
     // that never happened.
-    recordJudgment(store, { judgment, runId: judgeInput.run.id })
+    recordJudgment(store, { judgment: settledJudgment, runId: judgeInput.run.id })
   }
 
   return settleRun(store, judgeInput.run, {
-    nextStageId: judgment?.stage?.id,
-    outcome: judgment?.outcome ?? RunOutcome.Halted,
-    reworkCount: judgment?.reworkCount,
+    nextStageId: settledJudgment?.stage?.id,
+    outcome: settledJudgment?.outcome ?? RunOutcome.Halted,
+    reworkCount: settledJudgment?.reworkCount,
     stopReason,
-    ticketStatus: judgment?.ticketStatus,
+    ticketStatus: settledJudgment?.ticketStatus,
   })
 }
 

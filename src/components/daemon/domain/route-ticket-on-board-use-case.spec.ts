@@ -73,6 +73,38 @@ describe('route-ticket-on-board-use-case', () => {
       )
     })
 
+    it('answers that the ticket was routed when the card is untouched', async () => {
+      const isRouted = await routeTicketOnBoard(createInput())
+      expect(isRouted).toBe(true)
+    })
+
+    it('answers that the ticket was not routed when a person changed the card', async () => {
+      const isRouted = await routeTicketOnBoard(
+        createInput({}, { ...boardTicket, status: 'To Do' })
+      )
+      expect(isRouted).toBe(false)
+    })
+
+    it('says in the comment that the ticket stays when the move was skipped', async () => {
+      const input = createInput({}, { ...boardTicket, status: 'To Do' })
+      const updateTicket = spyOn(input.board, 'updateTicket')
+
+      await routeTicketOnBoard(input)
+
+      expect(updateTicket).toHaveBeenCalledWith(
+        projectDir,
+        expect.objectContaining({ comment: expect.stringContaining('stays') })
+      )
+    })
+
+    it('answers that the ticket was routed when it stays and a person changed the card', async () => {
+      const input = createInput({ stage: undefined }, { ...boardTicket, status: 'To Do' })
+
+      const isRouted = await routeTicketOnBoard(input)
+
+      expect(isRouted).toBe(true)
+    })
+
     it('leaves the column alone when the ticket stays', async () => {
       const input = createInput({ stage: undefined })
       const updateTicket = spyOn(input.board, 'updateTicket')
