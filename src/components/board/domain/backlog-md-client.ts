@@ -1,3 +1,4 @@
+import type { FilePath } from '../../../shared/utils'
 import { readBacklogMdConfigFile } from './backlog-md-config-client'
 import { parseBacklogMdConfig } from './backlog-md-config-service'
 import { BacklogMdConfigState } from './backlog-md-config-service.types'
@@ -40,6 +41,32 @@ const tool: BoardTool = {
 
 const name = 'backlog-md'
 
+// Backlog.md reads a standalone `---` line in a comment as its own separator, so a comment keeps the
+// lines of a report and turns that one into a rule Markdown draws.
+const commentSeparatorPattern = /^---$/gmu
+
+const runBacklogMd = async (projectDir: FilePath, args: string[]) => {
+  const runToolResult = await runTool({ args, executable: tool.executable, projectDir })
+
+  if (!runToolResult.hasRun) {
+    throw new BoardUnavailableError({
+      message: runToolResult.message,
+      problem: BoardProblem.ToolBroken,
+      tool,
+    })
+  }
+
+  if (runToolResult.exitCode !== 0) {
+    throw new BoardUnavailableError({
+      message: runToolResult.stderr.trim() || `exit code ${runToolResult.exitCode}`,
+      problem: BoardProblem.ToolBroken,
+      tool,
+    })
+  }
+
+  return runToolResult.stdout
+}
+
 const snapshot: Board['snapshot'] = async projectDir => {
   const source = await inspectSource(projectDir)
 
@@ -59,29 +86,9 @@ const snapshot: Board['snapshot'] = async projectDir => {
     })
   }
 
-  const runToolResult = await runTool({
-    args: ['task', 'list', '--json'],
-    executable: tool.executable,
-    projectDir,
-  })
+  const stdout = await runBacklogMd(projectDir, ['task', 'list', '--json'])
 
-  if (!runToolResult.hasRun) {
-    throw new BoardUnavailableError({
-      message: runToolResult.message,
-      problem: BoardProblem.ToolBroken,
-      tool,
-    })
-  }
-
-  if (runToolResult.exitCode !== 0) {
-    throw new BoardUnavailableError({
-      message: runToolResult.stderr.trim() || `exit code ${runToolResult.exitCode}`,
-      problem: BoardProblem.ToolBroken,
-      tool,
-    })
-  }
-
-  const parseBacklogMdTaskListResult = parseBacklogMdTaskList(runToolResult.stdout)
+  const parseBacklogMdTaskListResult = parseBacklogMdTaskList(stdout)
 
   if (parseBacklogMdTaskListResult.state === BacklogMdTaskListState.Invalid) {
     throw new BoardUnavailableError({
@@ -94,4 +101,16 @@ const snapshot: Board['snapshot'] = async projectDir => {
   return parseBacklogMdTaskListResult.tickets
 }
 
-export const backlogMdBoard: Board = { inspectSource, name, snapshot, tool }
+const updateTicket: Board['updateTicket'] = async (projectDir, { author, comment, id, status }) => {
+  const statusArgs = status ? ['--status', status] : []
+  const commentArgs = [
+    '--comment',
+    comment.replace(commentSeparatorPattern, '***'),
+    '--comment-author',
+    author,
+  ]
+
+  await runBacklogMd(projectDir, ['task', 'edit', id, ...statusArgs, ...commentArgs])
+}
+
+export const backlogMdBoard: Board = { inspectSource, name, snapshot, tool, updateTicket }

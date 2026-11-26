@@ -47,6 +47,25 @@ export interface BoardTicket {
   title: string
 }
 
+/**
+ * What Kannwas changes on one ticket of the board in one write. Nothing else on the ticket is touched.
+ */
+export interface BoardTicketChange {
+  /**
+   * Who the comment is from: the display name of the agent that ran.
+   */
+  author: string
+  /**
+   * Added to the ticket as a comment, so the board keeps what each run reported.
+   */
+  comment: string
+  id: BoardTicket['id']
+  /**
+   * The board's own label for the column the ticket moves to. Absent when the ticket stays.
+   */
+  status?: BoardTicket['status']
+}
+
 export interface Board {
   name: string
   /**
@@ -58,6 +77,11 @@ export interface Board {
    * Every ticket on the board. Throws BoardUnavailableError when the source or the program cannot be used.
    */
   snapshot: (projectDir: FilePath) => Promise<BoardTicket[]>
+  /**
+   * Writes the change to the ticket of the board. Throws BoardUnavailableError when the program
+   * cannot be used or refuses the change.
+   */
+  updateTicket: (projectDir: FilePath, payload: BoardTicketChange) => Promise<void>
 }
 
 export const BoardProblem = {

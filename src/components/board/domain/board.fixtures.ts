@@ -49,4 +49,5 @@ export const createTestBoard = ({
   name,
   snapshot: async () => tickets,
   tool,
+  updateTicket: async () => undefined,
 })

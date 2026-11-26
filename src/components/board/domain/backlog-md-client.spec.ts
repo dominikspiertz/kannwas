@@ -100,4 +100,104 @@ describe('backlog-md-client', () => {
       )
     })
   })
+
+  describe('backlogMdBoard.updateTicket', () => {
+    const projectDir = '/project'
+    const ranTool: RunToolResult = { exitCode: 0, hasRun: true, stderr: '', stdout: '' }
+
+    it('moves the ticket and leaves the comment in one edit, run in the project directory', async () => {
+      const runTool = spyOn(ToolClient, 'runTool').mockResolvedValueOnce(ranTool)
+
+      await backlogMdBoard.updateTicket(projectDir, {
+        author: 'GLaDOS',
+        comment: 'Report.',
+        id: 'TASK-7',
+        status: 'Test',
+      })
+
+      expect(runTool).toHaveBeenCalledWith({
+        args: [
+          'task',
+          'edit',
+          'TASK-7',
+          '--status',
+          'Test',
+          '--comment',
+          'Report.',
+          '--comment-author',
+          'GLaDOS',
+        ],
+        executable: 'backlog',
+        projectDir,
+      })
+    })
+
+    it('signs the comment with the author it is given', async () => {
+      const runTool = spyOn(ToolClient, 'runTool').mockResolvedValueOnce(ranTool)
+
+      await backlogMdBoard.updateTicket(projectDir, {
+        author: 'GLaDOS',
+        comment: 'Report.',
+        id: 'TASK-7',
+      })
+
+      expect(runTool).toHaveBeenCalledWith(
+        expect.objectContaining({
+          args: expect.arrayContaining(['--comment-author', 'GLaDOS']),
+        })
+      )
+    })
+
+    it('leaves the column alone when no status is given', async () => {
+      const runTool = spyOn(ToolClient, 'runTool').mockResolvedValueOnce(ranTool)
+
+      await backlogMdBoard.updateTicket(projectDir, {
+        author: 'GLaDOS',
+        comment: 'Report.',
+        id: 'TASK-7',
+      })
+
+      expect(runTool).toHaveBeenCalledWith(
+        expect.objectContaining({ args: expect.not.arrayContaining(['--status']) })
+      )
+    })
+
+    it('turns a standalone separator of the report into a rule, which the comment reserves', async () => {
+      const runTool = spyOn(ToolClient, 'runTool').mockResolvedValueOnce(ranTool)
+
+      const [separator, rule] = ['---', '***']
+
+      await backlogMdBoard.updateTicket(projectDir, {
+        author: 'GLaDOS',
+        comment: `First\n${separator}\nSecond`,
+        id: 'TASK-7',
+      })
+
+      expect(runTool).toHaveBeenCalledWith(
+        expect.objectContaining({ args: expect.arrayContaining([`First\n${rule}\nSecond`]) })
+      )
+    })
+
+    it('throws when the program refuses the change', async () => {
+      spyOn(ToolClient, 'runTool').mockResolvedValueOnce({
+        ...ranTool,
+        exitCode: 1,
+        stderr: 'Unknown status "Nowhere"\n',
+      })
+
+      const writeRefusedChange = () =>
+        backlogMdBoard.updateTicket(projectDir, {
+          author: 'GLaDOS',
+          comment: 'Report.',
+          id: 'TASK-7',
+          status: 'Nowhere',
+        })
+
+      await expect(writeRefusedChange()).rejects.toThrow(
+        expect.objectContaining({
+          unavailableBoard: expect.objectContaining({ problem: BoardProblem.ToolBroken }),
+        })
+      )
+    })
+  })
 })

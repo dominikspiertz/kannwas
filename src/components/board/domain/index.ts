@@ -3,6 +3,7 @@ export type {
   AcceptanceCriteria,
   Board,
   BoardTicket,
+  BoardTicketChange,
   BoardTool,
   InspectSourceResult,
   UnavailableBoard,
