@@ -149,6 +149,10 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   The one exception is an object whose key order is the output (`createStages` feeds `config.yaml`).
 - Put a blank line before and after a statement that spans several lines, and before a `return` or
   `throw` that follows other statements.
+- Keep functions self-contained: a function that holds the store reads what it needs from it, and a
+  caller does not fetch rows to hand them down. Pass only what the callee cannot know. A fact several
+  functions need lives as state on the row they already load (`ticket.status`), not as a set a caller
+  builds.
 - Derive a type from its owner: `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>`, `Pick`/`Omit`.
 - Declare object shapes as `interface` and compose with `extends`. Use `type` for unions, mapped and
   conditional types, and function signatures.
