@@ -13,7 +13,7 @@ describe('adopt.errors', () => {
       [
         'an agent without a file',
         [{ agent: 'implementer', problem: AgentProblem.Missing }],
-        'The agent files cannot be used: agent implementer has no file.',
+        'The agent files cannot be used: agent implementer has no file with that id.',
       ],
       [
         'an agent in several files',
@@ -44,7 +44,7 @@ describe('adopt.errors', () => {
             problem: AgentProblem.Invalid,
           },
         ],
-        'The agent files cannot be used: agent implementer has no file, broken.md is not a valid agent file (YAML Parse error: Unexpected token).',
+        'The agent files cannot be used: agent implementer has no file with that id, broken.md is not a valid agent file (YAML Parse error: Unexpected token).',
       ],
     ])('says what is wrong with %s', (_, problems, message) => {
       const error = new AdoptionRefusedError({ problems, state: AdoptionState.AgentsRefused })

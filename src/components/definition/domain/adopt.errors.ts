@@ -21,7 +21,7 @@ export class AdoptionRefusedError extends AppError {
         return `${agentFileProblem.fileName} is not a valid agent file (${issues.join('; ')})`
       }
       case AgentProblem.Missing:
-        return `agent ${agentFileProblem.agent} has no file`
+        return `agent ${agentFileProblem.agent} has no file with that id`
       default:
         return agentFileProblem satisfies never
     }

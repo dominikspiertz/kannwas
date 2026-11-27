@@ -155,7 +155,7 @@ describe('tick-notice-service', () => {
         {
           level: NoticeLevel.Warn,
           message:
-            'Kept the current definition. The agent files cannot be used: agent implementer has no file.',
+            'Kept the current definition. The agent files cannot be used: agent implementer has no file with that id.',
         },
       ])
     })
