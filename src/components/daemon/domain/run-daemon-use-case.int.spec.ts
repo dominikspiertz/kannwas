@@ -205,7 +205,7 @@ describe('run-daemon-use-case', () => {
 
       expect(onNotice).toHaveBeenCalledWith({
         level: NoticeLevel.Error,
-        message: 'A tick failed: backlog failed The daemon keeps running and ticks again.',
+        message: 'A tick failed: backlog failed. The daemon keeps running and ticks again.',
       })
     })
 
@@ -221,7 +221,7 @@ describe('run-daemon-use-case', () => {
 
       expect(onNotice).toHaveBeenCalledWith({
         level: NoticeLevel.Error,
-        message: 'A tick failed: database is locked The daemon keeps running and ticks again.',
+        message: 'A tick failed: database is locked. The daemon keeps running and ticks again.',
       })
     })
 

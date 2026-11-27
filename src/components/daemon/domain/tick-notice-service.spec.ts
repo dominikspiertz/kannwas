@@ -265,13 +265,16 @@ describe('tick-notice-service', () => {
   })
 
   describe('createTickErrorNotices', () => {
-    it('says the daemon goes on', () => {
-      const notices = createTickErrorNotices(new Error('backlog failed'))
+    it.each([
+      ['a message without a full stop', 'backlog failed', 'backlog failed'],
+      ['a message that ends with a full stop', 'backlog is gone.', 'backlog is gone'],
+    ])('says the daemon goes on after %s', (_description, errorMessage, toldMessage) => {
+      const notices = createTickErrorNotices(new Error(errorMessage))
 
       expect(notices).toEqual([
         {
           level: NoticeLevel.Error,
-          message: 'A tick failed: backlog failed The daemon keeps running and ticks again.',
+          message: `A tick failed: ${toldMessage}. The daemon keeps running and ticks again.`,
         },
       ])
     })
@@ -287,7 +290,7 @@ describe('tick-notice-service', () => {
       expect(notices).toEqual([
         {
           level: NoticeLevel.Error,
-          message: 'A tick failed: agents unreadable The daemon keeps running and ticks again.',
+          message: 'A tick failed: agents unreadable. The daemon keeps running and ticks again.',
         },
       ])
     })

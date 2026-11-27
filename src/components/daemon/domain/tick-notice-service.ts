@@ -10,6 +10,7 @@ import type { Notice } from './tick-notice-service.types'
 import { NoticeLevel } from './tick-notice-service.types'
 
 const hashLength = 8
+const trailingStop = /\.$/
 
 const createAdoptionNotices = (
   adoption: AdoptConfigResult,
@@ -128,7 +129,7 @@ export const createTickErrorNotices = (
   return [
     {
       level: NoticeLevel.Error,
-      message: `A tick failed: ${error.message} The daemon keeps running and ticks again.`,
+      message: `A tick failed: ${error.message.replace(trailingStop, '')}. The daemon keeps running and ticks again.`,
     },
   ]
 }
