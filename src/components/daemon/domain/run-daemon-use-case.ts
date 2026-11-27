@@ -23,6 +23,7 @@ import { RunDaemonState } from './run-daemon-use-case.types'
 import { runTick } from './run-tick-use-case'
 import {
   createReadyNotices,
+  createReleaseErrorNotice,
   createRunClosedNotice,
   createRunErrorNotice,
   createTickErrorNotices,
@@ -69,6 +70,20 @@ const runTickAndCaptureOutcome = async (
     }
 
     return { adoptionState, errorMessage: tickError.message }
+  }
+}
+
+// A store another process holds at the stop must not hide how the daemon stopped, or keep the
+// store open: the row it leaves names a dead pid, and the next daemon takes it over.
+const releaseDaemonOrWarn = (
+  store: Store,
+  pid: Daemon['pid'],
+  onNotice: RunDaemonInput['onNotice']
+) => {
+  try {
+    releaseDaemon(store, pid)
+  } catch (error) {
+    onNotice(createReleaseErrorNotice(convertToError(error)))
   }
 }
 
@@ -161,7 +176,7 @@ export const runDaemon = async ({
   } finally {
     runController.abort()
     await Promise.allSettled(currentRuns.values().map(({ promise }) => promise))
-    releaseDaemon(store, pid)
+    releaseDaemonOrWarn(store, pid, onNotice)
     closeStore(store)
   }
 }

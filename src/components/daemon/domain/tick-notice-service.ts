@@ -133,3 +133,12 @@ export const createTickErrorNotices = (
     },
   ]
 }
+
+/**
+ * What a person reads when the daemon could not remove its row from the store as it stopped. The
+ * row names a pid that no longer lives, which the next daemon takes over.
+ */
+export const createReleaseErrorNotice = (error: Error): Notice => ({
+  level: NoticeLevel.Warn,
+  message: `Could not release the lock: ${error.message.replace(trailingStop, '')}. The next "kannwas up" takes it over.`,
+})

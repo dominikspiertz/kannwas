@@ -21,6 +21,7 @@ import { createTestLease } from '../../run/data-access/lease.fixtures'
 import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createTicket, findTicketByExternalId } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
+import * as DaemonDataAccess from '../data-access'
 import { claimDaemon, findDaemon, releaseDaemon } from '../data-access'
 import { createTestDaemon } from '../data-access/daemon.fixtures'
 import { DaemonProblem } from './daemon.types'
@@ -179,6 +180,24 @@ describe('run-daemon-use-case', () => {
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       expect(snapshot.mock.calls).toEqual([[projectDir]])
+    })
+
+    it('tells it when the store is busy as the daemon stops', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      spyOn(DaemonDataAccess, 'releaseDaemon').mockImplementationOnce(() => {
+        throw new Error('database is locked')
+      })
+      useBoard(board)
+
+      const daemon = runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      await expect(daemon).resolves.toEqual({ state: RunDaemonState.Stopped })
+      expect(onNotice).toHaveBeenCalledWith({
+        level: NoticeLevel.Warn,
+        message:
+          'Could not release the lock: database is locked. The next "kannwas up" takes it over.',
+      })
     })
 
     it('keeps ticking after a tick fails', async () => {
