@@ -110,13 +110,19 @@ describe('acp-client', () => {
       ])
     })
 
-    it('refuses a tool that was not granted and lists it', async () => {
+    it('refuses a tool that was not granted', async () => {
       const result = await run({ prompts: ['ask'] })
+      expect(result.message).toContain('outcome=reject_once')
+    })
 
-      expect(result).toMatchObject({
-        deniedTools: ['Bash'],
-        message: expect.stringContaining('outcome=reject_once'),
-      })
+    it('lists a refused tool by the name the harness gave it, not by the title of the call', async () => {
+      const result = await run({ prompts: ['ask'] })
+      expect(result.deniedTools).toEqual(['Bash'])
+    })
+
+    it('lists a refused tool by the title of the call when the harness gives no name', async () => {
+      const result = await run({ prompts: ['ask-untold'] })
+      expect(result.deniedTools).toEqual(['bash'])
     })
 
     it('cancels a request that has nothing to refuse it with', async () => {

@@ -16,7 +16,7 @@ describe('registry-service', () => {
       expect(provider).toMatchObject({ id: AgentProviderId.Opencode })
     })
 
-    it('hands the grants of an agent file to claude-code in its own spelling', () => {
+    it('has claude-code run the granted tools without asking', () => {
       const provider = findProviderById(AgentProviderId.ClaudeCode)
 
       const sessionMeta = provider?.createSessionMeta?.({
@@ -24,7 +24,45 @@ describe('registry-service', () => {
         tools: ['Read', 'Write'],
       })
 
-      expect(sessionMeta).toEqual({ claudeCode: { options: { allowedTools: ['Read', 'Write'] } } })
+      expect(sessionMeta).toMatchObject({
+        claudeCode: { options: { allowedTools: ['Read', 'Write'] } },
+      })
+    })
+
+    it('offers the claude-code model no built-in tool beyond the grants', () => {
+      const provider = findProviderById(AgentProviderId.ClaudeCode)
+
+      const sessionMeta = provider?.createSessionMeta?.({
+        model: 'sonnet',
+        tools: ['Read', 'Write'],
+      })
+
+      expect(sessionMeta).toMatchObject({ claudeCode: { options: { tools: ['Read', 'Write'] } } })
+    })
+
+    it('offers the claude-code model the tool of a grant that has a pattern', () => {
+      const provider = findProviderById(AgentProviderId.ClaudeCode)
+
+      const sessionMeta = provider?.createSessionMeta?.({
+        model: 'sonnet',
+        tools: ['Bash(git status)', 'Bash(git diff:*)', 'Read'],
+      })
+
+      expect(sessionMeta).toMatchObject({ claudeCode: { options: { tools: ['Bash', 'Read'] } } })
+    })
+
+    it('offers the claude-code model no built-in tool when the agent file grants none', () => {
+      const provider = findProviderById(AgentProviderId.ClaudeCode)
+      const sessionMeta = provider?.createSessionMeta?.({ model: 'sonnet', tools: [] })
+
+      expect(sessionMeta).toMatchObject({ claudeCode: { options: { tools: [] } } })
+    })
+
+    it('keeps the MCP servers of the settings files from claude-code', () => {
+      const provider = findProviderById(AgentProviderId.ClaudeCode)
+      const sessionMeta = provider?.createSessionMeta?.({ model: 'sonnet', tools: [] })
+
+      expect(sessionMeta).toMatchObject({ claudeCode: { options: { strictMcpConfig: true } } })
     })
 
     it('points claude-code at the Claude CLI on the PATH', () => {

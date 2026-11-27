@@ -1,16 +1,19 @@
 import type {
   AgentContext,
-  PermissionOption,
   PromptResponse,
   RequestPermissionRequest,
   RequestPermissionResponse,
   SessionConfigOption,
 } from '@agentclientprotocol/sdk'
 import { agent, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
+import type { AskForBashInput } from './agent.fixtures.types'
 import type { AgentProvider } from './agent.types'
 import { AgentProviderId } from './agent.types'
 
 const sessionId = 'fake-session'
+// Claude Code titles a call of Bash with the command line, not with the name of the tool.
+const bashCommand = 'touch proof.txt'
+const bashCallId = 'call-1'
 // The test agent serves one session in a process of its own, so it keeps what it is told here.
 const chosenOptions: Record<string, string> = {}
 let sessionMeta: unknown
@@ -54,13 +57,33 @@ const say = async (client: AgentContext, text: string) => {
   })
 }
 
-const askForBash = async (client: AgentContext, options: Pick<PermissionOption, 'kind'>[]) => {
+const askForBash = async (
+  client: AgentContext,
+  { hasToolName, options }: AskForBashInput
+): Promise<void> => {
+  // Claude Code reports the tool call before it asks (it does so for a granted tool whose call
+  // is outside its pattern) and names the tool only there, beside a title that holds the command
+  // line. Another harness titles the request with the tool.
+  if (hasToolName) {
+    await client.notify(methods.client.session.update, {
+      sessionId,
+      update: {
+        // biome-ignore lint/style/useNamingConvention: ACP reserves the _meta key for extension
+        _meta: { claudeCode: { toolName: 'Bash' } },
+        sessionUpdate: 'tool_call',
+        status: 'pending',
+        title: bashCommand,
+        toolCallId: bashCallId,
+      },
+    })
+  }
+
   const { outcome } = await client.request<RequestPermissionResponse, RequestPermissionRequest>(
     methods.client.session.requestPermission,
     {
       options: options.map(({ kind }) => ({ kind, name: kind, optionId: kind })),
       sessionId,
-      toolCall: { title: 'Bash', toolCallId: 'call-1' },
+      toolCall: { title: hasToolName ? bashCommand : 'bash', toolCallId: bashCallId },
     }
   )
 
@@ -95,13 +118,16 @@ const takeTurn = async (client: AgentContext, text: string): Promise<PromptRespo
   )
 
   if (text.includes('ask-only')) {
-    await askForBash(client, [{ kind: 'allow_once' }])
+    await askForBash(client, { hasToolName: true, options: [{ kind: 'allow_once' }] })
 
     return { stopReason: 'end_turn' }
   }
 
   if (text.includes('ask')) {
-    await askForBash(client, [{ kind: 'allow_once' }, { kind: 'reject_once' }])
+    await askForBash(client, {
+      hasToolName: !text.includes('ask-untold'),
+      options: [{ kind: 'allow_once' }, { kind: 'reject_once' }],
+    })
   }
 
   return { stopReason: 'end_turn' }
@@ -123,8 +149,9 @@ export const createTestAgentProvider = (overrides: Partial<AgentProvider> = {}):
 /**
  * Serves an ACP agent on the standard input and output of this process, the real thing at the other
  * end of the pipe for a spec. What the prompt says picks what it does:
- * ask asks for permission to run Bash with a refusal on offer, ask-only asks with nothing to
- * refuse it with, and hang reports a tool call and waits to be cancelled.
+ * ask asks for permission to run Bash with a refusal on offer and names the tool as Claude Code
+ * does, ask-untold asks the same without naming it, ask-only asks with nothing to refuse it with,
+ * and hang reports a tool call and waits to be cancelled.
  */
 export const serveTestAgent = () => {
   agent({ name: 'test-agent' })

@@ -1,4 +1,9 @@
-import type { ClientContext, PromptResponse, SessionConfigOption } from '@agentclientprotocol/sdk'
+import type {
+  ClientContext,
+  PromptResponse,
+  SessionConfigOption,
+  ToolCallId,
+} from '@agentclientprotocol/sdk'
 import { client, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
 import type {
   PromptSessionInput,
@@ -8,9 +13,11 @@ import type {
   TalkToHarnessInput,
 } from './acp-client.types'
 import { AgentRunError } from './agent.errors'
+import type { AgentEvent } from './agent.types'
 import { AgentRunProblem } from './agent.types'
 import { createHarnessEnv } from './environment-service'
 import { refusePermission } from './permission-service'
+import { readToolName } from './tool-call-service'
 
 const listOfferedValues = (option: SessionConfigOption) => {
   // Only a select option has values to choose from, so the union is narrowed before it is taken apart.
@@ -124,11 +131,24 @@ const talkToHarness = async (
   }
 }
 
+const recordToolName = (toolNames: Map<ToolCallId, string>, update: AgentEvent) => {
+  if (update.sessionUpdate !== 'tool_call' && update.sessionUpdate !== 'tool_call_update') {
+    return
+  }
+
+  const toolName = readToolName(update)
+
+  if (toolName) {
+    toolNames.set(update.toolCallId, toolName)
+  }
+}
+
 /**
  * Starts the harness of a provider, talks ACP to it over its standard input and output for its
  * prompts in turn, and ends it again. The model and the grants of the agent file go into
- * the session, and the signal cancels the turn. A tool the agent asks for without a grant is
- * refused and listed in the result.
+ * the session, and the signal cancels the turn. A tool that still asks for permission is refused
+ * and listed in the result: Claude Code offers only the granted tools, so it asks for a granted
+ * tool outside its pattern, and opencode asks for every tool that has no grant.
  */
 export const runAcpSession = async ({
   agent,
@@ -147,6 +167,8 @@ export const runAcpSession = async ({
     stdout: 'pipe',
   })
   const deniedTools: string[] = []
+  // A harness may name the tool only where it reports the call, before it asks for permission.
+  const toolNames = new Map<ToolCallId, string>()
   let message = ''
 
   // The stdin of the harness is a sink with a buffer, not a web stream. Each message is flushed at
@@ -165,10 +187,14 @@ export const runAcpSession = async ({
           message += update.content.text
         }
 
+        recordToolName(toolNames, update)
         onEvent(update)
       })
       .onRequest(methods.client.session.requestPermission, ({ params }) => {
-        deniedTools.push(params.toolCall.title ?? params.toolCall.toolCallId)
+        const { toolCall } = params
+        const { title, toolCallId } = toolCall
+
+        deniedTools.push(readToolName(toolCall) ?? toolNames.get(toolCallId) ?? title ?? toolCallId)
 
         return refusePermission(params)
       })

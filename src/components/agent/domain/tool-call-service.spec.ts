@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'bun:test'
+import { readToolName } from './tool-call-service'
+
+describe('tool-call-service', () => {
+  describe('readToolName', () => {
+    it('reads the tool name that Claude Code puts beside a tool call', () => {
+      const toolName = readToolName({ _meta: { claudeCode: { toolName: 'Bash' } } })
+      expect(toolName).toBe('Bash')
+    })
+
+    it.each([
+      ['a tool call without extension data', {}],
+      ['extension data of another harness', { _meta: { other: { toolName: 'Bash' } } }],
+      ['a tool name that is not text', { _meta: { claudeCode: { toolName: 7 } } }],
+    ])('names no tool for %s', (_description, toolCall) => {
+      const toolName = readToolName(toolCall)
+      expect(toolName).toBeUndefined()
+    })
+  })
+})
