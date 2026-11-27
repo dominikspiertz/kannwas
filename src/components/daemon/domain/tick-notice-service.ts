@@ -4,6 +4,7 @@ import type { FilePath } from '../../../shared/utils'
 import type { AdoptConfigResult } from '../../definition'
 import { AdoptionRefusedError, AdoptionState } from '../../definition'
 import type { ExecutedCommand } from './execute-commands-use-case.types'
+import type { TickOutcome } from './run-daemon-use-case.types'
 import type { RunTickResult } from './run-tick-use-case.types'
 import type { Notice } from './tick-notice-service.types'
 import { NoticeLevel } from './tick-notice-service.types'
@@ -112,7 +113,22 @@ export const createRunErrorNotice = (
   message: `The run on ${externalId} failed: ${error.message}`,
 })
 
-export const createTickErrorNotice = (error: Error): Notice => ({
-  level: NoticeLevel.Error,
-  message: `A tick failed: ${error.message} The daemon keeps running and ticks again.`,
-})
+/**
+ * What a person reads about a tick that failed. A failure repeats on every tick until its cause is
+ * fixed, so it is told once: only when its message differs from the one of the tick before.
+ */
+export const createTickErrorNotices = (
+  error: Error,
+  previousErrorMessage?: TickOutcome['errorMessage']
+): Notice[] => {
+  if (error.message === previousErrorMessage) {
+    return []
+  }
+
+  return [
+    {
+      level: NoticeLevel.Error,
+      message: `A tick failed: ${error.message} The daemon keeps running and ticks again.`,
+    },
+  ]
+}

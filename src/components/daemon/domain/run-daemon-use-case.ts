@@ -2,7 +2,6 @@ import type { Daemon, Store } from '../../../db'
 import { closeStore, migrateStore } from '../../../db'
 import { convertDurationToMs, convertToError } from '../../../shared/utils'
 import { requireBoardByName } from '../../board'
-import type { AdoptionState as AdoptionStateValue } from '../../definition'
 import { AdoptionState, inspectStore, loadConfig } from '../../definition'
 import { sweepAbandonedLeases } from '../../run'
 import { releaseDaemon } from '../data-access'
@@ -15,6 +14,7 @@ import type {
   BootstrapDaemonInput,
   RunDaemonInput,
   RunDaemonResult,
+  TickOutcome,
 } from './run-daemon-use-case.types'
 import { RunDaemonState } from './run-daemon-use-case.types'
 import { runTick } from './run-tick-use-case'
@@ -23,33 +23,40 @@ import {
   createReadyNotices,
   createRunClosedNotice,
   createRunErrorNotice,
-  createTickErrorNotice,
+  createTickErrorNotices,
   createTickNotices,
 } from './tick-notice-service'
 
 const msLockGrace = 30_000
 const msWakeInterval = 250
 
-// A tick that fails is reported and the daemon goes on: the next tick runs the same pass again. The
-// answer is the adoption state to compare the next tick with, so a refusal is told once.
-const runTickAndReport = async (
+/**
+ * Runs a tick and tells what a person should read about it. A tick that fails is reported and the
+ * daemon goes on: the next tick runs the same pass again. The answer is what the next tick compares
+ * itself with, so a refusal or a failure is told once.
+ */
+const runTickAndCaptureOutcome = async (
   store: Store,
   input: RunTickInput,
   onNotice: RunDaemonInput['onNotice'],
-  previousAdoptionState: AdoptionStateValue
-) => {
+  { adoptionState, errorMessage }: TickOutcome
+): Promise<TickOutcome> => {
   try {
     const runTickResult = await runTick(store, input)
 
-    for (const notice of createTickNotices(runTickResult, previousAdoptionState)) {
+    for (const notice of createTickNotices(runTickResult, adoptionState)) {
       onNotice(notice)
     }
 
-    return runTickResult.adoption.state
+    return { adoptionState: runTickResult.adoption.state }
   } catch (error) {
-    onNotice(createTickErrorNotice(convertToError(error)))
+    const tickError = convertToError(error)
 
-    return previousAdoptionState
+    for (const notice of createTickErrorNotices(tickError, errorMessage)) {
+      onNotice(notice)
+    }
+
+    return { adoptionState, errorMessage: tickError.message }
   }
 }
 
@@ -100,7 +107,7 @@ export const runDaemon = async ({
   const ttl = tickInterval + msLockGrace
   const currentRuns: CurrentRuns = new Map()
   const runController = new AbortController()
-  let previousAdoptionState: AdoptionStateValue = AdoptionState.Unchanged
+  let previousOutcome: TickOutcome = { adoptionState: AdoptionState.Unchanged }
   let nextTickAt = Date.now()
 
   try {
@@ -115,7 +122,7 @@ export const runDaemon = async ({
         const now = Date.now()
 
         renewDaemonLock(store, { now, pid, ttl })
-        previousAdoptionState = await runTickAndReport(
+        previousOutcome = await runTickAndCaptureOutcome(
           store,
           {
             board,
@@ -128,7 +135,7 @@ export const runDaemon = async ({
             signal: runController.signal,
           },
           onNotice,
-          previousAdoptionState
+          previousOutcome
         )
         nextTickAt = Date.now() + tickInterval
       }

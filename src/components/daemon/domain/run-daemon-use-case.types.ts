@@ -1,5 +1,6 @@
 import type { Daemon } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
+import type { AdoptConfigResult } from '../../definition'
 import type { Notice } from './tick-notice-service.types'
 
 export const RunDaemonState = {
@@ -11,11 +12,21 @@ export interface RunDaemonInput {
   /**
    * Called with everything a person running the daemon should read: that it is ready, a new
    * definition, a refusal (once), a started run, a run that ended or failed, a stall, a tick that
-   * failed. The wording is made here; the caller only shows it.
+   * failed (once per problem). The wording is made here; the caller only shows it.
    */
   onNotice: (notice: Notice) => void
   projectDir: FilePath
   signal: AbortSignal
+}
+
+/**
+ * What a tick leaves for the next one to compare itself with: the state of the adoption, which a
+ * tick that failed carries over from the one before, and the message of the failure when the tick
+ * failed.
+ */
+export interface TickOutcome {
+  adoptionState: AdoptConfigResult['state']
+  errorMessage?: string
 }
 
 export interface AlreadyRunningDaemon {

@@ -13,7 +13,7 @@ import {
   createReadyNotices,
   createRunClosedNotice,
   createRunErrorNotice,
-  createTickErrorNotice,
+  createTickErrorNotices,
   createTickNotices,
 } from './tick-notice-service'
 import { NoticeLevel } from './tick-notice-service.types'
@@ -264,14 +264,32 @@ describe('tick-notice-service', () => {
     })
   })
 
-  describe('createTickErrorNotice', () => {
+  describe('createTickErrorNotices', () => {
     it('says the daemon goes on', () => {
-      const notice = createTickErrorNotice(new Error('backlog failed'))
+      const notices = createTickErrorNotices(new Error('backlog failed'))
 
-      expect(notice).toEqual({
-        level: NoticeLevel.Error,
-        message: 'A tick failed: backlog failed The daemon keeps running and ticks again.',
-      })
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Error,
+          message: 'A tick failed: backlog failed The daemon keeps running and ticks again.',
+        },
+      ])
+    })
+
+    it('does not repeat a failure it already told', () => {
+      const notices = createTickErrorNotices(new Error('backlog failed'), 'backlog failed')
+      expect(notices).toEqual([])
+    })
+
+    it('says a failure that differs from the one of the tick before', () => {
+      const notices = createTickErrorNotices(new Error('agents unreadable'), 'backlog failed')
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Error,
+          message: 'A tick failed: agents unreadable The daemon keeps running and ticks again.',
+        },
+      ])
     })
   })
 })

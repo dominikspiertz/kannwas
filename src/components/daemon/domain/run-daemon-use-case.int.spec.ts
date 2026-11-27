@@ -47,6 +47,12 @@ describe('run-daemon-use-case', () => {
     return Promise.resolve(tickets)
   }
 
+  const stopAfterFailedTick = (error: Error) => {
+    controller.abort()
+
+    return Promise.reject(error)
+  }
+
   const createBoard = () => createTestBoard({ source: { state: BoardSourceState.Found, statuses } })
 
   const useBoard = (board: ReturnType<typeof createBoard> | undefined) =>
@@ -200,6 +206,37 @@ describe('run-daemon-use-case', () => {
         level: NoticeLevel.Error,
         message: 'A tick failed: backlog failed The daemon keeps running and ticks again.',
       })
+    })
+
+    it('tells a tick that fails the same way once', async () => {
+      const board = createBoard()
+      // The notice that it is ready, and the failure once.
+      const noticeCount = 2
+      spyOn(board, 'snapshot')
+        .mockRejectedValueOnce(new Error('backlog failed'))
+        .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+      useBoard(board)
+
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      expect(onNotice).toHaveBeenCalledTimes(noticeCount)
+    })
+
+    it('tells a failure again when it comes back after a tick that succeeded', async () => {
+      const board = createBoard()
+      // The notice that it is ready, and the failure twice: once, and again after the tick that
+      // succeeded. The failure of the tick between is not told, so the count tells the two apart.
+      const noticeCount = 3
+      spyOn(board, 'snapshot')
+        .mockRejectedValueOnce(new Error('backlog failed'))
+        .mockRejectedValueOnce(new Error('backlog failed'))
+        .mockResolvedValueOnce([])
+        .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+      useBoard(board)
+
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      expect(onNotice).toHaveBeenCalledTimes(noticeCount)
     })
 
     it('waits the tick interval after a tick that failed', async () => {
