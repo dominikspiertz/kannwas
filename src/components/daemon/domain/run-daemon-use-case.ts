@@ -7,6 +7,8 @@ import { sweepAbandonedLeases } from '../../run'
 import { releaseDaemon } from '../data-access'
 import { acquireDaemonLock } from './acquire-daemon-lock-use-case'
 import { AcquireDaemonLockState } from './acquire-daemon-lock-use-case.types'
+import { DaemonUnavailableError } from './daemon.errors'
+import { DaemonProblem } from './daemon.types'
 import type { CurrentRuns } from './dispatch-tickets-use-case.types'
 import { openStore } from './open-store-use-case'
 import { renewDaemonLock } from './renew-daemon-lock-use-case'
@@ -14,11 +16,11 @@ import type {
   BootstrapDaemonInput,
   RunDaemonInput,
   RunDaemonResult,
+  RunTickAndCaptureOutcomeInput,
   TickOutcome,
 } from './run-daemon-use-case.types'
 import { RunDaemonState } from './run-daemon-use-case.types'
 import { runTick } from './run-tick-use-case'
-import type { RunTickInput } from './run-tick-use-case.types'
 import {
   createReadyNotices,
   createRunClosedNotice,
@@ -31,17 +33,20 @@ const msLockGrace = 30_000
 const msWakeInterval = 250
 
 /**
- * Runs a tick and tells what a person should read about it. A tick that fails is reported and the
- * daemon goes on: the next tick runs the same pass again. The answer is what the next tick compares
- * itself with, so a refusal or a failure is told once.
+ * Renews the lock and runs a tick, and tells what a person should read about it. A failing renewal
+ * or tick (a busy store, say) is reported and the daemon goes on: the next tick runs the
+ * same pass again. A lost lock is the one failure that stops the daemon. The answer is what the next
+ * tick compares itself with, so a refusal or a failure is told once.
  */
 const runTickAndCaptureOutcome = async (
   store: Store,
-  input: RunTickInput,
+  { ttl, ...input }: RunTickAndCaptureOutcomeInput,
   onNotice: RunDaemonInput['onNotice'],
   { adoptionState, errorMessage }: TickOutcome
 ): Promise<TickOutcome> => {
   try {
+    renewDaemonLock(store, { now: input.now, pid: input.pid, ttl })
+
     const runTickResult = await runTick(store, input)
 
     for (const notice of createTickNotices(runTickResult, adoptionState)) {
@@ -50,6 +55,13 @@ const runTickAndCaptureOutcome = async (
 
     return { adoptionState: runTickResult.adoption.state }
   } catch (error) {
+    if (
+      error instanceof DaemonUnavailableError &&
+      error.unavailableDaemon.problem === DaemonProblem.LockLost
+    ) {
+      throw error
+    }
+
     const tickError = convertToError(error)
 
     for (const notice of createTickErrorNotices(tickError, errorMessage)) {
@@ -121,7 +133,6 @@ export const runDaemon = async ({
       if (Date.now() >= nextTickAt) {
         const now = Date.now()
 
-        renewDaemonLock(store, { now, pid, ttl })
         previousOutcome = await runTickAndCaptureOutcome(
           store,
           {
@@ -133,6 +144,7 @@ export const runDaemon = async ({
             pid,
             projectDir,
             signal: runController.signal,
+            ttl,
           },
           onNotice,
           previousOutcome

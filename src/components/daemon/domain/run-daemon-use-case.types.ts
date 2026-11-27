@@ -1,6 +1,8 @@
 import type { Daemon } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import type { AdoptConfigResult } from '../../definition'
+import type { DaemonLockInput } from './daemon.types'
+import type { RunTickInput } from './run-tick-use-case.types'
 import type { Notice } from './tick-notice-service.types'
 
 export const RunDaemonState = {
@@ -44,3 +46,5 @@ export interface BootstrapDaemonInput extends Pick<RunDaemonInput, 'onNotice' | 
   pid: Daemon['pid']
   ttl: number
 }
+
+export interface RunTickAndCaptureOutcomeInput extends RunTickInput, Pick<DaemonLockInput, 'ttl'> {}

@@ -24,6 +24,7 @@ import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { claimDaemon, findDaemon, releaseDaemon } from '../data-access'
 import { createTestDaemon } from '../data-access/daemon.fixtures'
 import { DaemonProblem } from './daemon.types'
+import * as RenewDaemonLock from './renew-daemon-lock-use-case'
 import { runDaemon } from './run-daemon-use-case'
 import { RunDaemonState } from './run-daemon-use-case.types'
 import type { Notice } from './tick-notice-service.types'
@@ -205,6 +206,22 @@ describe('run-daemon-use-case', () => {
       expect(onNotice).toHaveBeenCalledWith({
         level: NoticeLevel.Error,
         message: 'A tick failed: backlog failed The daemon keeps running and ticks again.',
+      })
+    })
+
+    it('goes on when the store is busy while it renews its lock', async () => {
+      const board = createBoard()
+      spyOn(RenewDaemonLock, 'renewDaemonLock').mockImplementationOnce(() => {
+        throw new Error('database is locked')
+      })
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      expect(onNotice).toHaveBeenCalledWith({
+        level: NoticeLevel.Error,
+        message: 'A tick failed: database is locked The daemon keeps running and ticks again.',
       })
     })
 
