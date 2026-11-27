@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { Glob } from 'bun'
 import * as Db from '../../../db'
 import { closeStore, locateStore, migrateStore, openStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
-import { resolveInstanceDir } from '../../../shared/utils'
+import * as SharedUtils from '../../../shared/utils'
+import { resolveInstanceDir, writeFileAtomic } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { BoardProblem, BoardSourceState } from '../../board'
@@ -17,12 +19,43 @@ import { InitError } from './init.errors'
 import { initProject } from './init-project-use-case'
 import { InitState } from './init-project-use-case.types'
 import { ProjectState } from './inspect-project-use-case.types'
+import * as InstanceFileClient from './instance-file-client'
+import { listInstanceEntries } from './instance-file-client'
 import { loadConfig } from './load-config-use-case'
 
 const { stages } = createTestConfig()
 const statuses = stages.map(({ label }) => label)
 const board = createTestBoard({ source: { state: BoardSourceState.Found, statuses } })
 const chooseBoard = async () => board
+
+const storeFailureCases: [string, string[]][] = [
+  ['only a folder where a store companion belongs', ['mkdir -p .kannwas/project.db-wal']],
+  [
+    'only a dangling link where the store belongs',
+    ['mkdir .kannwas', 'ln -s missing/project.db .kannwas/project.db'],
+  ],
+  [
+    'files of the person beside a store folder',
+    [
+      'mkdir -p .kannwas/project.db-wal .kannwas/agents',
+      'echo notes > .kannwas/notes.txt',
+      'echo guide > .kannwas/KANNWAS.md',
+      'echo agent > .kannwas/agents/dev.md',
+    ],
+  ],
+  [
+    'an empty schema folder of the person beside a store folder',
+    ['mkdir -p .kannwas/project.db-wal .kannwas/schema'],
+  ],
+]
+
+const writeFailureCases: [string, string[]][] = [
+  ['only a folder where the gitignore belongs', ['mkdir -p .kannwas/.gitignore']],
+  [
+    'files of the person beside a folder where the gitignore belongs',
+    ['mkdir -p .kannwas/.gitignore .kannwas/agents', 'echo notes > .kannwas/notes.txt'],
+  ],
+]
 
 describe('init-project-use-case', () => {
   describe('initProject', () => {
@@ -36,6 +69,20 @@ describe('init-project-use-case', () => {
         return findCurrentDefinition(store)
       } finally {
         closeStore(store)
+      }
+    }
+
+    const listInstanceTree = async () => {
+      const instanceEntries = await Array.fromAsync(
+        new Glob('**/*').scan({ cwd: resolveInstanceDir(projectDir), dot: true, onlyFiles: false })
+      )
+
+      return instanceEntries.sort()
+    }
+
+    const runSetupCommands = async (setupCommands: string[]) => {
+      for (const setupCommand of setupCommands) {
+        await Bun.$`sh -c ${setupCommand}`.cwd(projectDir)
       }
     }
 
@@ -278,17 +325,96 @@ describe('init-project-use-case', () => {
       expect(await Bun.file(locateStore(projectDir)).exists()).toBe(true)
     })
 
+    it.each(storeFailureCases)(
+      'fails with an InitError when the store fails, with %s',
+      async (_, setupCommands) => {
+        await runSetupCommands(setupCommands)
+
+        const initializeWithBrokenStore = initProject({ chooseBoard, now, projectDir })
+
+        await expect(initializeWithBrokenStore).rejects.toThrow(InitError)
+      }
+    )
+
+    it.each(storeFailureCases)(
+      'leaves the instance directory as it was when the store fails, with %s',
+      async (_, setupCommands) => {
+        await runSetupCommands(setupCommands)
+        const instanceTree = await listInstanceTree()
+
+        await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
+
+        expect(await listInstanceTree()).toEqual(instanceTree)
+      }
+    )
+
+    it.each(writeFailureCases)(
+      'fails with an InitError when a file cannot be written, with %s',
+      async (_, setupCommands) => {
+        await runSetupCommands(setupCommands)
+
+        const initializeWithBlockedFile = initProject({ chooseBoard, now, projectDir })
+
+        await expect(initializeWithBlockedFile).rejects.toThrow(InitError)
+      }
+    )
+
+    it.each(writeFailureCases)(
+      'leaves the instance directory as it was when a file cannot be written, with %s',
+      async (_, setupCommands) => {
+        await runSetupCommands(setupCommands)
+        const instanceTree = await listInstanceTree()
+
+        await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
+
+        expect(await listInstanceTree()).toEqual(instanceTree)
+      }
+    )
+
+    it('takes the instance directory away again when the config of a new project cannot be written', async () => {
+      spyOn(SharedUtils, 'writeFileAtomic')
+        .mockImplementationOnce(writeFileAtomic)
+        .mockImplementationOnce(writeFileAtomic)
+        .mockRejectedValueOnce(new Error('disk full'))
+
+      await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
+
+      expect(await listInstanceEntries(projectDir)).toBeUndefined()
+    })
+
     it('tells that the undo failed too when the files cannot be removed', async () => {
       spyOn(Db, 'openStore').mockImplementationOnce(() => {
         throw new Error('disk full')
       })
-      spyOn(Db, 'removeStore').mockRejectedValueOnce(new Error('permission denied'))
+      spyOn(InstanceFileClient, 'removeInstanceEntries').mockRejectedValueOnce(
+        new Error('permission denied')
+      )
 
       const initializeAgain = initProject({ chooseBoard, now, projectDir })
 
       await expect(initializeAgain).rejects.toThrow(
         expect.objectContaining({
           rollbackCause: expect.objectContaining({ message: 'permission denied' }),
+        })
+      )
+    })
+
+    it('names the entries it created, and not the files of the person, when the undo fails', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
+      spyOn(Db, 'openStore').mockImplementationOnce(() => {
+        throw new Error('disk full')
+      })
+      spyOn(InstanceFileClient, 'removeInstanceEntries').mockRejectedValueOnce(
+        new Error('permission denied')
+      )
+
+      const initializeAgain = initProject({ chooseBoard, now, projectDir })
+
+      await expect(initializeAgain).rejects.toThrow(
+        expect.objectContaining({
+          message: expect.stringContaining(
+            `run "kannwas init" again: ${resolveInstanceDir(projectDir)}/config.yaml, ${resolveInstanceDir(projectDir)}/schema.`
+          ),
         })
       )
     })

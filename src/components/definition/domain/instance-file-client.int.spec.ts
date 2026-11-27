@@ -7,8 +7,10 @@ import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
 import { renderConfigFile } from './config-file-service'
 import {
+  findCreatedInstanceEntries,
+  listInstanceEntries,
   listInstanceFiles,
-  removeInstanceDir,
+  removeInstanceEntries,
   removeInstanceFiles,
   writeInstanceFiles,
 } from './instance-file-client'
@@ -192,15 +194,129 @@ describe('instance-file-client', () => {
     })
   })
 
-  describe('removeInstanceDir', () => {
-    it('removes the instance directory with everything in it', async () => {
-      const projectDir = createTempDir()
-      await Bun.write(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`, '')
+  describe('listInstanceEntries', () => {
+    let projectDir: FilePath
 
-      await removeInstanceDir(projectDir)
+    beforeEach(() => {
+      projectDir = createTempDir()
+    })
 
-      expect(await listInstanceFiles(projectDir)).toEqual([])
+    afterEach(async () => {
       await destroyTempDir(projectDir)
+    })
+
+    it('lists nothing when the instance directory does not exist', async () => {
+      const instanceEntries = await listInstanceEntries(projectDir)
+      expect(instanceEntries).toBeUndefined()
+    })
+
+    it('lists the files, folders and links directly in the instance directory', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`, '')
+      await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, '')
+      await Bun.$`ln -s missing/project.db ${resolveInstanceDir(projectDir)}/project.db`
+
+      const instanceEntries = await listInstanceEntries(projectDir)
+
+      expect(instanceEntries?.sort()).toEqual(['.gitignore', 'project.db', 'schema'])
+    })
+  })
+
+  describe('findCreatedInstanceEntries', () => {
+    let projectDir: FilePath
+
+    beforeEach(() => {
+      projectDir = createTempDir()
+    })
+
+    afterEach(async () => {
+      await destroyTempDir(projectDir)
+    })
+
+    it('names the instance directory alone when it did not exist before', async () => {
+      const configPath = `${resolveInstanceDir(projectDir)}/config.yaml`
+      await Bun.write(configPath, '')
+
+      const createdEntries = await findCreatedInstanceEntries({ projectDir, written: [configPath] })
+
+      expect(createdEntries).toEqual([resolveInstanceDir(projectDir)])
+    })
+
+    it('names the written files, the last first, then the other new entries', async () => {
+      const instanceDir = resolveInstanceDir(projectDir)
+      const written = [
+        `${instanceDir}/schema/kannwas.schema.json`,
+        `${instanceDir}/.gitignore`,
+        `${instanceDir}/config.yaml`,
+      ]
+      await Bun.write(`${instanceDir}/notes.txt`, '')
+      await Bun.write(`${instanceDir}/project.db`, '')
+
+      for (const path of written) {
+        await Bun.write(path, '')
+      }
+
+      const createdEntries = await findCreatedInstanceEntries({
+        instanceEntries: ['notes.txt', 'schema'],
+        projectDir,
+        written,
+      })
+
+      expect(createdEntries).toEqual([...written.toReversed(), `${instanceDir}/project.db`])
+    })
+
+    it('names a new folder in place of the files written into it', async () => {
+      const instanceDir = resolveInstanceDir(projectDir)
+      const schemaPath = `${instanceDir}/schema/kannwas.schema.json`
+      await Bun.write(schemaPath, '')
+
+      const createdEntries = await findCreatedInstanceEntries({
+        instanceEntries: [],
+        projectDir,
+        written: [schemaPath],
+      })
+
+      expect(createdEntries).toEqual([`${instanceDir}/schema`])
+    })
+
+    it('names a folder that was created for a file that could not be written', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/notes.txt`, '')
+      await Bun.$`mkdir ${resolveInstanceDir(projectDir)}/schema`
+
+      const createdEntries = await findCreatedInstanceEntries({
+        instanceEntries: ['notes.txt'],
+        projectDir,
+        written: [],
+      })
+
+      expect(createdEntries).toEqual([`${resolveInstanceDir(projectDir)}/schema`])
+    })
+  })
+
+  describe('removeInstanceEntries', () => {
+    let projectDir: FilePath
+
+    beforeEach(() => {
+      projectDir = createTempDir()
+    })
+
+    afterEach(async () => {
+      await destroyTempDir(projectDir)
+    })
+
+    it('removes the entries it is given, folders with what they hold', async () => {
+      const instanceDir = resolveInstanceDir(projectDir)
+      await Bun.write(`${instanceDir}/notes.txt`, '')
+      await Bun.write(`${instanceDir}/config.yaml`, '')
+      await Bun.write(`${instanceDir}/schema/kannwas.schema.json`, '')
+
+      await removeInstanceEntries([`${instanceDir}/config.yaml`, `${instanceDir}/schema`])
+
+      expect(await listInstanceEntries(projectDir)).toEqual(['notes.txt'])
+    })
+
+    it('ignores an entry that is already gone', async () => {
+      const removeGoneEntry = removeInstanceEntries([`${resolveInstanceDir(projectDir)}/gone`])
+      await expect(removeGoneEntry).resolves.toBeUndefined()
     })
   })
 })

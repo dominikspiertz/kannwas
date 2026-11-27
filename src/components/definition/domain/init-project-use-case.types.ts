@@ -1,6 +1,8 @@
 import type { Board } from '../../board'
 import type { AdoptConfigInput } from './adopt-definition-use-case.types'
+import type { StoreFailedInit } from './init.types'
 import type {
+  FindCreatedInstanceEntriesInput,
   WriteInstanceFilesInput,
   WriteInstanceFilesResult,
 } from './instance-file-client.types'
@@ -26,12 +28,13 @@ export interface SetupStoreInput
     Pick<WriteInstanceFilesInput, 'configText'>,
     Pick<AdoptConfigInput, 'agentFiles' | 'systemPrompt'> {}
 
-export interface RemoveInitLeftoversInput
-  extends Pick<InitProjectInput, 'projectDir'>,
-    Pick<WriteInstanceFilesResult, 'written'> {
-  hasExistingStore: boolean
-  isUninitialized: boolean
-}
+export interface AbortInitInput
+  extends FindCreatedInstanceEntriesInput,
+    Pick<StoreFailedInit, 'cause'> {}
+
+export interface WriteInitFilesInput
+  extends WriteInstanceFilesInput,
+    Pick<FindCreatedInstanceEntriesInput, 'instanceEntries'> {}
 
 export interface InitializedProject extends Pick<WriteInstanceFilesResult, 'written'> {
   state: typeof InitState.Initialized

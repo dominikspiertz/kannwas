@@ -1,11 +1,4 @@
-import {
-  closeStore,
-  locateStore,
-  migrateStore,
-  openStore,
-  removeStore,
-  storeExists,
-} from '../../../db'
+import { closeStore, locateStore, migrateStore, openStore } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import { requireBoard } from '../../board'
 import { AdoptionRefusedError } from './adopt.errors'
@@ -17,15 +10,20 @@ import { renderConfigFile } from './config-file-service'
 import { InitError } from './init.errors'
 import { InitProblem } from './init.types'
 import type {
+  AbortInitInput,
   InitProjectInput,
   InitProjectResult,
-  RemoveInitLeftoversInput,
   SetupStoreInput,
+  WriteInitFilesInput,
 } from './init-project-use-case.types'
 import { InitState } from './init-project-use-case.types'
 import { inspectProject } from './inspect-project-use-case'
-import { ProjectState } from './inspect-project-use-case.types'
-import { removeInstanceDir, removeInstanceFiles, writeInstanceFiles } from './instance-file-client'
+import {
+  findCreatedInstanceEntries,
+  listInstanceEntries,
+  removeInstanceEntries,
+  writeInstanceFiles,
+} from './instance-file-client'
 import { canInitializeProject } from './project-service'
 import { createStages } from './stage-service'
 import { readSystemPromptFile } from './system-prompt-file-client'
@@ -49,20 +47,41 @@ const setupStore = ({ configText, now, projectDir, agentFiles, systemPrompt }: S
   }
 }
 
-const removeInitLeftovers = async ({
-  hasExistingStore,
-  isUninitialized,
-  projectDir,
-  written,
-}: RemoveInitLeftoversInput) => {
-  await removeInstanceFiles(written)
+/**
+ * Undoes what init created and throws: a failed undo does not replace the first error, it is
+ * named in it, with the entries left to remove by hand.
+ */
+const abortInit = async ({ cause, ...findCreatedInstanceEntriesInput }: AbortInitInput) => {
+  const { projectDir } = findCreatedInstanceEntriesInput
+  const createdEntries = await findCreatedInstanceEntries(findCreatedInstanceEntriesInput)
+  const [rollbackResult] = await Promise.allSettled([removeInstanceEntries(createdEntries)])
 
-  if (!hasExistingStore) {
-    await removeStore(projectDir)
-  }
+  const rollbackCause =
+    rollbackResult.status === 'rejected' ? convertToError(rollbackResult.reason) : undefined
 
-  if (isUninitialized) {
-    await removeInstanceDir(projectDir)
+  throw new InitError({
+    cause,
+    createdEntries,
+    problem: InitProblem.StoreFailed,
+    rollbackCause,
+    storeLocation: locateStore(projectDir),
+  })
+}
+
+/**
+ * The instance files, or a thrown InitError. The write removes the files it wrote itself, and the
+ * folders it created for them go with the rest of what init created.
+ */
+const writeInitFiles = async ({
+  instanceEntries,
+  ...writeInstanceFilesInput
+}: WriteInitFilesInput) => {
+  const { projectDir } = writeInstanceFilesInput
+
+  try {
+    return await writeInstanceFiles(writeInstanceFilesInput)
+  } catch (error) {
+    return await abortInit({ cause: error, instanceEntries, projectDir, written: [] })
   }
 }
 
@@ -88,33 +107,19 @@ export const initProject = async ({
   }
 
   const { statuses } = await requireBoard({ board, projectDir })
-  const hasExistingStore = await storeExists(projectDir)
+  const instanceEntries = await listInstanceEntries(projectDir)
   const agentFiles = await readAgentFiles(projectDir)
   const systemPrompt = await readSystemPromptFile(projectDir)
   const configText = renderConfigFile({
     board: { adapter: board.name },
     stages: createStages(statuses),
   })
-  const { written } = await writeInstanceFiles({ configText, projectDir })
+  const { written } = await writeInitFiles({ configText, instanceEntries, projectDir })
 
   try {
     setupStore({ agentFiles, configText, now, projectDir, systemPrompt })
   } catch (error) {
-    const isUninitialized = inspectionResult.state === ProjectState.Uninitialized
-
-    const [rollbackResult] = await Promise.allSettled([
-      removeInitLeftovers({ hasExistingStore, isUninitialized, projectDir, written }),
-    ])
-    const rollbackCause =
-      rollbackResult.status === 'rejected' ? convertToError(rollbackResult.reason) : undefined
-
-    // biome-ignore lint/style/useErrorCause: InitError takes the cause in its input and passes it on to AppError
-    throw new InitError({
-      cause: error,
-      problem: InitProblem.StoreFailed,
-      rollbackCause,
-      storeLocation: locateStore(projectDir),
-    })
+    await abortInit({ cause: error, instanceEntries, projectDir, written })
   }
 
   return { state: InitState.Initialized, written }

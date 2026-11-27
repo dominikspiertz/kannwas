@@ -1,6 +1,8 @@
 import { Glob } from 'bun'
 import { assetsDir, resolveInstanceDir, writeFileAtomic } from '../../../shared/utils'
 import type {
+  FindCreatedInstanceEntriesInput,
+  ScanInstanceDirInput,
   WriteInstanceFilesInput,
   WriteInstanceFilesResult,
 } from './instance-file-client.types'
@@ -20,6 +22,25 @@ const writeMissingFiles = async (
   }
 }
 
+/**
+ * Nothing when the instance directory does not exist.
+ */
+const scanInstanceDir = async ({ onlyFiles, pattern, projectDir }: ScanInstanceDirInput) => {
+  try {
+    return await Array.fromAsync(
+      new Glob(pattern).scan({ cwd: resolveInstanceDir(projectDir), dot: true, onlyFiles })
+    )
+  } catch (error) {
+    const isDirMissing = error instanceof Error && 'code' in error && error.code === 'ENOENT'
+
+    if (isDirMissing) {
+      return
+    }
+
+    throw error
+  }
+}
+
 export const removeInstanceFiles = async (written: WriteInstanceFilesResult['written']) => {
   // the last file written is config.yaml, the marker, so it goes first
   const removalOrder = written.toReversed()
@@ -29,8 +50,53 @@ export const removeInstanceFiles = async (written: WriteInstanceFilesResult['wri
   }
 }
 
-export const removeInstanceDir = async (projectDir: WriteInstanceFilesInput['projectDir']) => {
-  await Bun.$`rm -rf ${resolveInstanceDir(projectDir)}`
+/**
+ * The names of the entries directly in the instance directory: files, folders and links, a dangling
+ * link too. Nothing when the directory does not exist.
+ */
+export const listInstanceEntries = async (projectDir: WriteInstanceFilesInput['projectDir']) =>
+  await scanInstanceDir({ onlyFiles: false, pattern: '*', projectDir })
+
+export const listInstanceFiles = async (projectDir: WriteInstanceFilesInput['projectDir']) =>
+  (await scanInstanceDir({ onlyFiles: true, pattern: '**/*', projectDir })) ?? []
+
+/**
+ * The paths of what init created in the instance directory, to remove in this order: the files it
+ * wrote, the last one (the config marker) first, then every other entry the list taken before does
+ * not hold. A new folder stands for the files in it, and a new instance directory for everything.
+ * An entry another process creates after the list was taken is named too: nothing else writes
+ * there before a config exists.
+ */
+export const findCreatedInstanceEntries = async ({
+  instanceEntries,
+  projectDir,
+  written,
+}: FindCreatedInstanceEntriesInput) => {
+  const instanceDir = resolveInstanceDir(projectDir)
+
+  const currentEntries = await listInstanceEntries(projectDir)
+
+  // without a list from before, or with the directory gone, it is the directory that init owns
+  if (!(instanceEntries && currentEntries)) {
+    return [instanceDir]
+  }
+
+  const newEntries = currentEntries
+    .filter(entry => !instanceEntries.includes(entry))
+    .map(entry => `${instanceDir}/${entry}`)
+  const writtenFiles = written
+    .toReversed()
+    .filter(path => !newEntries.some(entry => path.startsWith(`${entry}/`)))
+
+  return [...writtenFiles, ...newEntries.filter(entry => !writtenFiles.includes(entry))]
+}
+
+export const removeInstanceEntries = async (
+  createdEntries: Awaited<ReturnType<typeof findCreatedInstanceEntries>>
+) => {
+  if (createdEntries.length > 0) {
+    await Bun.$`rm -rf ${createdEntries}`
+  }
 }
 
 export const writeInstanceFiles = async ({ configText, projectDir }: WriteInstanceFilesInput) => {
@@ -53,20 +119,4 @@ export const writeInstanceFiles = async ({ configText, projectDir }: WriteInstan
   }
 
   return writeInstanceFilesResult
-}
-
-export const listInstanceFiles = async (projectDir: WriteInstanceFilesInput['projectDir']) => {
-  try {
-    return await Array.fromAsync(
-      new Glob('**/*').scan({ cwd: resolveInstanceDir(projectDir), dot: true })
-    )
-  } catch (error) {
-    const isDirMissing = error instanceof Error && 'code' in error && error.code === 'ENOENT'
-
-    if (isDirMissing) {
-      return []
-    }
-
-    throw error
-  }
 }

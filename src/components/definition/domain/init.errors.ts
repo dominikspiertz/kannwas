@@ -28,14 +28,19 @@ export class InitError extends AppError {
     }
   }
 
-  static describeStoreFailure({ cause, rollbackCause, storeLocation }: StoreFailedInit) {
+  static describeStoreFailure({
+    cause,
+    createdEntries,
+    rollbackCause,
+    storeLocation,
+  }: StoreFailedInit) {
     const failure = `Kannwas could not set up its store (${storeLocation}): ${InitError.describeReason(cause)}.`
 
     if (rollbackCause === undefined) {
       return `${failure} Nothing was changed. Fix the problem and run "kannwas init" again.`
     }
 
-    return `${failure} It could not undo its changes either: ${rollbackCause.message}. Remove the .kannwas directory by hand and run "kannwas init" again.`
+    return `${failure} It could not undo its changes either: ${rollbackCause.message}. Remove these entries Kannwas created and run "kannwas init" again: ${createdEntries.join(', ')}.`
   }
 
   static describe(input: InitErrorInput) {

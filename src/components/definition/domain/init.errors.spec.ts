@@ -14,6 +14,7 @@ describe('init.errors', () => {
     it('says what failed, that nothing was changed and what to do', () => {
       const { message } = new InitError({
         cause: new Error('disk full'),
+        createdEntries: [],
         problem: InitProblem.StoreFailed,
         storeLocation,
       })
@@ -23,16 +24,17 @@ describe('init.errors', () => {
       )
     })
 
-    it('says what could not be undone and what to do by hand', () => {
+    it('says what could not be undone and names the entries to remove by hand', () => {
       const { message } = new InitError({
         cause: new Error('disk full'),
+        createdEntries: ['/project/.kannwas/config.yaml', '/project/.kannwas/schema'],
         problem: InitProblem.StoreFailed,
         rollbackCause: new Error('permission denied'),
         storeLocation,
       })
 
       expect(message).toBe(
-        'Kannwas could not set up its store (/project/.kannwas/project.db): disk full. It could not undo its changes either: permission denied. Remove the .kannwas directory by hand and run "kannwas init" again.'
+        'Kannwas could not set up its store (/project/.kannwas/project.db): disk full. It could not undo its changes either: permission denied. Remove these entries Kannwas created and run "kannwas init" again: /project/.kannwas/config.yaml, /project/.kannwas/schema.'
       )
     })
 
@@ -41,6 +43,7 @@ describe('init.errors', () => {
 
       const error = new InitError({
         cause: new Error('x'),
+        createdEntries: [],
         problem: InitProblem.StoreFailed,
         rollbackCause,
         storeLocation,
@@ -52,6 +55,7 @@ describe('init.errors', () => {
     it('names a reason that is not an Error too', () => {
       const { message } = new InitError({
         cause: 'locked',
+        createdEntries: [],
         problem: InitProblem.StoreFailed,
         storeLocation,
       })
@@ -62,6 +66,7 @@ describe('init.errors', () => {
     it('is an AppError', () => {
       const error = new InitError({
         cause: new Error('x'),
+        createdEntries: [],
         problem: InitProblem.StoreFailed,
         storeLocation,
       })
@@ -72,6 +77,7 @@ describe('init.errors', () => {
     it('is operational and named init-store-failed', () => {
       const error = new InitError({
         cause: new Error('x'),
+        createdEntries: [],
         problem: InitProblem.StoreFailed,
         storeLocation,
       })
@@ -82,7 +88,12 @@ describe('init.errors', () => {
     it('keeps its cause', () => {
       const cause = new Error('x')
 
-      const error = new InitError({ cause, problem: InitProblem.StoreFailed, storeLocation })
+      const error = new InitError({
+        cause,
+        createdEntries: [],
+        problem: InitProblem.StoreFailed,
+        storeLocation,
+      })
 
       expect(error.cause).toBe(cause)
     })

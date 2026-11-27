@@ -6,6 +6,7 @@ import type {
   InspectProjectResult,
   UninitializedProject,
 } from './inspect-project-use-case.types'
+import type { findCreatedInstanceEntries } from './instance-file-client'
 
 export const InitProblem = {
   Refused: 'refused',
@@ -23,6 +24,7 @@ export interface RefusedInit {
 }
 
 export interface StoreFailedInit extends Pick<AppErrorOptions, 'cause'> {
+  createdEntries: Awaited<ReturnType<typeof findCreatedInstanceEntries>>
   problem: typeof InitProblem.StoreFailed
   rollbackCause?: Error
   storeLocation: ReturnType<typeof locateStore>
