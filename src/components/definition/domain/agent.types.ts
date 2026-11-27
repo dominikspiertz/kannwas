@@ -23,6 +23,10 @@ export interface LoadedAgentFile {
 
 export interface InvalidAgentFile {
   state: typeof AgentFileState.Invalid
+  /**
+   * The id the frontmatter gives, when it can be read even though the file is not valid.
+   */
+  id?: ResolvedAgent['id']
   issues: ConfigIssue[]
 }
 

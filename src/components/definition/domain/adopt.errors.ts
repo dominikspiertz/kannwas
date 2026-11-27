@@ -1,7 +1,8 @@
 import { AppError } from '../../../shared/errors'
-import type { RefusedAdoption } from './adopt-definition-use-case.types'
+import type { ConfigRefusedDefinition, RefusedAdoption } from './adopt-definition-use-case.types'
 import { AdoptionState } from './adopt-definition-use-case.types'
 import { InvalidConfigError } from './config.errors'
+import { ConfigState } from './config.types'
 import type { AgentFileProblem } from './resolve-agent-service.types'
 import { AgentProblem } from './resolve-agent-service.types'
 
@@ -12,13 +13,30 @@ export class AdoptionRefusedError extends AppError {
     switch (agentFileProblem.problem) {
       case AgentProblem.Duplicate:
         return `agent ${agentFileProblem.agent} is in several files (${agentFileProblem.fileNames.join(', ')})`
-      case AgentProblem.Invalid:
-        return `${agentFileProblem.fileName} is not a valid agent file`
+      case AgentProblem.Invalid: {
+        const issues = agentFileProblem.issues.map(({ message, path }) =>
+          path ? `${path}: ${message}` : message
+        )
+
+        return `${agentFileProblem.fileName} is not a valid agent file (${issues.join('; ')})`
+      }
       case AgentProblem.Missing:
         return `agent ${agentFileProblem.agent} has no file`
       default:
         return agentFileProblem satisfies never
     }
+  }
+
+  /**
+   * An adoption runs on a store, and "kannwas init" refuses a project whose store holds an adopted
+   * config, so a config that is gone is restored rather than created again.
+   */
+  static describeConfigRefusal({ unusableConfig }: ConfigRefusedDefinition) {
+    if (unusableConfig.state === ConfigState.Missing) {
+      return 'The config file is gone. Restore config.yaml from version control, or move .kannwas/project.db aside and run "kannwas init" to start over.'
+    }
+
+    return InvalidConfigError.describe(unusableConfig)
   }
 
   static describe(refusedAdoption: RefusedAdoption) {
@@ -29,7 +47,7 @@ export class AdoptionRefusedError extends AppError {
         return `The agent files cannot be used: ${problems.join(', ')}.`
       }
       case AdoptionState.ConfigRefused:
-        return InvalidConfigError.describe(refusedAdoption.unusableConfig)
+        return AdoptionRefusedError.describeConfigRefusal(refusedAdoption)
       default:
         return refusedAdoption satisfies never
     }

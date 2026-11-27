@@ -109,6 +109,17 @@ describe('sync-definition-use-case', () => {
       })
     })
 
+    it('names the config file that does not parse', async () => {
+      const configPath = `${resolveInstanceDir(projectDir)}/config.yaml`
+      await writeProjectFile(configPath, 'stages: [\n')
+
+      const { adoption } = await syncDefinition(db, { now, projectDir })
+
+      expect(adoption).toMatchObject({
+        unusableConfig: { path: configPath, state: ConfigState.Invalid },
+      })
+    })
+
     it('has no definition when nothing was ever adopted and the files are refused', async () => {
       await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).delete()
 

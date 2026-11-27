@@ -15,6 +15,10 @@ export const AdoptionState = {
 export type AdoptionState = (typeof AdoptionState)[keyof typeof AdoptionState]
 
 export interface AdoptConfigInput {
+  /**
+   * The file the config text was read from. Absent for a text that was not read from a file.
+   */
+  configPath?: ReadableConfigFile['path']
   configText: ReadableConfigFile['text']
   now: number
   agentFiles: ReadableAgentFile[]

@@ -52,6 +52,25 @@ describe('config.errors', () => {
       `)
     })
 
+    it('names the file and leaves out an empty path', () => {
+      const issues = [
+        { message: 'YAML Parse error: Unexpected token', path: '' },
+        { message: 'Invalid input', path: 'board' },
+      ]
+
+      const { message } = new InvalidConfigError({
+        issues,
+        path: '/p/.kannwas/config.yaml',
+        state: ConfigState.Invalid,
+      })
+
+      expect(message).toMatchInlineSnapshot(`
+        "The config file /p/.kannwas/config.yaml has problems:
+        - YAML Parse error: Unexpected token
+        - board: Invalid input"
+      `)
+    })
+
     it('is an operational error named invalid-config', () => {
       const error = new InvalidConfigError({ state: ConfigState.Empty })
       expect(error).toMatchObject({ isCatastrophic: false, name: 'invalid-config' })

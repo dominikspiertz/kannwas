@@ -21,3 +21,8 @@ export const agentSchema = z.strictObject({
     .describe('Grants in the provider spelling. Required, even empty.'),
   workspace: z.enum(AgentWorkspace).default(AgentWorkspace.Repo).describe('Where the stage runs.'),
 })
+
+/**
+ * What can be read of an agent file whose other fields are wrong, so the problem can be reported for its agent.
+ */
+export const agentIdSchema = z.object({ id: agentSchema.shape.id })

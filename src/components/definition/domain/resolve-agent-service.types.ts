@@ -28,6 +28,10 @@ export interface DuplicateAgent {
 }
 
 export interface InvalidAgent {
+  /**
+   * The agent the file names, when its frontmatter can be read that far.
+   */
+  agent?: string
   fileName: string
   issues: ConfigIssue[]
   problem: typeof AgentProblem.Invalid

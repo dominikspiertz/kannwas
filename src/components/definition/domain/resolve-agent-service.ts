@@ -22,9 +22,14 @@ const parseAgentFiles = (agentFiles: ReadableAgentFile[]) => {
       agentFilesById.set(id, [...(agentFilesById.get(id) ?? []), agentFile])
     } else {
       const { fileName } = agentFile
-      const { issues } = parseAgentFileResult
+      const { id: agent, issues } = parseAgentFileResult
 
-      invalidAgents.push({ fileName, issues, problem: AgentProblem.Invalid })
+      invalidAgents.push({
+        ...(agent && { agent }),
+        fileName,
+        issues,
+        problem: AgentProblem.Invalid,
+      })
     }
   }
 
@@ -33,16 +38,19 @@ const parseAgentFiles = (agentFiles: ReadableAgentFile[]) => {
 
 const findAgentProblem = (
   agent: string,
-  matchingFiles: ReadableAgentFile[]
+  matchingFiles: ReadableAgentFile[],
+  invalidAgents: InvalidAgent[]
 ): FindAgentProblemResult => {
-  if (matchingFiles.length === 0) {
-    return { agent, problem: AgentProblem.Missing }
+  // An invalid file that names the agent counts as its file, so it is never also reported missing.
+  const invalidFiles = invalidAgents.filter(({ agent: invalidAgent }) => invalidAgent === agent)
+  const fileNames = [...matchingFiles, ...invalidFiles].map(({ fileName }) => fileName)
+
+  if (fileNames.length > 1) {
+    return { agent, fileNames, problem: AgentProblem.Duplicate }
   }
 
-  if (matchingFiles.length > 1) {
-    const fileNames = matchingFiles.map(({ fileName }) => fileName)
-
-    return { agent, fileNames, problem: AgentProblem.Duplicate }
+  if (fileNames.length === 0) {
+    return { agent, problem: AgentProblem.Missing }
   }
 
   return undefined
@@ -50,9 +58,9 @@ const findAgentProblem = (
 
 /**
  * Pairs each agent a stage names with the one file that holds it. Only those files make the
- * definition: a file no stage names cannot change an outcome, so it is left out. A file that
- * cannot be read has no id, so when an agent cannot be resolved, every unreadable file is reported
- * too: one of them may be it.
+ * definition: a file no stage names cannot change an outcome, so it is left out. When an agent
+ * cannot be resolved, every invalid file is reported too, and an agent that an invalid file names
+ * is not also reported as missing. An invalid file with the id of another file makes a duplicate.
  */
 export const resolveAgentFiles = (
   stages: ResolvedConfig['stages'],
@@ -66,14 +74,15 @@ export const resolveAgentFiles = (
   }))
 
   const problems = agentMatches.flatMap(
-    ({ agent, matchingFiles }) => findAgentProblem(agent, matchingFiles) ?? []
+    ({ agent, matchingFiles }) => findAgentProblem(agent, matchingFiles, invalidAgents) ?? []
   )
+  const isEveryAgentMatched = agentMatches.every(({ matchingFiles }) => matchingFiles.length === 1)
 
-  if (problems.length > 0) {
+  if (problems.length > 0 || !isEveryAgentMatched) {
     return { problems: [...problems, ...invalidAgents], state: ResolveAgentFilesState.Unresolved }
   }
 
-  // No problem is left, so every agent has exactly one matching file.
+  // Every agent has exactly one matching file.
   const namedFiles = agentMatches
     .flatMap(({ matchingFiles }) => matchingFiles)
     .map(({ fileName, text }) => [fileName, text])

@@ -90,20 +90,115 @@ describe('resolve-agent-service', () => {
       })
     })
 
-    it('adds the unreadable files to the problems, since one of them may be the agent', () => {
+    it('reports a file that holds the agent but is not valid, and not the agent as missing', () => {
       const { id } = createTestAgent()
-      const unreadableFile = {
+      const invalidFile = {
         ...createTestAgentFile(),
         fileName: 'broken.md',
         text: renderTestAgentFile({ id }),
       }
 
+      const result = resolveAgentFiles(createStagesFor(id), [invalidFile])
+
+      expect(result).toEqual({
+        problems: [
+          {
+            agent: id,
+            fileName: 'broken.md',
+            issues: expect.any(Array),
+            problem: AgentProblem.Invalid,
+          },
+        ],
+        state: ResolveAgentFilesState.Unresolved,
+      })
+    })
+
+    it('reports a file without a readable id beside the missing agent, since it may be the agent', () => {
+      const { id } = createTestAgent()
+      const unreadableFile = {
+        ...createTestAgentFile(),
+        fileName: 'broken.md',
+        text: '---\nid: [\n---\n',
+      }
+
       const result = resolveAgentFiles(createStagesFor(id), [unreadableFile])
+
+      expect(result).toEqual({
+        problems: [
+          { agent: id, problem: AgentProblem.Missing },
+          { fileName: 'broken.md', issues: expect.any(Array), problem: AgentProblem.Invalid },
+        ],
+        state: ResolveAgentFilesState.Unresolved,
+      })
+    })
+
+    it('reports a missing agent when another agent resolves and a file without an id is invalid', () => {
+      const agent = createTestAgent()
+      const { id: missingId } = createTestAgent()
+      const unreadableFile = {
+        ...createTestAgentFile(),
+        fileName: 'notes.md',
+        text: 'no frontmatter',
+      }
+
+      const result = resolveAgentFiles(createStagesFor(agent.id, missingId), [
+        createTestAgentFile(agent),
+        unreadableFile,
+      ])
+
+      expect(result).toEqual({
+        problems: [
+          { agent: missingId, problem: AgentProblem.Missing },
+          { fileName: 'notes.md', issues: expect.any(Array), problem: AgentProblem.Invalid },
+        ],
+        state: ResolveAgentFilesState.Unresolved,
+      })
+    })
+
+    it('reports an invalid file with the id of a valid one as a duplicate, and as invalid', () => {
+      const agent = createTestAgent()
+      const validFile = { ...createTestAgentFile(agent), fileName: 'dev.md' }
+      const invalidFile = {
+        ...createTestAgentFile(),
+        fileName: 'dev-copy.md',
+        text: renderTestAgentFile({ id: agent.id }),
+      }
+
+      const result = resolveAgentFiles(createStagesFor(agent.id), [validFile, invalidFile])
+
+      expect(result).toEqual({
+        problems: [
+          {
+            agent: agent.id,
+            fileNames: ['dev.md', 'dev-copy.md'],
+            problem: AgentProblem.Duplicate,
+          },
+          {
+            agent: agent.id,
+            fileName: 'dev-copy.md',
+            issues: expect.any(Array),
+            problem: AgentProblem.Invalid,
+          },
+        ],
+        state: ResolveAgentFilesState.Unresolved,
+      })
+    })
+
+    it('reports the agent as missing when the invalid files hold other agents', () => {
+      const { id } = createTestAgent()
+      const { id: otherId } = createTestAgent()
+      const invalidFile = {
+        ...createTestAgentFile(),
+        fileName: 'other.md',
+        text: renderTestAgentFile({ id: otherId }),
+      }
+
+      const result = resolveAgentFiles(createStagesFor(id), [invalidFile])
 
       expect(result).toMatchObject({
         problems: [
           { agent: id, problem: AgentProblem.Missing },
-          { fileName: 'broken.md', issues: expect.any(Array), problem: AgentProblem.Invalid },
+          { agent: otherId, fileName: 'other.md', problem: AgentProblem.Invalid },
         ],
       })
     })

@@ -3,7 +3,7 @@ import type { InspectConfigResult, ValidConfig } from './config.types'
 import { ConfigState } from './config.types'
 import { readConfigFiles } from './config-file-client'
 import { chooseConfigFile } from './config-file-service'
-import { parseConfig } from './parse-config-service'
+import { parseConfigFile } from './parse-config-service'
 
 function assertConfigLoaded(
   inspectionResult: InspectConfigResult
@@ -17,7 +17,7 @@ export const inspectConfig = async (projectDir: string): Promise<InspectConfigRe
   const chosenConfigFile = chooseConfigFile(await readConfigFiles(projectDir))
 
   if ('text' in chosenConfigFile) {
-    return parseConfig(chosenConfigFile.text)
+    return parseConfigFile(chosenConfigFile)
   }
 
   return chosenConfigFile

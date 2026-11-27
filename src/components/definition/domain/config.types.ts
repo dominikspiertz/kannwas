@@ -34,6 +34,10 @@ export interface FutureConfig {
 export interface InvalidConfig {
   state: typeof ConfigState.Invalid
   issues: ConfigIssue[]
+  /**
+   * The file the config was read from. Absent for a config text that was not read from a file.
+   */
+  path?: string
 }
 
 export type ParseConfigResult = ValidConfig | EmptyConfig | FutureConfig | InvalidConfig

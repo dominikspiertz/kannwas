@@ -4,15 +4,15 @@ import type { AdoptConfigInput, AdoptConfigResult } from './adopt-definition-use
 import { AdoptionState } from './adopt-definition-use-case.types'
 import { ConfigState } from './config.types'
 import { hashDefinition } from './hash-service'
-import { parseConfig } from './parse-config-service'
+import { parseConfigFile } from './parse-config-service'
 import { resolveAgentFiles } from './resolve-agent-service'
 import { ResolveAgentFilesState } from './resolve-agent-service.types'
 
 export const adoptConfig = (
   store: Store,
-  { configText, now, agentFiles, systemPrompt }: AdoptConfigInput
+  { configPath, configText, now, agentFiles, systemPrompt }: AdoptConfigInput
 ): AdoptConfigResult => {
-  const parseConfigResult = parseConfig(configText)
+  const parseConfigResult = parseConfigFile({ path: configPath, text: configText })
 
   if (parseConfigResult.state !== ConfigState.Loaded) {
     return { state: AdoptionState.ConfigRefused, unusableConfig: parseConfigResult }

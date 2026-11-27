@@ -18,7 +18,9 @@ const adoptProjectFiles = async (store: Store, { now, projectDir }: SyncDefiniti
   const agentFiles = await readAgentFiles(projectDir)
   const systemPrompt = await readSystemPromptFile(projectDir)
 
-  return adoptConfig(store, { agentFiles, configText: chosenConfigFile.text, now, systemPrompt })
+  const { path: configPath, text: configText } = chosenConfigFile
+
+  return adoptConfig(store, { agentFiles, configPath, configText, now, systemPrompt })
 }
 
 /**

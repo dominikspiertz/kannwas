@@ -19,9 +19,14 @@ export class InvalidConfigError extends AppError {
       case ConfigState.Future:
         return `The config file uses format version ${unusableConfig.version}, but this Kannwas only reads up to version ${configVersion}. Upgrade Kannwas to use this config.`
       case ConfigState.Invalid: {
-        const problems = unusableConfig.issues.map(({ message, path }) => `- ${path}: ${message}`)
+        const problems = unusableConfig.issues.map(({ message, path }) =>
+          path ? `- ${path}: ${message}` : `- ${message}`
+        )
+        const configFile = unusableConfig.path
+          ? `config file ${unusableConfig.path}`
+          : 'config file'
 
-        return `The config file has problems:\n${problems.join('\n')}`
+        return `The ${configFile} has problems:\n${problems.join('\n')}`
       }
       default:
         return unusableConfig satisfies never

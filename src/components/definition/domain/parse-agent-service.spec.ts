@@ -44,7 +44,7 @@ describe('parse-agent-service', () => {
       expect(result).toEqual({
         issues: [
           {
-            message: 'The file must start with a frontmatter block between two --- lines.',
+            message: 'The file must start with a frontmatter block between two --- lines',
             path: '',
           },
         ],
@@ -83,6 +83,19 @@ describe('parse-agent-service', () => {
     it('reports a frontmatter that is not a mapping as invalid', () => {
       const result = parseAgentFile('---\n- a\n---\n')
       expect(result.state).toBe(AgentFileState.Invalid)
+    })
+
+    it('keeps the id of an invalid file whose frontmatter names one', () => {
+      const agent = createTestAgent()
+
+      const result = parseAgentFile(renderTestAgentFile({ ...agent, model: undefined }))
+
+      expect(result).toMatchObject({ id: agent.id, state: AgentFileState.Invalid })
+    })
+
+    it('keeps no id for an invalid file whose frontmatter cannot be read', () => {
+      const result = parseAgentFile('---\nid: [\n---\n')
+      expect(result).not.toHaveProperty('id')
     })
   })
 })

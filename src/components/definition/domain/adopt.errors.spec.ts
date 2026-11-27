@@ -22,16 +22,29 @@ describe('adopt.errors', () => {
       ],
       [
         'an agent file that is not valid',
-        [{ fileName: 'broken.md', issues: [], problem: AgentProblem.Invalid }],
-        'The agent files cannot be used: broken.md is not a valid agent file.',
+        [
+          {
+            fileName: 'broken.md',
+            issues: [
+              { message: 'Invalid input: expected string, received undefined', path: 'model' },
+              { message: 'Unrecognized key: "stage"', path: '' },
+            ],
+            problem: AgentProblem.Invalid,
+          },
+        ],
+        'The agent files cannot be used: broken.md is not a valid agent file (model: Invalid input: expected string, received undefined; Unrecognized key: "stage").',
       ],
       [
         'several problems',
         [
           { agent: 'implementer', problem: AgentProblem.Missing },
-          { fileName: 'broken.md', issues: [], problem: AgentProblem.Invalid },
+          {
+            fileName: 'broken.md',
+            issues: [{ message: 'YAML Parse error: Unexpected token', path: '' }],
+            problem: AgentProblem.Invalid,
+          },
         ],
-        'The agent files cannot be used: agent implementer has no file, broken.md is not a valid agent file.',
+        'The agent files cannot be used: agent implementer has no file, broken.md is not a valid agent file (YAML Parse error: Unexpected token).',
       ],
     ])('says what is wrong with %s', (_, problems, message) => {
       const error = new AdoptionRefusedError({ problems, state: AdoptionState.AgentsRefused })
@@ -46,6 +59,17 @@ describe('adopt.errors', () => {
 
       expect(error.message).toBe(
         'The config file is empty. Add your board and stages, or run "kannwas init" in a new project.'
+      )
+    })
+
+    it('points a config that is gone back to version control, since init refuses a project with a store', () => {
+      const error = new AdoptionRefusedError({
+        state: AdoptionState.ConfigRefused,
+        unusableConfig: { state: ConfigState.Missing },
+      })
+
+      expect(error.message).toBe(
+        'The config file is gone. Restore config.yaml from version control, or move .kannwas/project.db aside and run "kannwas init" to start over.'
       )
     })
 

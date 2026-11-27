@@ -34,6 +34,17 @@ describe('load-config-use-case', () => {
       expect(state).toBe(ConfigState.Loaded)
     })
 
+    it('names the config file that does not parse', async () => {
+      await writeKannwasFile('config.yml', 'stages: [\n')
+
+      const inspectionResult = await inspectConfig(projectDir)
+
+      expect(inspectionResult).toMatchObject({
+        path: `${resolveInstanceDir(projectDir)}/config.yml`,
+        state: ConfigState.Invalid,
+      })
+    })
+
     it('reports a project without .kannwas as uninitialized', async () => {
       const inspectionResult = await inspectConfig(projectDir)
       expect(inspectionResult).toEqual({ state: ConfigState.Missing })

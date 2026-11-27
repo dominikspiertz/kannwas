@@ -2,7 +2,7 @@ import { describe, expect, it, spyOn } from 'bun:test'
 import { YAML } from 'bun'
 import { ConfigState } from './config.types'
 import { configVersion } from './config-schema'
-import { parseConfig } from './parse-config-service'
+import { parseConfig, parseConfigFile } from './parse-config-service'
 
 const minimal = `
 version: ${configVersion}
@@ -89,6 +89,26 @@ describe('parse-config-service', () => {
       const parse = () => parseConfig(minimal)
 
       expect(parse).toThrow(TypeError)
+    })
+  })
+
+  describe('parseConfigFile', () => {
+    it('names the file of a config that does not parse', () => {
+      const result = parseConfigFile({ path: '/project/.kannwas/config.yaml', text: 'stages: [\n' })
+      expect(result).toMatchObject({
+        path: '/project/.kannwas/config.yaml',
+        state: ConfigState.Invalid,
+      })
+    })
+
+    it('names no file for a config text that was not read from one', () => {
+      const result = parseConfigFile({ text: 'stages: [\n' })
+      expect(result).not.toHaveProperty('path')
+    })
+
+    it('loads a valid file like a config text', () => {
+      const result = parseConfigFile({ path: '/project/.kannwas/config.yaml', text: minimal })
+      expect(result).toEqual(parseConfig(minimal))
     })
   })
 })
