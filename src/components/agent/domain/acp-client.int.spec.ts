@@ -120,6 +120,11 @@ describe('acp-client', () => {
       expect(result.deniedTools).toEqual(['Bash'])
     })
 
+    it('lists a refused tool by the name of the call it reported before it asked', async () => {
+      const result = await run({ prompts: ['ask-named'] })
+      expect(result.deniedTools).toEqual(['bash'])
+    })
+
     it('lists a refused tool by the title of the call when the harness gives no name', async () => {
       const result = await run({ prompts: ['ask-untold'] })
       expect(result.deniedTools).toEqual(['bash'])

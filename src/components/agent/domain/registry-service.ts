@@ -4,9 +4,8 @@ import { AgentProviderId } from './agent.types'
 const grantPattern = /\(.*\)$/
 
 /**
- * The harnesses Kannwas can drive, one for each id of the fixed set. Each entry names the program
- * to start, which talks ACP on its standard input and output and which the user has installed,
- * the session options to set before the prompt, and how the grants of an agent file reach it.
+ * The harnesses Kannwas can drive, one for each id of the fixed set. Both only restrict the tools to
+ * the grants of the agent file; the rest of the harness stays as configured.
  */
 export const providers: AgentProvider[] = [
   {
@@ -18,18 +17,13 @@ export const providers: AgentProvider[] = [
 
       return claudePath ? { CLAUDE_CODE_EXECUTABLE: claudePath } : {}
     },
-    // The tool set is the grants without their patterns (`Bash(git status)` is the tool `Bash`), not
-    // only the tools run without asking: Claude Code runs a read-only tool without asking, and
-    // settings files could approve more. A tool outside the set does not exist for the model; a call
-    // outside the pattern of a grant still asks. MCP servers of the settings files are left out,
-    // because no grant names their tools. The hooks, the CLAUDE.md and the skills of the settings
-    // files still reach the session.
+    // `tools` limits the built-in tools by name, `allowedTools` runs the grants without asking. An MCP
+    // tool outside the grants still exists, and a call to it is refused. Skills are always there.
     createSessionMeta: ({ tools }) => ({
       claudeCode: {
         options: {
-          allowedTools: tools,
-          strictMcpConfig: true,
-          tools: [...new Set(tools.map(grant => grant.replace(grantPattern, '')))],
+          allowedTools: [...tools, 'Skill'],
+          tools: [...new Set([...tools.map(grant => grant.replace(grantPattern, '')), 'Skill'])],
         },
       },
     }),
@@ -39,11 +33,23 @@ export const providers: AgentProvider[] = [
   {
     args: ['acp'],
     command: 'opencode',
-    createEnv: ({ tools }) => ({
-      OPENCODE_CONFIG_CONTENT: JSON.stringify({
-        permission: { '*': 'ask', ...Object.fromEntries(tools.map(tool => [tool, 'allow'])) },
-      }),
-    }),
+    // Denied unless granted, skills excepted. The build agent gets the same rules, so that a project
+    // agent cannot replace them.
+    createEnv: ({ tools }) => {
+      const permission = {
+        '*': 'deny',
+        skill: 'allow',
+        ...Object.fromEntries(tools.map(tool => [tool, 'allow'])),
+      }
+
+      return {
+        OPENCODE_CONFIG_CONTENT: JSON.stringify({
+          agent: { build: { permission } },
+          default_agent: 'build',
+          permission,
+        }),
+      }
+    },
     id: AgentProviderId.Opencode,
   },
 ]

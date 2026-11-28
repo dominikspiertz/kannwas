@@ -25,7 +25,7 @@ describe('registry-service', () => {
       })
 
       expect(sessionMeta).toMatchObject({
-        claudeCode: { options: { allowedTools: ['Read', 'Write'] } },
+        claudeCode: { options: { allowedTools: ['Read', 'Write', 'Skill'] } },
       })
     })
 
@@ -37,7 +37,9 @@ describe('registry-service', () => {
         tools: ['Read', 'Write'],
       })
 
-      expect(sessionMeta).toMatchObject({ claudeCode: { options: { tools: ['Read', 'Write'] } } })
+      expect(sessionMeta).toMatchObject({
+        claudeCode: { options: { tools: ['Read', 'Write', 'Skill'] } },
+      })
     })
 
     it('offers the claude-code model the tool of a grant that has a pattern', () => {
@@ -48,21 +50,25 @@ describe('registry-service', () => {
         tools: ['Bash(git status)', 'Bash(git diff:*)', 'Read'],
       })
 
-      expect(sessionMeta).toMatchObject({ claudeCode: { options: { tools: ['Bash', 'Read'] } } })
+      expect(sessionMeta).toMatchObject({
+        claudeCode: { options: { tools: ['Bash', 'Read', 'Skill'] } },
+      })
     })
 
-    it('offers the claude-code model no built-in tool when the agent file grants none', () => {
+    it('offers the claude-code model only the skills when the agent file grants no tool', () => {
       const provider = findProviderById(AgentProviderId.ClaudeCode)
       const sessionMeta = provider?.createSessionMeta?.({ model: 'sonnet', tools: [] })
 
-      expect(sessionMeta).toMatchObject({ claudeCode: { options: { tools: [] } } })
+      expect(sessionMeta).toMatchObject({ claudeCode: { options: { tools: ['Skill'] } } })
     })
 
-    it('keeps the MCP servers of the settings files from claude-code', () => {
+    it('keeps the skills for claude-code whatever the grants', () => {
       const provider = findProviderById(AgentProviderId.ClaudeCode)
       const sessionMeta = provider?.createSessionMeta?.({ model: 'sonnet', tools: [] })
 
-      expect(sessionMeta).toMatchObject({ claudeCode: { options: { strictMcpConfig: true } } })
+      expect(sessionMeta).toMatchObject({
+        claudeCode: { options: { allowedTools: ['Skill'], tools: ['Skill'] } },
+      })
     })
 
     it('points claude-code at the Claude CLI on the PATH', () => {
@@ -83,12 +89,31 @@ describe('registry-service', () => {
       expect(env).toEqual({})
     })
 
-    it('has opencode ask for every tool that the agent file did not grant', () => {
+    it('has opencode deny every tool that the agent file did not grant', () => {
       const provider = findProviderById(AgentProviderId.Opencode)
       const env = provider?.createEnv?.({ model: 'x', tools: ['read', 'edit'] })
 
-      expect(JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')).toEqual({
-        permission: { '*': 'ask', edit: 'allow', read: 'allow' },
+      expect(JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')).toMatchObject({
+        permission: { '*': 'deny', edit: 'allow', read: 'allow' },
+      })
+    })
+
+    it('keeps the skills for opencode whatever the grants', () => {
+      const provider = findProviderById(AgentProviderId.Opencode)
+      const env = provider?.createEnv?.({ model: 'x', tools: [] })
+
+      expect(JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')).toMatchObject({
+        permission: { skill: 'allow' },
+      })
+    })
+
+    it('gives the build agent of opencode the same rules, so a project agent cannot widen them', () => {
+      const provider = findProviderById(AgentProviderId.Opencode)
+      const env = provider?.createEnv?.({ model: 'x', tools: ['read'] })
+
+      expect(JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')).toMatchObject({
+        agent: { build: { permission: { '*': 'deny', read: 'allow' } } },
+        default_agent: 'build',
       })
     })
 
