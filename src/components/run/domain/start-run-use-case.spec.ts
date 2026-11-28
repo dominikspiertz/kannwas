@@ -220,7 +220,7 @@ describe('start-run-use-case', () => {
       expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.AwaitingHuman)
     })
 
-    it('still notes the tool that was refused when the turn is cancelled', async () => {
+    it('still records the tool that was refused when the turn is cancelled', async () => {
       runAgentSpy
         .mockReset()
         .mockResolvedValueOnce({ ...turnResult, deniedTools: ['Bash'], stopReason: 'cancelled' })
@@ -228,7 +228,7 @@ describe('start-run-use-case', () => {
 
       const storedEvents = findEventsByRunId(db, run.id).map(({ kind, payload }) => [kind, payload])
 
-      expect(storedEvents).toEqual([[EventKind.Note, JSON.stringify({ deniedTool: 'Bash' })]])
+      expect(storedEvents).toEqual([[EventKind.ToolDenied, JSON.stringify({ tool: 'Bash' })]])
     })
 
     it('leaves a ticket a person moved to another stage as it is', async () => {
@@ -357,7 +357,7 @@ describe('start-run-use-case', () => {
       expect(storedEvents).toEqual([])
     })
 
-    it('notes each tool that was refused, after what the agent reported', async () => {
+    it('records each tool that was refused, after what the agent reported', async () => {
       runAgentSpy.mockReset().mockImplementationOnce(({ onEvent }) => {
         onEvent(messageEvent)
 
@@ -373,7 +373,7 @@ describe('start-run-use-case', () => {
 
       expect(storedEvents).toEqual([
         [EventKind.Message, JSON.stringify(messageEvent), 0],
-        [EventKind.Note, JSON.stringify({ deniedTool: 'Bash' }), 1],
+        [EventKind.ToolDenied, JSON.stringify({ tool: 'Bash' }), 1],
       ])
     })
 

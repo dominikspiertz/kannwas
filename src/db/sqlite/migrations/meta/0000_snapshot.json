@@ -6,7 +6,7 @@
   },
   "dialect": "sqlite",
   "enums": {},
-  "id": "debe45c1-6d59-4ad1-85e0-b337f7623e8f",
+  "id": "6c6e093c-c711-4169-8f20-a9b4c00eed67",
   "internal": {
     "indexes": {}
   },
@@ -186,8 +186,8 @@
       },
       "indexes": {
         "command_pending": {
-          "columns": ["created_at"],
-          "isUnique": true,
+          "columns": ["created_at", "id"],
+          "isUnique": false,
           "name": "command_pending",
           "where": "\"command\".\"consumed_at\" is null"
         }
@@ -302,7 +302,7 @@
       "checkConstraints": {
         "event_kind_check": {
           "name": "event_kind_check",
-          "value": "\"event\".\"kind\" in ('message', 'thought', 'tool_call', 'tool_result', 'plan', 'report', 'board_write', 'note')"
+          "value": "\"event\".\"kind\" in ('message', 'thought', 'tool_call', 'tool_result', 'tool_denied', 'plan', 'report', 'board_write', 'note')"
         }
       },
       "columns": {

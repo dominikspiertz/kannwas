@@ -3,6 +3,7 @@ export const EventKind = {
   Thought: 'thought',
   ToolCall: 'tool_call',
   ToolResult: 'tool_result',
+  ToolDenied: 'tool_denied',
   Plan: 'plan',
   Report: 'report',
   BoardWrite: 'board_write',

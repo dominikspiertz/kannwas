@@ -31,8 +31,8 @@ export const recordAgentEvent = (store: Store, { agentEvent, runId }: RecordAgen
 }
 
 export const recordDeniedTools = (store: Store, { deniedTools, runId }: RecordDeniedToolsInput) => {
-  for (const deniedTool of deniedTools) {
-    createRunEvent(store, { kind: EventKind.Note, payload: JSON.stringify({ deniedTool }), runId })
+  for (const tool of deniedTools) {
+    createRunEvent(store, { kind: EventKind.ToolDenied, payload: JSON.stringify({ tool }), runId })
   }
 }
 

@@ -27,7 +27,7 @@ CREATE TABLE `command` (
 	CONSTRAINT "command_verb_check" CHECK("command"."verb" in ('poke', 'run', 'cancel', 'open_board', 'refresh', 'shutdown'))
 ) STRICT;
 --> statement-breakpoint
-CREATE UNIQUE INDEX `command_pending` ON `command` (`created_at`) WHERE "command"."consumed_at" is null;--> statement-breakpoint
+CREATE INDEX `command_pending` ON `command` (`created_at`,`id`) WHERE "command"."consumed_at" is null;--> statement-breakpoint
 CREATE TABLE `definition` (
 	`adopted_at` integer NOT NULL,
 	`agent_files` text NOT NULL,
@@ -45,7 +45,7 @@ CREATE TABLE `event` (
 	`run_id` text NOT NULL,
 	`seq` integer NOT NULL,
 	FOREIGN KEY (`run_id`) REFERENCES `run`(`id`) ON UPDATE no action ON DELETE no action,
-	CONSTRAINT "event_kind_check" CHECK("event"."kind" in ('message', 'thought', 'tool_call', 'tool_result', 'plan', 'report', 'board_write', 'note'))
+	CONSTRAINT "event_kind_check" CHECK("event"."kind" in ('message', 'thought', 'tool_call', 'tool_result', 'tool_denied', 'plan', 'report', 'board_write', 'note'))
 ) STRICT, WITHOUT ROWID;
 --> statement-breakpoint
 CREATE INDEX `event_run` ON `event` (`run_id`,`seq`);--> statement-breakpoint
