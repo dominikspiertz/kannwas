@@ -156,6 +156,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Name an operation with the verb its siblings use for that effect (`create*`, `update*`, `find*By*`);
   keep one word per concept across type, function, callback and spec title, and never reuse a taken
   word (`dispatch`, `event`, `judgment`).
+- Name a step for what the code does to data (`capture`, `record`, `return`), never for a human act
+  (`tell`, `say`, `ask`): `runTickAndCaptureOutcome`, not `runTickAndTell`.
 - Name an id that stands alone for its entity (`ticketId`, `ticketExternalId`); on the entity, in a
   function already named for it (`findTicketByExternalId(db, externalId)`) and in a short destructure
   from it, the entity is already said, so the name stays bare.
@@ -165,11 +167,16 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   function's return.
 - Do not write an optional call with a fallback (`(await cb?.(x)) ?? y`): make the function a required
   parameter, or resolve its absence once at the boundary with a default value.
+- Never await inside an expression with `??` or a ternary (`(await f(x)) ?? y`): bind the awaited
+  result to a named variable first, then apply `??` or the ternary.
 - Cast to a boolean with `!!value`, never `Boolean(value)`; cast to a string with a template literal
   (`` `${value}` ``), never `String(value)`.
 - Write "one or more" as a non-empty tuple and one loop, never a first element plus a special case.
 - Inline a value used once, unless its name says what the literal does not (a magic value, a long
-  message).
+  message). Inline a small function used once in data or configuration, such as a provider entry; the
+  named steps of a use case stay.
+- Add a setting, option or file only when the job needs it; prefer the smallest set and be able to say
+  why each piece is needed.
 - Parse a known format with the runtime's built-in, then a package; ignore unknown keys in what an
   agent sends, reject them in config.
 - Derive a type from its owner: `Parameters<typeof fn>[1]`, `ReturnType<typeof fn>`, `Pick`/`Omit`.
@@ -180,14 +187,18 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   its owner (`Partial<Ticket>`, `Config['stages']`, `Pick<AppErrorOptions, 'cause'>`) or it is an array of
   a named type.
 - Narrow unknown input with a schema, a type derived from its consumer, or `satisfies`.
+- Declare every schema in the concept's `*-schema.ts`, a small derived one included; a service or use
+  case imports it.
 - Declare a fixed set of named states as a const object with PascalCase members and a derived type, in
   the concept's `.types.ts`: `ConfigState.Empty`. This is the one place `as const` is used.
 - Call a library's own API inline; keep a helper for logic the library lacks.
-- Describe a declaration with a multiline `/** … */` docstring (never one line) that holds the
-  description only, no `@param` or `@returns`, and only when the name and the types do not say it. A
-  note inside a body is a `//` comment.
+- Describe a declaration or a member of a type with a multiline `/** … */` docstring (never one line)
+  that holds the description only, no `@param` or `@returns`, and only when the name and the types do
+  not say it. A note on an entry inside a literal or a line inside a body is a `//` line comment.
 - Mark every function that returns a Promise `async` and `return await` it (2026 list, 2.12): a
   Promise handed back without `await` leaves the function out of the stack trace.
+- Never fix a timing or readiness problem with a delay, timeout, sleep, polling or a warm-up: wait on a
+  signal the system gives, or accept the state and document it.
 - Scope a `try` to one purpose: steps that need different handling go in functions of their own, one
   `try` each, while a `try`/`finally` that only releases a resource may hold several calls. A `catch`
   handles the error with one call, or undoes what was done and then rethrows. Never nest one `try` in
