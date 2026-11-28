@@ -48,11 +48,20 @@ const toolCallEvent: Agent.AgentEvent = {
   toolCallId: 'call-1',
 }
 const usageEvent: Agent.AgentEvent = { sessionUpdate: 'usage_update', size: 100, used: 10 }
+const toolDeniedEvent: Agent.AgentEvent = {
+  sessionUpdate: 'tool_denied',
+  tool: 'Bash',
+  toolCallId: 'call-1',
+}
 const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
-  deniedTools: [],
   message: 'Done.',
   sessionId: 'session-1',
   stopReason: 'end_turn',
+}
+const cancelAfterToolDenied = ({ onEvent }: Parameters<typeof Agent.runAgent>[0]) => {
+  onEvent(toolDeniedEvent)
+
+  return Promise.resolve({ ...turnResult, stopReason: 'cancelled' as const })
 }
 
 describe('start-run-use-case', () => {
@@ -198,9 +207,7 @@ describe('start-run-use-case', () => {
     })
 
     it('ends a turn the harness cancelled after a refused tool as halted for a person to look at', async () => {
-      runAgentSpy
-        .mockReset()
-        .mockResolvedValueOnce({ ...turnResult, deniedTools: ['Bash'], stopReason: 'cancelled' })
+      runAgentSpy.mockReset().mockImplementationOnce(cancelAfterToolDenied)
 
       const { run } = await startForTicket()
 
@@ -211,9 +218,7 @@ describe('start-run-use-case', () => {
     })
 
     it('holds the ticket after a refused tool, so the agent does not ask again at once', async () => {
-      runAgentSpy
-        .mockReset()
-        .mockResolvedValueOnce({ ...turnResult, deniedTools: ['Bash'], stopReason: 'cancelled' })
+      runAgentSpy.mockReset().mockImplementationOnce(cancelAfterToolDenied)
 
       await startForTicket()
 
@@ -221,14 +226,12 @@ describe('start-run-use-case', () => {
     })
 
     it('still records the tool that was refused when the turn is cancelled', async () => {
-      runAgentSpy
-        .mockReset()
-        .mockResolvedValueOnce({ ...turnResult, deniedTools: ['Bash'], stopReason: 'cancelled' })
+      runAgentSpy.mockReset().mockImplementationOnce(cancelAfterToolDenied)
       const { run } = await startForTicket()
 
       const storedEvents = findEventsByRunId(db, run.id).map(({ kind, payload }) => [kind, payload])
 
-      expect(storedEvents).toEqual([[EventKind.ToolDenied, JSON.stringify({ tool: 'Bash' })]])
+      expect(storedEvents).toEqual([[EventKind.ToolDenied, JSON.stringify(toolDeniedEvent)]])
     })
 
     it('leaves a ticket a person moved to another stage as it is', async () => {
@@ -357,11 +360,12 @@ describe('start-run-use-case', () => {
       expect(storedEvents).toEqual([])
     })
 
-    it('records each tool that was refused, after what the agent reported', async () => {
+    it('records each tool that was refused in the order it happened', async () => {
       runAgentSpy.mockReset().mockImplementationOnce(({ onEvent }) => {
         onEvent(messageEvent)
+        onEvent(toolDeniedEvent)
 
-        return Promise.resolve({ ...turnResult, deniedTools: ['Bash'] })
+        return Promise.resolve(turnResult)
       })
 
       const { run } = await startForTicket()
@@ -373,7 +377,7 @@ describe('start-run-use-case', () => {
 
       expect(storedEvents).toEqual([
         [EventKind.Message, JSON.stringify(messageEvent), 0],
-        [EventKind.ToolDenied, JSON.stringify({ tool: 'Bash' }), 1],
+        [EventKind.ToolDenied, JSON.stringify(toolDeniedEvent), 1],
       ])
     })
 

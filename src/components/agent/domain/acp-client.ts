@@ -2,6 +2,7 @@ import type {
   ClientContext,
   PromptResponse,
   SessionConfigOption,
+  SessionUpdate,
   ToolCallId,
 } from '@agentclientprotocol/sdk'
 import { client, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
@@ -13,7 +14,6 @@ import type {
   TalkToHarnessInput,
 } from './acp-client.types'
 import { AgentRunError } from './agent.errors'
-import type { AgentEvent } from './agent.types'
 import { AgentRunProblem } from './agent.types'
 import { createHarnessEnv } from './environment-service'
 import { refusePermission } from './permission-service'
@@ -131,7 +131,7 @@ const talkToHarness = async (
   }
 }
 
-const recordToolName = (toolNames: Map<ToolCallId, string>, update: AgentEvent) => {
+const recordToolName = (toolNames: Map<ToolCallId, string>, update: SessionUpdate) => {
   if (update.sessionUpdate !== 'tool_call' && update.sessionUpdate !== 'tool_call_update') {
     return
   }
@@ -147,7 +147,7 @@ const recordToolName = (toolNames: Map<ToolCallId, string>, update: AgentEvent) 
  * Starts the harness of a provider, talks ACP to it over its standard input and output for its
  * prompts in turn, and ends it again. The model and the grants of the agent file go into
  * the session, and the signal cancels the turn. A tool that still asks for permission is refused
- * and listed in the result: Claude Code offers only the granted tools, so it asks for a granted
+ * and reported as a `tool_denied` event: Claude Code offers only the granted tools, so it asks for a granted
  * tool outside its pattern, and opencode asks for every tool that has no grant.
  */
 export const runAcpSession = async ({
@@ -166,7 +166,6 @@ export const runAcpSession = async ({
     stdin: 'pipe',
     stdout: 'pipe',
   })
-  const deniedTools: string[] = []
   // A harness may name the tool only where it reports the call, before it asks for permission.
   const toolNames = new Map<ToolCallId, string>()
   let message = ''
@@ -191,10 +190,11 @@ export const runAcpSession = async ({
         onEvent(update)
       })
       .onRequest(methods.client.session.requestPermission, ({ params }) => {
-        const { toolCall } = params
-        const { title, toolCallId } = toolCall
+        const { title, toolCallId } = params.toolCall
+        const tool =
+          readToolName(params.toolCall) ?? toolNames.get(toolCallId) ?? title ?? toolCallId
 
-        deniedTools.push(readToolName(toolCall) ?? toolNames.get(toolCallId) ?? title ?? toolCallId)
+        onEvent({ sessionUpdate: 'tool_denied', tool, toolCallId })
 
         return refusePermission(params)
       })
@@ -211,7 +211,7 @@ export const runAcpSession = async ({
         })
       )
 
-    return { ...talkToHarnessResult, deniedTools, message }
+    return { ...talkToHarnessResult, message }
   } finally {
     harness.stdin.end()
     harness.kill()

@@ -18,8 +18,8 @@ describe('run-service', () => {
     ] as const)('classifies %s', (_description, agentStopReason, runStopReason) => {
       const classified = classifyRunStopReason({
         agentStopReason,
-        deniedTools: [],
         isStopRequested: false,
+        wasToolDenied: false,
       })
 
       expect(classified).toBe(runStopReason)
@@ -28,8 +28,8 @@ describe('run-service', () => {
     it('calls a cancel the caller asked for cancelled', () => {
       const classified = classifyRunStopReason({
         agentStopReason: 'cancelled',
-        deniedTools: [],
         isStopRequested: true,
+        wasToolDenied: false,
       })
 
       expect(classified).toBe(RunStopReason.Cancelled)
@@ -38,8 +38,8 @@ describe('run-service', () => {
     it('calls a cancel the caller asked for cancelled even when a tool was refused', () => {
       const classified = classifyRunStopReason({
         agentStopReason: 'cancelled',
-        deniedTools: ['Bash'],
         isStopRequested: true,
+        wasToolDenied: true,
       })
 
       expect(classified).toBe(RunStopReason.Cancelled)
@@ -48,8 +48,8 @@ describe('run-service', () => {
     it('calls a cancel after a refused tool tool_denied', () => {
       const classified = classifyRunStopReason({
         agentStopReason: 'cancelled',
-        deniedTools: ['Bash'],
         isStopRequested: false,
+        wasToolDenied: true,
       })
 
       expect(classified).toBe(RunStopReason.ToolDenied)
@@ -58,8 +58,8 @@ describe('run-service', () => {
     it('gives a cancel nobody asked for and no refused tool explains no stop reason', () => {
       const classified = classifyRunStopReason({
         agentStopReason: 'cancelled',
-        deniedTools: [],
         isStopRequested: false,
+        wasToolDenied: false,
       })
 
       expect(classified).toBeUndefined()

@@ -413,7 +413,6 @@ describe('run-daemon-use-case', () => {
     describe('with an agent in the first stage', () => {
       const agent = createTestAgent({ provider: AgentProviderId.Opencode })
       const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
-        deniedTools: [],
         message: 'Done.',
         sessionId: 'session-1',
         stopReason: 'end_turn',

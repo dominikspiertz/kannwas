@@ -27,6 +27,11 @@ describe('event-service', () => {
         { sessionUpdate: 'tool_call_update', toolCallId: 'c' },
         EventKind.ToolResult,
       ],
+      [
+        'a refused tool',
+        { sessionUpdate: 'tool_denied', tool: 'Bash', toolCallId: 'c' },
+        EventKind.ToolDenied,
+      ],
     ] satisfies [string, AgentEvent, EventKind][])(
       'stores %s',
       (_description, agentEvent, kind) => {

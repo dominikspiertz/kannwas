@@ -6,7 +6,6 @@ import { createEventPayload } from './event-service'
 import type {
   CreateRunEventInput,
   RecordAgentEventInput,
-  RecordDeniedToolsInput,
   RecordJudgmentInput,
 } from './record-run-event-use-case.types'
 
@@ -19,7 +18,7 @@ const createRunEvent = (store: Store, { runId, ...payload }: CreateRunEventInput
 }
 
 /**
- * Stores what the agent reported. What the store has no kind for, such as a usage update, is not
+ * Stores what happened while the agent worked, a refused tool included. What the store has no kind for, such as a usage update, is not
  * stored.
  */
 export const recordAgentEvent = (store: Store, { agentEvent, runId }: RecordAgentEventInput) => {
@@ -27,12 +26,6 @@ export const recordAgentEvent = (store: Store, { agentEvent, runId }: RecordAgen
 
   if (eventPayload) {
     createRunEvent(store, { ...eventPayload, runId })
-  }
-}
-
-export const recordDeniedTools = (store: Store, { deniedTools, runId }: RecordDeniedToolsInput) => {
-  for (const tool of deniedTools) {
-    createRunEvent(store, { kind: EventKind.ToolDenied, payload: JSON.stringify({ tool }), runId })
   }
 }
 

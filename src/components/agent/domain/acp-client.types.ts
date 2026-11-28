@@ -22,11 +22,6 @@ export interface RunAcpSessionInput {
 
 export interface RunAcpSessionResult {
   /**
-   * The tools the agent asked for and the run refused, each by the name the harness gave it, or
-   * by the title of the call where the harness names no tool.
-   */
-  deniedTools: string[]
-  /**
    * What the agent said, in the order it said it.
    */
   message: string

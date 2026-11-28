@@ -6,7 +6,10 @@ export type AgentStopReason = AgentTurn['stopReason']
 
 export interface ClassifyRunStopReasonInput {
   agentStopReason: AgentStopReason
-  deniedTools: AgentTurn['deniedTools']
+  /**
+   * Whether the run refused a tool the agent asked for.
+   */
+  wasToolDenied: boolean
   /**
    * Whether the caller asked the agent to stop, as a daemon that is stopping does.
    */

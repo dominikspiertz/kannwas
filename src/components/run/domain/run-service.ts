@@ -34,14 +34,14 @@ const maskVariableParts = (text: string) =>
  */
 export const classifyRunStopReason = ({
   agentStopReason,
-  deniedTools,
+  wasToolDenied,
   isStopRequested,
 }: ClassifyRunStopReasonInput): RunStopReason | undefined => {
   if (agentStopReason !== 'cancelled' || isStopRequested) {
     return runStopReasons[agentStopReason]
   }
 
-  return deniedTools.length > 0 ? RunStopReason.ToolDenied : undefined
+  return wasToolDenied ? RunStopReason.ToolDenied : undefined
 }
 
 /**

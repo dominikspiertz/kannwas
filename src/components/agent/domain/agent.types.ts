@@ -3,6 +3,7 @@ import type {
   SessionConfigId,
   SessionConfigValueId,
   SessionUpdate,
+  ToolCallId,
 } from '@agentclientprotocol/sdk'
 
 export const AgentProviderId = {
@@ -64,10 +65,20 @@ export interface AgentProvider extends Pick<McpServerStdio, 'args' | 'command'> 
 }
 
 /**
- * One thing the agent reported while it worked, as ACP names it: agent_message_chunk, tool_call,
- * tool_call_update, plan, usage_update.
+ * A tool the agent asked for and the run refused, by the name the harness gave it, or by the title
+ * of the call where the harness names no tool.
  */
-export type AgentEvent = SessionUpdate
+export interface ToolDeniedEvent {
+  sessionUpdate: 'tool_denied'
+  tool: string
+  toolCallId: ToolCallId
+}
+
+/**
+ * One thing that happened while the agent worked: what it reported, as ACP names it
+ * (agent_message_chunk, tool_call, tool_call_update, plan, usage_update), or a tool the run refused.
+ */
+export type AgentEvent = SessionUpdate | ToolDeniedEvent
 
 export interface UnknownProviderFailure {
   known: string[]

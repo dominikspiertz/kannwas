@@ -8,10 +8,11 @@ const eventKinds: Partial<Record<AgentEvent['sessionUpdate'], EventKind>> = {
   plan: EventKind.Plan,
   tool_call: EventKind.ToolCall,
   tool_call_update: EventKind.ToolResult,
+  tool_denied: EventKind.ToolDenied,
 }
 
 /**
- * The event row for something the agent reported, with the report as its payload. What the store
+ * The event row for something that happened while the agent worked, with the event as its payload. What the store
  * has no kind for, such as a usage update, gives no row.
  */
 export const createEventPayload = (agentEvent: AgentEvent): CreateEventPayloadResult => {

@@ -26,7 +26,6 @@ const pid = 4242
 const projectDir = '/project'
 const { signal } = new AbortController()
 const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
-  deniedTools: [],
   message: 'Done.',
   sessionId: 'session-1',
   stopReason: 'end_turn',

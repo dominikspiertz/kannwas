@@ -74,6 +74,6 @@ export interface ConcludeTurnInput
   stopReason: RunStopReason
 }
 
-export interface RequireStopReasonInput extends ClassifyRunStopReasonInput {
+export interface RequireStopReasonInput extends Omit<ClassifyRunStopReasonInput, 'wasToolDenied'> {
   runId: Run['id']
 }

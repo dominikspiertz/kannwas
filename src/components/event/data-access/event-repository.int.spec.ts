@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { EventKind } from '../../../db'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
@@ -7,7 +8,7 @@ import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestEvent } from './event.fixtures'
-import { createEvent, findEventsByRunId } from './event-repository'
+import { createEvent, findEventByRunIdAndKind, findEventsByRunId } from './event-repository'
 
 describe('event-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -50,6 +51,22 @@ describe('event-repository', () => {
     const found = findEventsByRunId(db, runId)
 
     expect(found).toEqual([first, second])
+  })
+
+  it('finds an event of a run by its kind', () => {
+    const payload = createTestEvent({ kind: EventKind.ToolDenied, runId })
+
+    createEvent(db, payload)
+    const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
+
+    expect(found).toEqual(payload)
+  })
+
+  it('finds no event of a kind the run never had', () => {
+    createEvent(db, createTestEvent({ kind: EventKind.Message, runId }))
+    const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
+
+    expect(found).toBeUndefined()
   })
 
   it('finds no events for a run that never had one', () => {

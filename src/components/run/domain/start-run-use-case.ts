@@ -1,15 +1,16 @@
 import type { Run, Store } from '../../../db'
-import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
+import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { convertDurationToMs, convertToError, createId } from '../../../shared/utils'
 import type { AgentEvent } from '../../agent'
 import { runAgent } from '../../agent'
 import { findStageAgent, StageAgentState } from '../../definition'
+import { findEventByRunIdAndKind } from '../../event'
 import { updateTicketInStage } from '../../ticket'
 import { countRunsByTicketIdAndStageId, createRun } from '../data-access'
 import { holdJudgment, judgeVerdict } from './judge-verdict-service'
 import { acquireLease, refreshLease } from './lease-service'
 import { parseVerdict } from './parse-verdict-service'
-import { recordAgentEvent, recordDeniedTools, recordJudgment } from './record-run-event-use-case'
+import { recordAgentEvent, recordJudgment } from './record-run-event-use-case'
 import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'
 import { classifyRunStopReason } from './run-service'
@@ -62,8 +63,12 @@ const judgeTurn = ({ config, message, run, ticket }: JudgeTurnInput) =>
   })
 
 // A stop nobody asked for and no refused tool behind it is a failure, so the stall rule sees it.
-const requireStopReason = ({ runId, ...classifyInput }: RequireStopReasonInput) => {
-  const stopReason = classifyRunStopReason(classifyInput)
+const requireStopReason = (store: Store, { runId, ...classifyInput }: RequireStopReasonInput) => {
+  const toolDeniedEvent = findEventByRunIdAndKind(store, runId, EventKind.ToolDenied)
+  const stopReason = classifyRunStopReason({
+    ...classifyInput,
+    wasToolDenied: toolDeniedEvent !== undefined,
+  })
 
   if (!stopReason) {
     throw new RunStartError({ problem: RunStartProblem.Interrupted, runId })
@@ -121,7 +126,7 @@ const executeRun = async (
   const leaseLossController = new AbortController()
   let isLeaseLost = false
 
-  // The heartbeat is every event the agent reports, so a run that says nothing expires. A lease that
+  // The heartbeat is every event of the run, a refused tool included, so a run that says nothing expires. A lease that
   // is gone cannot be renewed, so the agent is stopped instead of working on without one.
   const observeEvent = (agentEvent: AgentEvent) => {
     if (!refreshLease(store, { now: Date.now(), runId: run.id, ttl })) {
@@ -135,11 +140,7 @@ const executeRun = async (
   }
 
   try {
-    const {
-      deniedTools,
-      message,
-      stopReason: agentStopReason,
-    } = await runAgent({
+    const { message, stopReason: agentStopReason } = await runAgent({
       agent,
       onEvent: observeEvent,
       projectDir,
@@ -151,11 +152,8 @@ const executeRun = async (
       throw new RunStartError({ problem: RunStartProblem.LeaseLost, runId: run.id })
     }
 
-    recordDeniedTools(store, { deniedTools, runId: run.id })
-
-    const stopReason = requireStopReason({
+    const stopReason = requireStopReason(store, {
       agentStopReason,
-      deniedTools,
       isStopRequested: signal.aborted,
       runId: run.id,
     })

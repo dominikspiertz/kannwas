@@ -12,10 +12,6 @@ export interface RecordAgentEventInput extends RunEventInput {
   agentEvent: AgentEvent
 }
 
-export interface RecordDeniedToolsInput extends RunEventInput {
-  deniedTools: string[]
-}
-
 export interface RecordJudgmentInput extends RunEventInput {
   judgment: VerdictJudgment
 }

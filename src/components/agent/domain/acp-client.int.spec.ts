@@ -115,19 +115,28 @@ describe('acp-client', () => {
       expect(result.message).toContain('outcome=reject_once')
     })
 
-    it('lists a refused tool by the name the harness gave it, not by the title of the call', async () => {
-      const result = await run({ prompts: ['ask'] })
-      expect(result.deniedTools).toEqual(['Bash'])
+    it('reports a refused tool as an event, by the name the harness gave it, not by the title of the call', async () => {
+      await run({ prompts: ['ask'] })
+
+      expect(events).toContainEqual(
+        expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'Bash' })
+      )
     })
 
-    it('lists a refused tool by the name of the call it reported before it asked', async () => {
-      const result = await run({ prompts: ['ask-named'] })
-      expect(result.deniedTools).toEqual(['bash'])
+    it('reports a refused tool by the name of the call it reported before it asked', async () => {
+      await run({ prompts: ['ask-named'] })
+
+      expect(events).toContainEqual(
+        expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'bash' })
+      )
     })
 
-    it('lists a refused tool by the title of the call when the harness gives no name', async () => {
-      const result = await run({ prompts: ['ask-untold'] })
-      expect(result.deniedTools).toEqual(['bash'])
+    it('reports a refused tool by the title of the call when the harness gives no name', async () => {
+      await run({ prompts: ['ask-untold'] })
+
+      expect(events).toContainEqual(
+        expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'bash' })
+      )
     })
 
     it('cancels a request that has nothing to refuse it with', async () => {
