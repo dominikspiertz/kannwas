@@ -9,33 +9,36 @@ const verdictDescriptions = {
   [VerdictKind.Rework]: 'an earlier stage has to fix something',
 } satisfies Record<VerdictKind, string>
 
-const verdictExample = {
-  reason: 'Why the ticket goes where it goes, in a sentence.',
-  report: 'What you did and found, for the next reader.',
-  route_to: 'optional stage id',
-  verdict: VerdictKind.Pass,
+// The block is text, not an object, so the verdict stays the first key: a weak model drops the last
+// lines it sees. `route_to` is not in it, because a weak model filled in its own stage.
+const verdictBlock = `\`\`\`json
+{
+  "verdict": "${VerdictKind.Pass}",
+  "report": "<what you did and found, for the next reader>",
+  "reason": "<why the ticket goes where it goes, in one sentence>"
 }
+\`\`\``
 
 /**
  * The fixed message that asks the agent for its verdict once its work is done. It is sent in the
  * same session as the work, so it is the last thing the agent reads and it names the stages the
- * ticket may go to. It is Markdown, which is what the agent reads best.
+ * ticket may go to.
  */
-export const createVerdictPrompt = ({ stageId, stages }: CreateVerdictPromptInput) =>
-  [
-    '# Report your verdict',
-    `Your work on the stage \`${stageId}\` has ended. Answer with one fenced \`json\` block and nothing else. Put the closing fence on a line of its own.`,
-    `\`\`\`json\n${JSON.stringify(verdictExample, null, 2)}\n\`\`\``,
-    '## Fields',
+export const createVerdictPrompt = ({ stageId, stages }: CreateVerdictPromptInput) => {
+  const otherStageIds = stages
+    .filter(({ id }) => id !== stageId)
+    .map(({ id }) => `\`${id}\``)
+    .join(', ')
+
+  return [
+    `Your work on the stage \`${stageId}\` is over. Now reply with ONLY the block below, filled in. Write nothing before or after it and use no tool.`,
+    verdictBlock,
     [
-      '- `verdict` (required) is one of:',
+      '`verdict` is exactly one of:',
       ...Object.entries(verdictDescriptions).map(
-        ([kind, description]) => `  - \`${kind}\`: ${description}`
+        ([kind, description]) => `- \`${kind}\`: ${description}`
       ),
-      '- `report` (required): your handoff to the next reader.',
-      '- `reason` (required): why the ticket goes where it goes, in a sentence.',
-      `- \`route_to\` (optional): the stage the ticket goes to next, other than \`${stageId}\`. Leave it out to go one stage on after a pass and one back after a rework.`,
     ].join('\n'),
-    '## Stages',
-    stages.map(({ id, label }) => `- \`${id}\` (${label})`).join('\n'),
+    `Only to send the ticket somewhere other than the default, add \`"route_to"\` with one of these stage ids: ${otherStageIds}. Otherwise leave it out.`,
   ].join('\n\n')
+}

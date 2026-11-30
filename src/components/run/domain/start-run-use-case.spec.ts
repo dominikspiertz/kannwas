@@ -503,7 +503,7 @@ describe('start-run-use-case', () => {
 
         expect(runAgentSpy).toHaveBeenCalledWith(
           expect.objectContaining({
-            prompts: [expect.any(String), expect.stringContaining('- `review` (Review)')],
+            prompts: [expect.any(String), expect.stringContaining('stage ids: `review`')],
           })
         )
       })

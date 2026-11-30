@@ -13,34 +13,23 @@ describe('verdict-prompt-service', () => {
       })
 
       expect(prompt).toMatchInlineSnapshot(`
-        "# Report your verdict
-
-        Your work on the stage \`test\` has ended. Answer with one fenced \`json\` block and nothing else. Put the closing fence on a line of its own.
+        "Your work on the stage \`test\` is over. Now reply with ONLY the block below, filled in. Write nothing before or after it and use no tool.
 
         \`\`\`json
         {
-          "reason": "Why the ticket goes where it goes, in a sentence.",
-          "report": "What you did and found, for the next reader.",
-          "route_to": "optional stage id",
-          "verdict": "pass"
+          "verdict": "pass",
+          "report": "<what you did and found, for the next reader>",
+          "reason": "<why the ticket goes where it goes, in one sentence>"
         }
         \`\`\`
 
-        ## Fields
+        \`verdict\` is exactly one of:
+        - \`blocked\`: something outside the repository has to happen first
+        - \`pass\`: your stage is done
+        - \`question\`: a person has to decide
+        - \`rework\`: an earlier stage has to fix something
 
-        - \`verdict\` (required) is one of:
-          - \`blocked\`: something outside the repository has to happen first
-          - \`pass\`: your stage is done
-          - \`question\`: a person has to decide
-          - \`rework\`: an earlier stage has to fix something
-        - \`report\` (required): your handoff to the next reader.
-        - \`reason\` (required): why the ticket goes where it goes, in a sentence.
-        - \`route_to\` (optional): the stage the ticket goes to next, other than \`test\`. Leave it out to go one stage on after a pass and one back after a rework.
-
-        ## Stages
-
-        - \`doing\` (Doing)
-        - \`test\` (Test)"
+        Only to send the ticket somewhere other than the default, add \`"route_to"\` with one of these stage ids: \`doing\`. Otherwise leave it out."
       `)
     })
   })
