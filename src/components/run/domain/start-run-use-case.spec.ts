@@ -6,6 +6,7 @@ import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/t
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import * as Agent from '../../agent'
 import { AgentProviderId } from '../../agent'
+import { BoardProblem, BoardUnavailableError } from '../../board'
 import type { ResolvedConfig } from '../../definition'
 import { AdoptionState, adoptConfig, adoptDefinition, StageAgentState } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
@@ -118,6 +119,8 @@ describe('start-run-use-case', () => {
         )
         .all()
 
+    const findStopReasons = () => findRunRows().map(({ stopReason }) => stopReason)
+
     beforeEach(() => {
       now = freezeClock()
       ;({ db, tempDir } = createDb())
@@ -204,6 +207,14 @@ describe('start-run-use-case', () => {
           runStartFailure: expect.objectContaining({ problem: RunStartProblem.Interrupted }),
         })
       )
+    })
+
+    it('stores a turn nobody stopped as interrupted', async () => {
+      runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
+
+      await startForTicket().catch(() => undefined)
+
+      expect(findStopReasons()).toEqual([RunStopReason.Interrupted])
     })
 
     it('ends a turn the harness cancelled after a refused tool as halted for a person to look at', async () => {
@@ -386,6 +397,32 @@ describe('start-run-use-case', () => {
         ticket = updateTicket(db, ticketId, { reworkCount: 0 })
       })
 
+      it('ends the failures of the ticket in a row for a run that ended without a verdict', async () => {
+        updateTicket(db, ticketId, { failureCount: 2 })
+
+        await startForTicket()
+
+        expect(findTicketById(db, ticketId)?.failureCount).toBe(0)
+      })
+
+      it('keeps the failures of the ticket in a row when the daemon stopped the run', async () => {
+        updateTicket(db, ticketId, { failureCount: 2 })
+        runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
+
+        await startStoppedForTicket()
+
+        expect(findTicketById(db, ticketId)?.failureCount).toBe(2)
+      })
+
+      it('ends the failures of the ticket in a row', async () => {
+        updateTicket(db, ticketId, { failureCount: 2 })
+        endWithVerdict({ verdict: 'pass' })
+
+        await startForTicket()
+
+        expect(findTicketById(db, ticketId)?.failureCount).toBe(0)
+      })
+
       it('closes the run as advanced and moves the ticket on after a pass', async () => {
         endWithVerdict({ verdict: 'pass' })
 
@@ -563,6 +600,20 @@ describe('start-run-use-case', () => {
       })
     })
 
+    describe('when the board cannot take the judgment', () => {
+      it('stores the failure as an unavailable board', async () => {
+        endWithVerdict({ verdict: 'pass' })
+        const boardDown = new BoardUnavailableError({
+          problem: BoardProblem.ToolMissing,
+          tool: { executable: 'backlog', minimumVersion: '1.0.0' },
+        })
+
+        await startForTicket({ onJudgment: () => Promise.reject(boardDown) }).catch(() => undefined)
+
+        expect(findStopReasons()).toEqual([RunStopReason.BoardUnavailable])
+      })
+    })
+
     describe('when the turn fails', () => {
       const failure = new Error('harness crashed')
 
@@ -587,6 +638,19 @@ describe('start-run-use-case', () => {
       it('leaves the ticket errored', async () => {
         await startForTicket().catch(() => undefined)
         expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.Errored)
+      })
+
+      it('stores a failure the code has no name for as a plain error', async () => {
+        await startForTicket().catch(() => undefined)
+        expect(findStopReasons()).toEqual([RunStopReason.Error])
+      })
+
+      it('counts the failure on the ticket', async () => {
+        updateTicket(db, ticketId, { failureCount: 1 })
+
+        await startForTicket().catch(() => undefined)
+
+        expect(findTicketById(db, ticketId)?.failureCount).toBe(2)
       })
 
       it('releases the lease', async () => {
@@ -628,9 +692,14 @@ describe('start-run-use-case', () => {
           {
             error: expect.stringContaining('lost its lease'),
             outcome: RunOutcome.Failed,
-            stopReason: RunStopReason.Error,
+            stopReason: RunStopReason.LeaseLost,
           },
         ])
+      })
+
+      it('stores the failure as a lost lease', async () => {
+        await startForTicket().catch(() => undefined)
+        expect(findStopReasons()).toEqual([RunStopReason.LeaseLost])
       })
 
       it('stores nothing the agent said after the loss', async () => {

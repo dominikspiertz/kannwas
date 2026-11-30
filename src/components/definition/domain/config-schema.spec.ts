@@ -55,6 +55,7 @@ describe('config-schema', () => {
       ['an unknown policy key', { policy: { runs: { leaseTtl: '10m' } } }],
       ['a policy duration that is not a string', { policy: { runs: { idleTimeout: 900_000 } } }],
       ['a concurrency below one', { policy: { runs: { maxConcurrent: 0 } } }],
+      ['no failure allowed before a stall', { policy: { runs: { maxFailures: 0 } } }],
       ['a negative rework limit', { policy: { runs: { maxReworks: -1 } } }],
       ['a provider with no id', { providers: [{ options: {} }] }],
       ['an unknown repo key', { repo: { branch: 'main' } }],
@@ -123,7 +124,7 @@ describe('config-schema', () => {
         policy: {
           daemon: { tickInterval: '1s' },
           retention: { runs: '180d' },
-          runs: { idleTimeout: '15m', maxConcurrent: 2, timeout: '2h' },
+          runs: { idleTimeout: '15m', maxConcurrent: 2, maxFailures: 3, timeout: '2h' },
         },
       })
     })

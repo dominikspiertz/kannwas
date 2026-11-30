@@ -13,7 +13,7 @@ import { parseVerdict } from './parse-verdict-service'
 import { recordAgentEvent, recordJudgment } from './record-run-event-use-case'
 import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'
-import { classifyRunStopReason } from './run-service'
+import { classifyRunFailure, classifyRunStopReason } from './run-service'
 import { settleRun } from './settle-run-use-case'
 import type {
   ConcludeTurnInput,
@@ -81,7 +81,7 @@ const failRun = (store: Store, run: Run, error: Error) =>
   settleRun(store, run, {
     error: error.message,
     outcome: RunOutcome.Failed,
-    stopReason: RunStopReason.Error,
+    stopReason: classifyRunFailure(error),
   })
 
 // Only a turn that ended on its own has a verdict to read. Any other stop leaves the ticket with a

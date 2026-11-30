@@ -19,6 +19,7 @@ export const createTestTicket = (overrides: Partial<Ticket> = {}): Ticket => {
     branch: faker.git.branch(),
     createdAt: faker.date.past().getTime(),
     externalId: faker.string.alphanumeric({ casing: 'upper', length: 8 }),
+    failureCount: 0,
     id: createId(),
     reworkCount: faker.number.int({ max: 3, min: 0 }),
     stageId,

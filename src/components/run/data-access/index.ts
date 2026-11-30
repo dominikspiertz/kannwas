@@ -11,7 +11,7 @@ export {
   closeRun,
   countRunsByTicketIdAndStageId,
   createRun,
-  findLatestRunsByTicketIdAndStageId,
+  findLatestRunPairByTicketIdAndStageId,
   findOpenRunsByTicketId,
   findRunById,
   stopRun,

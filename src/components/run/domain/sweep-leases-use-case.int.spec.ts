@@ -61,6 +61,11 @@ describe('sweep-leases-use-case', () => {
       })
     })
 
+    it('counts the failure on the ticket', () => {
+      sweepLeases(db, { now, runs: new Map() })
+      expect(findTicketById(db, ticketId)?.failureCount).toBe(1)
+    })
+
     it('says the session stopped at the last heartbeat and the run closed now', () => {
       sweepLeases(db, { now, runs: new Map() })
 

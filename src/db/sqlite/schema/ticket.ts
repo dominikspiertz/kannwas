@@ -21,6 +21,7 @@ export const ticket = sqliteTable(
     branch: text('branch'),
     createdAt: integer('created_at').notNull(),
     externalId: text('external_id').notNull().unique(),
+    failureCount: integer('failure_count').notNull().default(0),
     id: text('id').primaryKey(),
     reworkCount: integer('rework_count').notNull(),
     stageId: text('stage_id').notNull(),

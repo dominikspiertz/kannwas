@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { durationSchema } from '../../../shared/utils'
 
 const stageIdPattern = /^[a-z0-9][a-z0-9-]*$/
+const defaultMaxFailures = 3
 const defaultMaxReworks = 3
 const defaultMaxTurns = 200
 
@@ -42,6 +43,13 @@ const runPolicySchema = z
       .default('15m')
       .describe('How long a run may show no activity before it counts as stranded.'),
     maxConcurrent: z.int().min(1).default(2).describe('Runs allowed at once on this board.'),
+    maxFailures: z
+      .int()
+      .min(1)
+      .default(defaultMaxFailures)
+      .describe(
+        'Failed runs of one ticket in a row before it stalls, whatever their kinds. Two failures of the same kind stall it sooner.'
+      ),
     maxReworks: z
       .int()
       .min(0)

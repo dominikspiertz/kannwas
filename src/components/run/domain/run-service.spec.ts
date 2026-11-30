@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
+import { AgentProviderId, AgentRunError, AgentRunProblem } from '../../agent'
+import { BoardProblem, BoardUnavailableError } from '../../board'
 import { createTestRun } from '../data-access/run.fixtures'
+import { RunStartError } from './run.errors'
+import { RunStartProblem } from './run.types'
 import {
+  classifyRunFailure,
   classifyRunStopReason,
   classifyTicketStatus,
   createFailureKey,
@@ -128,7 +133,7 @@ describe('run-service', () => {
   })
 
   describe('isSameFailure', () => {
-    it('is true for errors that differ only in paths, ids and numbers', () => {
+    it('is true for plain errors that differ only in paths, ids and numbers', () => {
       const run = createTestRun({
         error: 'Cannot read /tmp/a1 after 30 s',
         stopReason: RunStopReason.Error,
@@ -141,7 +146,7 @@ describe('run-service', () => {
       expect(isSameFailure(run, otherRun)).toBe(true)
     })
 
-    it('is false for another error text', () => {
+    it('is false for plain errors of another text', () => {
       const run = createTestRun({
         error: 'The model was not found.',
         stopReason: RunStopReason.Error,
@@ -154,11 +159,58 @@ describe('run-service', () => {
       expect(isSameFailure(run, otherRun)).toBe(false)
     })
 
-    it('is false for another stop reason', () => {
-      const run = createTestRun({ error: 'gone', stopReason: RunStopReason.Error })
-      const otherRun = createTestRun({ error: 'gone', stopReason: RunStopReason.Stranded })
+    it('is true for the same named stop reason, whatever the text', () => {
+      const run = createTestRun({ error: 'Run 1 lost it.', stopReason: RunStopReason.LeaseLost })
+      const otherRun = createTestRun({
+        error: 'Run 2 lost it, later.',
+        stopReason: RunStopReason.LeaseLost,
+      })
+
+      expect(isSameFailure(run, otherRun)).toBe(true)
+    })
+
+    it('is false for another stop reason with the same text', () => {
+      const run = createTestRun({ error: 'gone', stopReason: RunStopReason.Interrupted })
+      const otherRun = createTestRun({ error: 'gone', stopReason: RunStopReason.LeaseLost })
 
       expect(isSameFailure(run, otherRun)).toBe(false)
+    })
+  })
+
+  describe('classifyRunFailure', () => {
+    it.each([
+      [
+        'an agent that did not start',
+        new AgentRunError({
+          configId: 'model',
+          offered: [],
+          problem: AgentRunProblem.OptionUnavailable,
+          provider: AgentProviderId.Opencode,
+          value: 'v',
+        }),
+        RunStopReason.AgentUnavailable,
+      ],
+      [
+        'a board that cannot be written',
+        new BoardUnavailableError({
+          problem: BoardProblem.ToolMissing,
+          tool: { executable: 'backlog', minimumVersion: '1.0.0' },
+        }),
+        RunStopReason.BoardUnavailable,
+      ],
+      [
+        'a run the agent did not finish',
+        new RunStartError({ problem: RunStartProblem.Interrupted, runId: 'r' }),
+        RunStopReason.Interrupted,
+      ],
+      [
+        'a run that lost its lease',
+        new RunStartError({ problem: RunStartProblem.LeaseLost, runId: 'r' }),
+        RunStopReason.LeaseLost,
+      ],
+      ['an error nobody named', new Error('-32000 Authentication required'), RunStopReason.Error],
+    ])('names %s', (_description, error, failureKind) => {
+      expect(classifyRunFailure(error)).toBe(failureKind)
     })
   })
 })

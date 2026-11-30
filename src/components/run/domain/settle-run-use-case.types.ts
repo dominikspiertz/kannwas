@@ -17,3 +17,7 @@ export interface SettleRunInput
    */
   ticketStatus?: Ticket['status']
 }
+
+export interface CountFailuresInput
+  extends Pick<SettleRunInput, 'outcome' | 'stopReason'>,
+    Pick<Ticket, 'failureCount'> {}

@@ -57,9 +57,9 @@ export const judgeBoardMove = ({
     return { payload, state: BoardMoveState.Refresh, ticket }
   }
 
-  // A ticket in a new stage starts fresh: a hold or a failure belonged to the stage it left.
+  // A ticket in a new stage starts fresh: a hold or the failures belonged to the stage it left.
   return {
-    payload: { ...payload, stageId: stage.id, status: TicketStatus.None },
+    payload: { ...payload, failureCount: 0, stageId: stage.id, status: TicketStatus.None },
     state: BoardMoveState.Move,
     ticket,
   }

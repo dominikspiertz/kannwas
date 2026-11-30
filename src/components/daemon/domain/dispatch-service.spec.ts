@@ -5,18 +5,21 @@ import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createRunPrompt, judgeDispatch } from './dispatch-service'
 import { DispatchState } from './dispatch-service.types'
 
-const failedRun = (error?: string) => {
-  const run = createTestRun({ outcome: RunOutcome.Failed, stopReason: RunStopReason.Error })
+const maxFailures = 3
+const noFailures = 0
+const oneFailure = 1
+const twoFailures = 2
 
-  return error ? { ...run, error } : run
-}
+const failedRun = (stopReason: RunStopReason, error?: string) =>
+  createTestRun({ error: error ?? null, outcome: RunOutcome.Failed, stopReason })
 
 describe('dispatch-service', () => {
   describe('judgeDispatch', () => {
     it('is ready for a ticket nobody holds', () => {
       const dispatchState = judgeDispatch({
         latestRuns: [],
-        ticket: { status: TicketStatus.None },
+        maxFailures,
+        ticket: { failureCount: noFailures, status: TicketStatus.None },
       })
 
       expect(dispatchState).toBe(DispatchState.Ready)
@@ -26,7 +29,8 @@ describe('dispatch-service', () => {
       const dispatchState = judgeDispatch({
         latestRuns: [],
         lease: createTestLease(),
-        ticket: { status: TicketStatus.None },
+        maxFailures,
+        ticket: { failureCount: noFailures, status: TicketStatus.None },
       })
 
       expect(dispatchState).toBe(DispatchState.Leased)
@@ -37,14 +41,20 @@ describe('dispatch-service', () => {
       ['blocked by something outside', TicketStatus.BlockedExternal],
       ['handed off', TicketStatus.HandedOff],
     ])('is held for a ticket %s', (_, status) => {
-      const dispatchState = judgeDispatch({ latestRuns: [], ticket: { status } })
+      const dispatchState = judgeDispatch({
+        latestRuns: [],
+        maxFailures,
+        ticket: { failureCount: noFailures, status },
+      })
+
       expect(dispatchState).toBe(DispatchState.Held)
     })
 
     it('is stalled for a ticket that was stalled', () => {
       const dispatchState = judgeDispatch({
         latestRuns: [],
-        ticket: { status: TicketStatus.Stalled },
+        maxFailures,
+        ticket: { failureCount: noFailures, status: TicketStatus.Stalled },
       })
 
       expect(dispatchState).toBe(DispatchState.Stalled)
@@ -52,38 +62,98 @@ describe('dispatch-service', () => {
 
     it('is ready again after one failure', () => {
       const dispatchState = judgeDispatch({
-        latestRuns: [failedRun('The model was not found.')],
-        ticket: { status: TicketStatus.Errored },
+        latestRuns: [failedRun(RunStopReason.Interrupted)],
+        maxFailures,
+        ticket: { failureCount: oneFailure, status: TicketStatus.Errored },
       })
 
       expect(dispatchState).toBe(DispatchState.Ready)
     })
 
-    it('is stalling when the last two runs failed the same way', () => {
+    it('is stalling when the last two runs failed with the same stop reason', () => {
       const dispatchState = judgeDispatch({
-        latestRuns: [failedRun('The model was not found.'), failedRun('The model was not found.')],
-        ticket: { status: TicketStatus.Errored },
+        latestRuns: [failedRun(RunStopReason.Interrupted), failedRun(RunStopReason.Interrupted)],
+        maxFailures,
+        ticket: { failureCount: twoFailures, status: TicketStatus.Errored },
       })
 
       expect(dispatchState).toBe(DispatchState.Stalling)
     })
 
-    it('is ready when the last two runs failed in different ways', () => {
+    it('is ready when the last two runs failed with different stop reasons', () => {
       const dispatchState = judgeDispatch({
-        latestRuns: [failedRun('The model was not found.'), failedRun('The harness crashed.')],
-        ticket: { status: TicketStatus.Errored },
+        latestRuns: [failedRun(RunStopReason.Interrupted), failedRun(RunStopReason.LeaseLost)],
+        maxFailures,
+        ticket: { failureCount: twoFailures, status: TicketStatus.Errored },
       })
 
       expect(dispatchState).toBe(DispatchState.Ready)
     })
 
+    it('is stalling when two harness errors have the same text', () => {
+      const dispatchState = judgeDispatch({
+        latestRuns: [
+          failedRun(RunStopReason.Error, 'Run 7 failed in /tmp/a.'),
+          failedRun(RunStopReason.Error, 'Run 9 failed in /tmp/b.'),
+        ],
+        maxFailures,
+        ticket: { failureCount: twoFailures, status: TicketStatus.Errored },
+      })
+
+      expect(dispatchState).toBe(DispatchState.Stalling)
+    })
+
+    it('is ready when two harness errors have different texts', () => {
+      const dispatchState = judgeDispatch({
+        latestRuns: [
+          failedRun(RunStopReason.Error, 'The model was not found.'),
+          failedRun(RunStopReason.Error, 'The harness crashed.'),
+        ],
+        maxFailures,
+        ticket: { failureCount: twoFailures, status: TicketStatus.Errored },
+      })
+
+      expect(dispatchState).toBe(DispatchState.Ready)
+    })
+
+    it('is ready when only one failure came after a person freed the ticket', () => {
+      const dispatchState = judgeDispatch({
+        latestRuns: [failedRun(RunStopReason.Interrupted), failedRun(RunStopReason.Interrupted)],
+        maxFailures,
+        ticket: { failureCount: oneFailure, status: TicketStatus.Errored },
+      })
+
+      expect(dispatchState).toBe(DispatchState.Ready)
+    })
+
+    it('is stalling at the cap, whatever the stop reasons', () => {
+      const dispatchState = judgeDispatch({
+        latestRuns: [failedRun(RunStopReason.Interrupted), failedRun(RunStopReason.LeaseLost)],
+        maxFailures,
+        ticket: { failureCount: maxFailures, status: TicketStatus.Errored },
+      })
+
+      expect(dispatchState).toBe(DispatchState.Stalling)
+    })
+
+    it('is stalling after one failure when the cap is one', () => {
+      const dispatchState = judgeDispatch({
+        latestRuns: [failedRun(RunStopReason.Interrupted)],
+        maxFailures: oneFailure,
+        ticket: { failureCount: oneFailure, status: TicketStatus.Errored },
+      })
+
+      expect(dispatchState).toBe(DispatchState.Stalling)
+    })
+
     it('is ready when a run that ended well came between two failures', () => {
       const dispatchState = judgeDispatch({
         latestRuns: [
-          failedRun('The model was not found.'),
+          failedRun(RunStopReason.Interrupted),
           createTestRun({ outcome: RunOutcome.Halted }),
         ],
-        ticket: { status: TicketStatus.Errored },
+        maxFailures,
+        ticket: { failureCount: oneFailure, status: TicketStatus.Errored },
       })
 
       expect(dispatchState).toBe(DispatchState.Ready)

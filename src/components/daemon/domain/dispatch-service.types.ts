@@ -1,4 +1,5 @@
-import type { Lease, Run, Ticket } from '../../../db'
+import type { Lease, Ticket } from '../../../db'
+import type { findLatestRunPairByTicketIdAndStageId } from '../../run'
 
 export const DispatchState = {
   Held: 'held',
@@ -12,10 +13,13 @@ export type DispatchState = (typeof DispatchState)[keyof typeof DispatchState]
 
 export interface JudgeDispatchInput {
   /**
-   * The latest runs of the ticket in its stage, newest first. Two are enough to tell a repeated
-   * failure.
+   * The last two runs of the ticket in its stage, newest first.
    */
-  latestRuns: Run[]
+  latestRuns: ReturnType<typeof findLatestRunPairByTicketIdAndStageId>
   lease?: Lease
-  ticket: Pick<Ticket, 'status'>
+  /**
+   * Failed runs in a row that stall a ticket whatever their kinds.
+   */
+  maxFailures: number
+  ticket: Pick<Ticket, 'failureCount' | 'status'>
 }

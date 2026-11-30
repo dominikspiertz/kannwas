@@ -195,7 +195,7 @@ describe('tick-notice-service', () => {
     })
 
     it('says which ticket is stalled', () => {
-      const ticket = createTestTicket({ externalId: 'TASK-2' })
+      const ticket = createTestTicket({ externalId: 'TASK-2', failureCount: 3 })
 
       const notices = createTickNotices(
         createTickResult({ dispatch: { stalledTickets: [ticket], startedTickets: [] } }),
@@ -206,7 +206,7 @@ describe('tick-notice-service', () => {
         {
           level: NoticeLevel.Warn,
           message:
-            'TASK-2 is stalled: its last two runs failed the same way. Nothing runs on it until a person clears it.',
+            'TASK-2 is stalled: it failed 3 runs in a row. Nothing runs on it until a person clears it.',
         },
       ])
     })

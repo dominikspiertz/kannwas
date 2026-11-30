@@ -22,6 +22,7 @@ import { dispatchTickets } from './dispatch-tickets-use-case'
 import type { CurrentRuns } from './dispatch-tickets-use-case.types'
 
 const stageId = 'doing'
+const defaultMaxFailures = 3
 const pid = 4242
 const projectDir = '/project'
 const { signal } = new AbortController()
@@ -44,7 +45,7 @@ describe('dispatch-tickets-use-case', () => {
     let onRunError: ReturnType<typeof mock>
     let runAgentSpy: ReturnType<typeof spyOn<typeof Agent, 'runAgent'>>
 
-    const adoptStages = (maxConcurrent = 2) =>
+    const adoptStages = (maxConcurrent = 2, maxFailures = defaultMaxFailures) =>
       adoptConfig(db, {
         agentFiles: [agentFile],
         configText: YAML.stringify({
@@ -54,7 +55,7 @@ describe('dispatch-tickets-use-case', () => {
               { id: 'review', label: 'Review' },
             ],
           }),
-          policy: { runs: { maxConcurrent } },
+          policy: { runs: { maxConcurrent, maxFailures } },
         }),
         now,
         systemPrompt: testSystemPrompt,
@@ -82,7 +83,11 @@ describe('dispatch-tickets-use-case', () => {
     const createTicketInStage = (overrides = {}) =>
       createTicket(db, createTestTicket({ stageId, status: TicketStatus.None, ...overrides }))
 
-    const createFailedRun = (ticketId: string, error: string) =>
+    const createFailedRun = (
+      ticketId: string,
+      error: string,
+      stopReason: RunStopReason = RunStopReason.Error
+    ) =>
       createRun(
         db,
         createTestRun({
@@ -91,7 +96,7 @@ describe('dispatch-tickets-use-case', () => {
           error,
           outcome: RunOutcome.Failed,
           stageId,
-          stopReason: RunStopReason.Error,
+          stopReason,
           ticketId,
         })
       )
@@ -244,7 +249,7 @@ describe('dispatch-tickets-use-case', () => {
     })
 
     it('starts a ticket again after one failure', async () => {
-      const ticket = createTicketInStage({ status: TicketStatus.Errored })
+      const ticket = createTicketInStage({ failureCount: 1, status: TicketStatus.Errored })
       createFailedRun(ticket.id, 'The model was not found.')
 
       const { startedTickets } = dispatch()
@@ -254,13 +259,49 @@ describe('dispatch-tickets-use-case', () => {
     })
 
     it('stalls a ticket whose last two runs failed the same way', () => {
-      const ticket = createTicketInStage({ status: TicketStatus.Errored })
+      const ticket = createTicketInStage({ failureCount: 2, status: TicketStatus.Errored })
       createFailedRun(ticket.id, 'The model was not found.')
       createFailedRun(ticket.id, 'The model was not found.')
 
       const { startedTickets, stalledTickets } = dispatch()
 
       expect([startedTickets, stalledTickets.map(({ id }) => id)]).toEqual([[], [ticket.id]])
+    })
+
+    it('stalls a ticket that failed as often as the policy allows, with different stop reasons', () => {
+      const ticket = createTicketInStage({
+        failureCount: defaultMaxFailures,
+        status: TicketStatus.Errored,
+      })
+      createFailedRun(ticket.id, 'Gone.', RunStopReason.Interrupted)
+      createFailedRun(ticket.id, 'Gone.', RunStopReason.LeaseLost)
+      createFailedRun(ticket.id, 'Gone.', RunStopReason.BoardUnavailable)
+
+      const { stalledTickets } = dispatch()
+
+      expect(stalledTickets.map(({ id }) => id)).toEqual([ticket.id])
+    })
+
+    it('stalls a ticket at the cap of the config', () => {
+      now = advanceClock(1)
+      adoptStages(2, 1)
+      const ticket = createTicketInStage({ failureCount: 1, status: TicketStatus.Errored })
+      createFailedRun(ticket.id, 'Gone.', RunStopReason.Interrupted)
+
+      const { stalledTickets } = dispatch()
+
+      expect(stalledTickets.map(({ id }) => id)).toEqual([ticket.id])
+    })
+
+    it('starts a ticket again that failed twice before a person freed it and once after', async () => {
+      const ticket = createTicketInStage({ failureCount: 1, status: TicketStatus.Errored })
+      createFailedRun(ticket.id, 'The model was not found.')
+      createFailedRun(ticket.id, 'The model was not found.')
+
+      const { startedTickets } = dispatch()
+      await finishRuns()
+
+      expect(startedTickets).toEqual([ticket])
     })
 
     it('says a stall once', () => {
@@ -272,7 +313,7 @@ describe('dispatch-tickets-use-case', () => {
     })
 
     it('records the stall on the ticket', () => {
-      const ticket = createTicketInStage({ status: TicketStatus.Errored })
+      const ticket = createTicketInStage({ failureCount: 2, status: TicketStatus.Errored })
       createFailedRun(ticket.id, 'The model was not found.')
       createFailedRun(ticket.id, 'The model was not found.')
 
@@ -318,7 +359,11 @@ describe('dispatch-tickets-use-case', () => {
       now = advanceClock(1)
       adoptStages(1)
       createTicketInStage({ createdAt: 1 })
-      const stalling = createTicketInStage({ createdAt: 2, status: TicketStatus.Errored })
+      const stalling = createTicketInStage({
+        createdAt: 2,
+        failureCount: 2,
+        status: TicketStatus.Errored,
+      })
       createFailedRun(stalling.id, 'The model was not found.')
       createFailedRun(stalling.id, 'The model was not found.')
 

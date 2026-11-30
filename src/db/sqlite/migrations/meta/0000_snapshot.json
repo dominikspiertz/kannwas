@@ -466,7 +466,7 @@
         },
         "run_stop_reason_check": {
           "name": "run_stop_reason_check",
-          "value": "\"run\".\"stop_reason\" in ('end_turn', 'max_turns', 'refusal', 'cancelled', 'error', 'stranded', 'tool_denied')"
+          "value": "\"run\".\"stop_reason\" in ('end_turn', 'max_turns', 'refusal', 'cancelled', 'error', 'stranded', 'tool_denied', 'interrupted', 'lease_lost', 'agent_unavailable', 'board_unavailable')"
         }
       },
       "columns": {
@@ -663,6 +663,14 @@
           "notNull": true,
           "primaryKey": false,
           "type": "text"
+        },
+        "failure_count": {
+          "autoincrement": false,
+          "default": 0,
+          "name": "failure_count",
+          "notNull": true,
+          "primaryKey": false,
+          "type": "integer"
         },
         "id": {
           "autoincrement": false,

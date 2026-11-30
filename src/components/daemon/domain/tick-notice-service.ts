@@ -73,9 +73,9 @@ export const createTickNotices = (
     level: NoticeLevel.Info,
     message: `Started the agent on ${externalId}.`,
   })),
-  ...dispatch.stalledTickets.map(({ externalId }) => ({
+  ...dispatch.stalledTickets.map(({ externalId, failureCount }) => ({
     level: NoticeLevel.Warn,
-    message: `${externalId} is stalled: its last two runs failed the same way. Nothing runs on it until a person clears it.`,
+    message: `${externalId} is stalled: it failed ${failureCount} ${failureCount === 1 ? 'run' : 'runs'} in a row. Nothing runs on it until a person clears it.`,
   })),
 ]
 

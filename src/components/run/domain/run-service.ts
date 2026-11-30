@@ -1,5 +1,9 @@
 import type { Run } from '../../../db'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
+import { AgentRunError } from '../../agent'
+import { BoardUnavailableError } from '../../board'
+import { RunStartError } from './run.errors'
+import { RunStartProblem } from './run.types'
 import type { AgentStopReason, ClassifyRunStopReasonInput } from './run-service.types'
 
 const uuidPattern = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
@@ -14,6 +18,13 @@ const runStopReasons = {
   max_turn_requests: RunStopReason.MaxTurns,
   refusal: RunStopReason.Refusal,
 } satisfies Record<AgentStopReason, RunStopReason>
+
+// The stage agent entry only completes the record: that failure is thrown before a run exists.
+const runStartStopReasons = {
+  [RunStartProblem.Interrupted]: RunStopReason.Interrupted,
+  [RunStartProblem.LeaseLost]: RunStopReason.LeaseLost,
+  [RunStartProblem.StageAgentUnavailable]: RunStopReason.AgentUnavailable,
+} satisfies Record<RunStartProblem, RunStopReason>
 
 /**
  * Takes out the parts of an error text that differ from run to run, such as a uuid, a path or a
@@ -65,8 +76,27 @@ export const classifyTicketStatus = ({
 }
 
 /**
- * What identifies the way a run failed: its stop reason and the first line of its error, without
- * the variable parts, in lower case. Two runs with the same key failed the same way.
+ * The stop reason of a run that failed, by the error that ended it. An error no one named is a plain
+ * `error`.
+ */
+export const classifyRunFailure = (error: Error): RunStopReason => {
+  if (error instanceof RunStartError) {
+    return runStartStopReasons[error.runStartFailure.problem]
+  }
+
+  if (error instanceof AgentRunError) {
+    return RunStopReason.AgentUnavailable
+  }
+
+  return error instanceof BoardUnavailableError
+    ? RunStopReason.BoardUnavailable
+    : RunStopReason.Error
+}
+
+/**
+ * What identifies the text of a failure: its stop reason and the first line of its error, without
+ * the variable parts, in lower case. It tells two plain errors apart; the other stop reasons are
+ * told apart by themselves.
  */
 export const createFailureKey = ({ error, stopReason }: Pick<Run, 'error' | 'stopReason'>) => {
   const [firstLine = ''] = (error ?? '').split('\n')
@@ -74,7 +104,19 @@ export const createFailureKey = ({ error, stopReason }: Pick<Run, 'error' | 'sto
   return `${stopReason}: ${maskVariableParts(firstLine).trim().toLowerCase()}`
 }
 
+/**
+ * Whether two runs failed the same way: with the same stop reason, and for a plain `error`, which
+ * the code has no name for, with the same error text.
+ */
 export const isSameFailure = (
   run: Pick<Run, 'error' | 'stopReason'>,
   otherRun: Pick<Run, 'error' | 'stopReason'>
-) => createFailureKey(run) === createFailureKey(otherRun)
+) => {
+  if (run.stopReason !== otherRun.stopReason) {
+    return false
+  }
+
+  return (
+    run.stopReason !== RunStopReason.Error || createFailureKey(run) === createFailureKey(otherRun)
+  )
+}

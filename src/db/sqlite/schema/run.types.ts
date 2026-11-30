@@ -6,6 +6,10 @@ export const RunStopReason = {
   Error: 'error',
   Stranded: 'stranded',
   ToolDenied: 'tool_denied',
+  Interrupted: 'interrupted',
+  LeaseLost: 'lease_lost',
+  AgentUnavailable: 'agent_unavailable',
+  BoardUnavailable: 'board_unavailable',
 } as const
 
 export type RunStopReason = (typeof RunStopReason)[keyof typeof RunStopReason]

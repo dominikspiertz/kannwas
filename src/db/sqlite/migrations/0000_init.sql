@@ -80,7 +80,7 @@ CREATE TABLE `run` (
 	`ticket_id` text NOT NULL,
 	FOREIGN KEY (`definition_hash`) REFERENCES `definition`(`hash`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`ticket_id`) REFERENCES `ticket`(`id`) ON UPDATE no action ON DELETE no action,
-	CONSTRAINT "run_stop_reason_check" CHECK("run"."stop_reason" in ('end_turn', 'max_turns', 'refusal', 'cancelled', 'error', 'stranded', 'tool_denied')),
+	CONSTRAINT "run_stop_reason_check" CHECK("run"."stop_reason" in ('end_turn', 'max_turns', 'refusal', 'cancelled', 'error', 'stranded', 'tool_denied', 'interrupted', 'lease_lost', 'agent_unavailable', 'board_unavailable')),
 	CONSTRAINT "run_outcome_check" CHECK("run"."outcome" in ('advanced', 'reworked', 'halted', 'failed'))
 ) STRICT;
 --> statement-breakpoint
@@ -94,6 +94,7 @@ CREATE TABLE `ticket` (
 	`branch` text,
 	`created_at` integer NOT NULL,
 	`external_id` text NOT NULL,
+	`failure_count` integer DEFAULT 0 NOT NULL,
 	`id` text PRIMARY KEY NOT NULL,
 	`rework_count` integer NOT NULL,
 	`stage_id` text NOT NULL,

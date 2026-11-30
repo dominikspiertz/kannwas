@@ -48,6 +48,7 @@ describe('board-move-service', () => {
       expect(judgeBoardMoveResult).toEqual({
         payload: {
           ...createTicketBoardPayload({ boardTicket, now, stageId: to.id }),
+          failureCount: 0,
           stageId: to.id,
           status: TicketStatus.None,
         },

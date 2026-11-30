@@ -48,7 +48,8 @@ export interface DispatchTicketsInput {
 
 export interface DispatchTicketsResult {
   /**
-   * Tickets that were stalled by this pass: their last two runs failed the same way.
+   * Tickets that were stalled by this pass: they failed as often as the policy allows, or their last
+   * two runs failed the same way.
    */
   stalledTickets: Ticket[]
   /**

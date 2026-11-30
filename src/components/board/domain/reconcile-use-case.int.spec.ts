@@ -116,6 +116,17 @@ describe('reconcile-use-case', () => {
         })
       })
 
+      it('ends the failures of a ticket the board moved, which belonged to the stage it left', async () => {
+        const { board, boardTicket, tickets } = await adoptOnFirstStage()
+        const { id } = findTicketByExternalId(db, boardTicket.id) ?? { id: '' }
+        updateTicket(db, id, { failureCount: 2, status: TicketStatus.Stalled })
+        tickets[0] = { ...boardTicket, status: secondStage.label }
+
+        await reconcileTestBoard(board)
+
+        expect(findTicketByExternalId(db, boardTicket.id)?.failureCount).toBe(0)
+      })
+
       it('leaves a ticket alone while a run works on it', async () => {
         const { board, boardTicket, tickets } = await adoptOnFirstStage()
         const { id } = findTicketByExternalId(db, boardTicket.id) ?? { id: '' }

@@ -11,7 +11,7 @@ import {
   closeRun,
   countRunsByTicketIdAndStageId,
   createRun,
-  findLatestRunsByTicketIdAndStageId,
+  findLatestRunPairByTicketIdAndStageId,
   findOpenRunsByTicketId,
   findRunById,
   stopRun,
@@ -105,7 +105,7 @@ describe('run-repository', () => {
     expect(counted).toEqual({ runCount: 0 })
   })
 
-  it('finds the latest runs of a ticket in a stage, newest first and no more than asked', () => {
+  it('finds the last two runs of a ticket in a stage, newest first', () => {
     const runs = [firstStartedAt, secondStartedAt, thirdStartedAt].map(startedAt =>
       createRun(
         db,
@@ -114,8 +114,10 @@ describe('run-repository', () => {
     )
     createRun(db, createTestRun({ definitionHash, stageId: 'review', ticketId: ticket.id }))
 
-    const found = findLatestRunsByTicketIdAndStageId(db, ticket.id, 'doing', 2)
+    const found = findLatestRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
 
-    expect(found).toEqual(runs.slice(1).toReversed())
+    const [, secondRun, thirdRun] = runs
+
+    expect(found).toEqual([thirdRun, secondRun])
   })
 })

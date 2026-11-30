@@ -73,6 +73,15 @@ describe('execute-commands-use-case', () => {
       expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.None)
     })
 
+    it('ends the failures of a ticket in a row, so the runs before no longer count', () => {
+      const ticket = createTicketInStage({ failureCount: 3, status: TicketStatus.Stalled })
+      createVerbCommand(CommandVerb.Run, ticket.id)
+
+      execute()
+
+      expect(findTicketById(db, ticket.id)?.failureCount).toBe(0)
+    })
+
     it('frees a ticket that waits for a person', () => {
       const ticket = createTicketInStage({ status: TicketStatus.AwaitingHuman })
       createVerbCommand(CommandVerb.Run, ticket.id)

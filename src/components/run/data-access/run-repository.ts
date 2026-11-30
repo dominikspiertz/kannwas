@@ -29,19 +29,25 @@ export const findOpenRunsByTicketId = (db: BunSQLiteDatabase, ticketId: Run['tic
     .orderBy(desc(run.startedAt))
     .all()
 
-export const findLatestRunsByTicketIdAndStageId = (
+/**
+ * The last two runs of a ticket in a stage, newest first, always as a pair: two runs are what it
+ * takes to tell a failure that repeats.
+ */
+export const findLatestRunPairByTicketIdAndStageId = (
   db: BunSQLiteDatabase,
   ticketId: Run['ticketId'],
-  stageId: Run['stageId'],
-  limit: number
-) =>
-  db
+  stageId: Run['stageId']
+): [lastRun?: Run, runBefore?: Run] => {
+  const [lastRun, runBefore] = db
     .select()
     .from(run)
     .where(and(eq(run.ticketId, ticketId), eq(run.stageId, stageId)))
     .orderBy(desc(run.startedAt))
-    .limit(limit)
+    .limit(2)
     .all()
+
+  return [lastRun, runBefore]
+}
 
 export const countRunsByTicketIdAndStageId = (
   db: BunSQLiteDatabase,

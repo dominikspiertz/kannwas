@@ -2,9 +2,10 @@ import type { Store, Ticket } from '../../../db'
 import { RunStopReason, TicketStatus } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import type { StartRunResult } from '../../run'
-import { findLatestRunsByTicketIdAndStageId, findLeases, startRun } from '../../run'
+import { findLatestRunPairByTicketIdAndStageId, findLeases, startRun } from '../../run'
 import { findTicketsByStageIds, updateTicket, updateTicketInStage } from '../../ticket'
 import { createRunPrompt, judgeDispatch } from './dispatch-service'
+import type { JudgeDispatchInput } from './dispatch-service.types'
 import { DispatchState } from './dispatch-service.types'
 import type {
   DispatchTicketsInput,
@@ -12,8 +13,6 @@ import type {
   WatchRunInput,
 } from './dispatch-tickets-use-case.types'
 import { routeTicketOnBoard } from './route-ticket-on-board-use-case'
-
-const failureCount = 2
 
 const watchRun = async (
   store: Store,
@@ -107,12 +106,17 @@ export const dispatchTickets = (
 
   for (const ticket of findTicketsByStageIds(store, stageIds)) {
     // The runs only matter to a ticket that failed, so the others cost no query.
-    const latestRuns =
+    const latestRuns: JudgeDispatchInput['latestRuns'] =
       ticket.status === TicketStatus.Errored
-        ? findLatestRunsByTicketIdAndStageId(store, ticket.id, ticket.stageId, failureCount)
-        : []
+        ? findLatestRunPairByTicketIdAndStageId(store, ticket.id, ticket.stageId)
+        : [undefined, undefined]
 
-    const dispatchState = judgeDispatch({ latestRuns, lease: leases.get(ticket.id), ticket })
+    const dispatchState = judgeDispatch({
+      latestRuns,
+      lease: leases.get(ticket.id),
+      maxFailures: config.policy.runs.maxFailures,
+      ticket,
+    })
 
     if (dispatchState === DispatchState.Stalling) {
       dispatchTicketsResult.stalledTickets.push(
