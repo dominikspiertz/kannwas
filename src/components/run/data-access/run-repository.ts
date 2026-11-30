@@ -1,7 +1,7 @@
 import { and, count, desc, eq, isNull } from 'drizzle-orm'
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import type { Run } from '../../../db/sqlite'
-import { run } from '../../../db/sqlite'
+import { RunOutcome, run } from '../../../db/sqlite'
 
 export const createRun = (db: BunSQLiteDatabase, payload: typeof run.$inferInsert) =>
   db.insert(run).values(payload).returning().get()
@@ -30,10 +30,10 @@ export const findOpenRunsByTicketId = (db: BunSQLiteDatabase, ticketId: Run['tic
     .all()
 
 /**
- * The last two runs of a ticket in a stage, newest first, always as a pair: two runs are what it
- * takes to tell a failure that repeats.
+ * The last two runs that failed of a ticket in a stage, newest first, always as a pair: two are what
+ * it takes to tell a failure that repeats. A run that was cancelled in between is not one of them.
  */
-export const findLatestRunPairByTicketIdAndStageId = (
+export const findLatestFailedRunPairByTicketIdAndStageId = (
   db: BunSQLiteDatabase,
   ticketId: Run['ticketId'],
   stageId: Run['stageId']
@@ -41,7 +41,9 @@ export const findLatestRunPairByTicketIdAndStageId = (
   const [lastRun, runBefore] = db
     .select()
     .from(run)
-    .where(and(eq(run.ticketId, ticketId), eq(run.stageId, stageId)))
+    .where(
+      and(eq(run.ticketId, ticketId), eq(run.stageId, stageId), eq(run.outcome, RunOutcome.Failed))
+    )
     .orderBy(desc(run.startedAt))
     .limit(2)
     .all()

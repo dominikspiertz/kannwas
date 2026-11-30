@@ -268,6 +268,29 @@ describe('dispatch-tickets-use-case', () => {
       expect([startedTickets, stalledTickets.map(({ id }) => id)]).toEqual([[], [ticket.id]])
     })
 
+    it('stalls a ticket whose last two failures match, although a cancelled run came between', () => {
+      const ticket = createTicketInStage({ failureCount: 2, status: TicketStatus.Errored })
+      const createRunAt = (startedAt: number, outcome: RunOutcome, stopReason: RunStopReason) =>
+        createRun(
+          db,
+          createTestRun({
+            definitionHash: loadDefinitionHash(),
+            outcome,
+            stageId,
+            startedAt,
+            stopReason,
+            ticketId: ticket.id,
+          })
+        )
+      createRunAt(now + 1, RunOutcome.Failed, RunStopReason.Interrupted)
+      createRunAt(now + 2, RunOutcome.Halted, RunStopReason.Cancelled)
+      createRunAt(now + 3, RunOutcome.Failed, RunStopReason.Interrupted)
+
+      const { stalledTickets } = dispatch()
+
+      expect(stalledTickets.map(({ id }) => id)).toEqual([ticket.id])
+    })
+
     it('stalls a ticket that failed as often as the policy allows, with different stop reasons', () => {
       const ticket = createTicketInStage({
         failureCount: defaultMaxFailures,

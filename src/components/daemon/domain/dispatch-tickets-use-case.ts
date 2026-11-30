@@ -2,7 +2,7 @@ import type { Store, Ticket } from '../../../db'
 import { RunStopReason, TicketStatus } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import type { StartRunResult } from '../../run'
-import { findLatestRunPairByTicketIdAndStageId, findLeases, startRun } from '../../run'
+import { findLatestFailedRunPairByTicketIdAndStageId, findLeases, startRun } from '../../run'
 import { findTicketsByStageIds, updateTicket, updateTicketInStage } from '../../ticket'
 import { createRunPrompt, judgeDispatch } from './dispatch-service'
 import type { JudgeDispatchInput } from './dispatch-service.types'
@@ -108,7 +108,7 @@ export const dispatchTickets = (
     // The runs only matter to a ticket that failed, so the others cost no query.
     const latestRuns: JudgeDispatchInput['latestRuns'] =
       ticket.status === TicketStatus.Errored
-        ? findLatestRunPairByTicketIdAndStageId(store, ticket.id, ticket.stageId)
+        ? findLatestFailedRunPairByTicketIdAndStageId(store, ticket.id, ticket.stageId)
         : [undefined, undefined]
 
     const dispatchState = judgeDispatch({

@@ -145,19 +145,6 @@ describe('dispatch-service', () => {
 
       expect(dispatchState).toBe(DispatchState.Stalling)
     })
-
-    it('is ready when a run that ended well came between two failures', () => {
-      const dispatchState = judgeDispatch({
-        latestRuns: [
-          failedRun(RunStopReason.Interrupted),
-          createTestRun({ outcome: RunOutcome.Halted }),
-        ],
-        maxFailures,
-        ticket: { failureCount: oneFailure, status: TicketStatus.Errored },
-      })
-
-      expect(dispatchState).toBe(DispatchState.Ready)
-    })
   })
 
   describe('createRunPrompt', () => {

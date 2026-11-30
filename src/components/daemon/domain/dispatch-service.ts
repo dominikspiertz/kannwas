@@ -1,5 +1,5 @@
 import type { Ticket } from '../../../db'
-import { RunOutcome, TicketStatus } from '../../../db'
+import { TicketStatus } from '../../../db'
 import { isSameFailure } from '../../run'
 import type {
   DispatchState as DispatchStateValue,
@@ -22,8 +22,8 @@ const isRepeatedFailure = (
   // The count says the latest runs all came after the last reset by a person.
   return (
     failureCount >= latestRuns.length &&
-    lastRun?.outcome === RunOutcome.Failed &&
-    runBefore?.outcome === RunOutcome.Failed &&
+    lastRun !== undefined &&
+    runBefore !== undefined &&
     isSameFailure(lastRun, runBefore)
   )
 }

@@ -11,7 +11,7 @@ import {
   closeRun,
   countRunsByTicketIdAndStageId,
   createRun,
-  findLatestRunPairByTicketIdAndStageId,
+  findLatestFailedRunPairByTicketIdAndStageId,
   findOpenRunsByTicketId,
   findRunById,
   stopRun,
@@ -20,6 +20,7 @@ import {
 const firstStartedAt = 1000
 const secondStartedAt = 2000
 const thirdStartedAt = 3000
+const fourthStartedAt = 4000
 
 describe('run-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -105,19 +106,21 @@ describe('run-repository', () => {
     expect(counted).toEqual({ runCount: 0 })
   })
 
-  it('finds the last two runs of a ticket in a stage, newest first', () => {
-    const runs = [firstStartedAt, secondStartedAt, thirdStartedAt].map(startedAt =>
+  it('finds the last two failed runs of a ticket in a stage, newest first, past a run that did not fail', () => {
+    const createRunInStage = (startedAt: number, outcome: RunOutcome, stageId = 'doing') =>
       createRun(
         db,
-        createTestRun({ definitionHash, stageId: 'doing', startedAt, ticketId: ticket.id })
+        createTestRun({ definitionHash, outcome, stageId, startedAt, ticketId: ticket.id })
       )
-    )
-    createRun(db, createTestRun({ definitionHash, stageId: 'review', ticketId: ticket.id }))
 
-    const found = findLatestRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
+    createRunInStage(firstStartedAt, RunOutcome.Failed)
+    const secondRun = createRunInStage(secondStartedAt, RunOutcome.Failed)
+    createRunInStage(thirdStartedAt, RunOutcome.Halted)
+    const fourthRun = createRunInStage(fourthStartedAt, RunOutcome.Failed)
+    createRunInStage(fourthStartedAt, RunOutcome.Failed, 'review')
 
-    const [, secondRun, thirdRun] = runs
+    const found = findLatestFailedRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
 
-    expect(found).toEqual([thirdRun, secondRun])
+    expect(found).toEqual([fourthRun, secondRun])
   })
 })
