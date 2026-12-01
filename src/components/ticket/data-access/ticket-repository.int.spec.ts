@@ -49,6 +49,23 @@ describe('ticket-repository', () => {
     expect(found).toBeUndefined()
   })
 
+  it('finds a ticket by an id that differs from the one its board gave it only in case', () => {
+    const payload = createTestTicket({ externalId: 'TASK-7' })
+    createTicket(db, payload)
+
+    const found = findTicketByExternalId(db, 'task-7')
+
+    expect(found).toEqual(payload)
+  })
+
+  it('finds no ticket for an id that is only part of one', () => {
+    createTicket(db, createTestTicket({ externalId: 'TASK-7' }))
+
+    const found = findTicketByExternalId(db, '7')
+
+    expect(found).toBeUndefined()
+  })
+
   it('updates only the columns it is given', () => {
     const payload = createTestTicket({ stageId: 'doing' })
     createTicket(db, payload)
