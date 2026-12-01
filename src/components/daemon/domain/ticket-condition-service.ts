@@ -2,11 +2,14 @@ import type { Ticket } from '../../../db'
 import { DispatchState } from './dispatch-service.types'
 import type { DescribeConditionInput } from './ticket-condition-service.types'
 
+const describeFailures = ({ failureCount }: Pick<Ticket, 'failureCount'>) =>
+  `it failed ${failureCount} ${failureCount === 1 ? 'run' : 'runs'} in a row`
+
 /**
  * Why a stalled ticket waits, for every place that tells it.
  */
-export const describeStall = ({ failureCount }: Pick<Ticket, 'failureCount'>) =>
-  `it failed ${failureCount} ${failureCount === 1 ? 'run' : 'runs'} in a row. Nothing runs on it until a person clears it`
+export const describeStall = (ticket: Pick<Ticket, 'failureCount'>) =>
+  `${describeFailures(ticket)}. Nothing runs on it until a person clears it`
 
 /**
  * When the agent starts on a ticket that may run, for every place that tells it.
@@ -31,9 +34,7 @@ export const describeCondition = ({
 }: DescribeConditionInput) => {
   const noAgent = `${describeNoAgent(ticket)}, so nothing runs on it until it moves on the board to a stage with one.`
 
-  const clearing = hasStageAgent
-    ? `"kannwas run ${ticket.externalId}" starts the agent of its stage again.`
-    : noAgent
+  const restart = `"kannwas run ${ticket.externalId}" starts the agent of its stage again.`
 
   const nextTick = isDaemonRunning ? 'on the next tick' : 'when "kannwas up" starts'
 
@@ -42,10 +43,15 @@ export const describeCondition = ({
       return isDaemonRunning
         ? 'A run works on it.'
         : 'A run holds it, but no daemon runs: that run closes as stranded when "kannwas up" starts.'
+    // in a stage without an agent, clearing the ticket alone starts nothing
     case DispatchState.Stalled:
-      return `Stalled: ${describeStall(ticket)}. ${clearing}`
+      return hasStageAgent
+        ? `Stalled: ${describeStall(ticket)}. ${restart}`
+        : `Stalled: ${describeFailures(ticket)}. ${noAgent}`
     case DispatchState.Held:
-      return `Held: nothing runs on it until a person clears it. ${clearing}`
+      return hasStageAgent
+        ? `Held: nothing runs on it until a person clears it. ${restart}`
+        : `Held: it waits for a person. ${noAgent}`
     case DispatchState.Stalling:
       return hasStageAgent ? `Its failures stall it ${nextTick}.` : noAgent
     case DispatchState.Ready:

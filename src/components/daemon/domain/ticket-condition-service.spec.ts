@@ -69,13 +69,23 @@ describe('ticket-condition-service', () => {
       )
     })
 
-    it('does not offer "kannwas run" for a ticket in a stage without an agent', () => {
+    it('says only the move on the board starts a held ticket in a stage without an agent', () => {
       const condition = describeCondition(
         createConditionInput(DispatchState.Held, { hasStageAgent: false })
       )
 
       expect(condition).toBe(
-        'Held: nothing runs on it until a person clears it. The stage "doing" has no agent, so nothing runs on it until it moves on the board to a stage with one.'
+        'Held: it waits for a person. The stage "doing" has no agent, so nothing runs on it until it moves on the board to a stage with one.'
+      )
+    })
+
+    it('says only the move on the board starts a stalled ticket in a stage without an agent', () => {
+      const condition = describeCondition(
+        createConditionInput(DispatchState.Stalled, { hasStageAgent: false })
+      )
+
+      expect(condition).toBe(
+        'Stalled: it failed 3 runs in a row. The stage "doing" has no agent, so nothing runs on it until it moves on the board to a stage with one.'
       )
     })
 

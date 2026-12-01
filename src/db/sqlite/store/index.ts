@@ -6,4 +6,4 @@ export {
   removeStore,
   storeExists,
 } from './store'
-export type { Store, StoreLocator } from './store.types'
+export type { OpenStoreOptions, Store, StoreLocator } from './store.types'

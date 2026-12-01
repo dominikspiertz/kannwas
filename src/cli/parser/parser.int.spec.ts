@@ -12,6 +12,8 @@ const typos: [string, string[]][] = [
   ['an argument is missing', ['run']],
   ['a flag is not one the command declares', ['show', 'TASK-7', '--follow']],
   ['a switch is given a value', ['show', 'TASK-7', '--json=yes']],
+  ['a switch is given twice', ['show', 'TASK-7', '--json', '--json']],
+  ['a switch is negated', ['show', 'TASK-7', '--no-json']],
 ]
 
 describe('parser', () => {
@@ -124,6 +126,21 @@ describe('parser', () => {
       await runParser({ argv: [...argvPrefix, ...words], commands })
 
       expect(handler).not.toHaveBeenNthCalledWith(1, expect.anything())
+    })
+
+    it.each([
+      ['given twice', ['--json', '--json'], 'Option `--json` is given more than once'],
+      ['negated', ['--no-json'], 'Unknown option `--no-json`'],
+    ])('tells the person about a switch %s', async (_, flags, message) => {
+      const logError = spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
+      spyOn(console, 'info').mockReturnValueOnce()
+      const commands = {
+        show: { args: ['ticket'], flags: showFlags, handler: async () => undefined },
+      }
+
+      await runParser({ argv: [...argvPrefix, 'show', 'TASK-7', ...flags], commands })
+
+      expect(logError).toHaveBeenNthCalledWith(1, message)
     })
 
     it('fails for a command it does not know', async () => {

@@ -2,9 +2,10 @@ import { Glob } from 'bun'
 import { resolveDbPath } from '../../../shared/utils'
 import { migrate } from '../migrate'
 import { openDb } from '../open'
-import type { Store, StoreLocator } from './store.types'
+import type { OpenStoreOptions, Store, StoreLocator } from './store.types'
 
-export const openStore = (projectDir: StoreLocator) => openDb(resolveDbPath(projectDir))
+export const openStore = (projectDir: StoreLocator, options?: OpenStoreOptions) =>
+  openDb(resolveDbPath(projectDir), options)
 
 export const migrateStore = (store: Store) => migrate(store)
 

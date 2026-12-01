@@ -5,6 +5,29 @@ import { handleCliError } from '../error-handler'
 import type { CommandDefinition, RunParserInput } from './parser.types'
 import { CliExitCode } from './parser.types'
 
+const refuseTypo = (cli: CAC, message: string) => {
+  log.error(message)
+  cli.outputHelp()
+
+  return CliExitCode.Failure
+}
+
+// cac hands a flag given twice over as a list, and turns `--no-<flag>` into false for any flag.
+const findFlagTypo = ({ matchedCommand, options }: CAC) => {
+  for (const { name, rawName } of matchedCommand?.options ?? []) {
+    // the flag as it is typed, without the value it takes: `--runs` of `--runs <n>`
+    const [flag = rawName] = rawName.split(' ')
+
+    if (Array.isArray(options[name])) {
+      return `Option \`${flag}\` is given more than once`
+    }
+
+    if (options[name] === false) {
+      return `Unknown option \`${flag.replace('--', '--no-')}\``
+    }
+  }
+}
+
 const runMatchedCommand = async (cli: CAC) => {
   try {
     await cli.runMatchedCommand()
@@ -13,10 +36,7 @@ const runMatchedCommand = async (cli: CAC) => {
   } catch (error) {
     // A missing or surplus argument, or an unknown flag, is the person's typo, not a bug.
     if (error instanceof Error && error.name === 'CACError') {
-      log.error(error.message)
-      cli.outputHelp()
-
-      return CliExitCode.Failure
+      return refuseTypo(cli, error.message)
     }
 
     return handleCliError(error)
@@ -66,6 +86,12 @@ export async function runParser<T extends string>({
   const { options } = cli.parse(argv, { run: false })
 
   if (cli.matchedCommand) {
+    const flagTypo = findFlagTypo(cli)
+
+    if (flagTypo) {
+      return refuseTypo(cli, flagTypo)
+    }
+
     return await runMatchedCommand(cli)
   }
 

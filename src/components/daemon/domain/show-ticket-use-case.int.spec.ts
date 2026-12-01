@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { chmodSync } from 'node:fs'
 import type { Run } from '../../../db'
-import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
+import {
+  closeStore,
+  EventKind,
+  locateStore,
+  openStore,
+  RunOutcome,
+  RunStopReason,
+  TicketStatus,
+} from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
@@ -29,6 +38,7 @@ const secondAttempt = 2
 const thirdAttempt = 3
 const attempts = [1, secondAttempt, thirdAttempt]
 const failureCount = 3
+const readOnlyMode = 0o444
 
 describe('show-ticket-use-case', () => {
   let projectDir: FilePath
@@ -103,6 +113,43 @@ describe('show-ticket-use-case', () => {
       projectDir,
       ticketExternalId: ticket.externalId,
       ...overrides,
+    })
+
+    // a write lands in the `-wal` file first and reaches the main file only at a checkpoint
+    const readStoreFiles = async () =>
+      await Promise.all(
+        ['', '-wal'].map(
+          async suffix =>
+            new Uint8Array(await Bun.file(`${locateStore(projectDir)}${suffix}`).arrayBuffer())
+        )
+      )
+
+    it('leaves the store files as they are', async () => {
+      const storeFiles = await readStoreFiles()
+
+      await showTicket(createInput())
+
+      expect(await readStoreFiles()).toEqual(storeFiles)
+    })
+
+    it('reads a store whose files nobody may write', async () => {
+      for (const suffix of ['', '-wal', '-shm']) {
+        chmodSync(`${locateStore(projectDir)}${suffix}`, readOnlyMode)
+      }
+
+      const { externalId } = await showTicket(createInput())
+
+      expect(externalId).toBe(ticket.externalId)
+    })
+
+    it('reads the store while another connection holds the write lock', async () => {
+      const writer = openStore(projectDir)
+      writer.run('BEGIN IMMEDIATE')
+
+      const { externalId } = await showTicket(createInput())
+      closeStore(writer)
+
+      expect(externalId).toBe(ticket.externalId)
     })
 
     const claimLiveLease = () =>
