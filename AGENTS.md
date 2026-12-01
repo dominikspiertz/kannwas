@@ -71,7 +71,7 @@ src/
   db/                  the neutral door to the store: `export *` of the engine below
   db/sqlite/           the engine: schema, connection, migrations — all dialect-specific
   cli/                 the shape of the command line: the parser, and cli.ts, which maps each component's commands to names and exports `runCli`; error-handler/ is the one place a command's error is judged
-  shared/              errors/, utils/ (paths, ids, file, error, testing) — knows nothing about components
+  shared/              errors/, utils/ (paths, ids, file, error, regex, zod, testing) — knows nothing about components
   assets/              static files shipped in the binary
   main.ts              runs the command line (`runCli`); the daemon starts from `kannwas up`
 ```
@@ -156,6 +156,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Name an operation with the verb its siblings use for that effect (`create*`, `update*`, `find*By*`);
   keep one word per concept across type, function, callback and spec title, and never reuse a taken
   word (`dispatch`, `event`, `judgment`).
+- Record each fact in one field with one set of values; a new case is a new value
+  (`RunStopReason.Stranded`), never a second field beside it.
 - Name a step for what the code does to data (`capture`, `record`, `return`), never for a human act
   (`tell`, `say`, `ask`): `runTickAndCaptureOutcome`, not `runTickAndTell`.
 - Name an id that stands alone for its entity (`ticketId`, `ticketExternalId`); on the entity, in a
@@ -175,6 +177,14 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Inline a value used once, unless its name says what the literal does not (a magic value, a long
   message). Inline a small function used once in data or configuration, such as a provider entry; the
   named steps of a use case stay.
+- A number that follows from a query's shape lives in that query (`.limit(2)` with a pair as its return
+  type); callers read it from the result (`latestRuns.length`). A named constant is for a number that
+  stands alone (a timeout, a config cap).
+- Keep every regular expression in `shared/utils/regex/regex.ts`, named for what it matches with the
+  suffix `Pattern` (`trailingStopPattern`), never for its user, and import it from `shared/utils`. Every
+  pattern carries the `u` flag (`useUnicodeRegex`). A `g` or `y` pattern is only passed to `replace`,
+  `replaceAll`, `split` or `matchAll`; `test`, `exec` and `z.string().regex()` take one without them.
+  Build a pattern from text only with `RegExp.escape`.
 - Add a setting, option or file only when the job needs it; prefer the smallest set and be able to say
   why each piece is needed.
 - Parse a known format with the runtime's built-in, then a package; ignore unknown keys in what an
@@ -211,8 +221,14 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Name an object argument `payload` (data to write), `input` (what a flow is asked), `options`
   (optional tuning) or `command` (a dequeued command).
 - Name a variable for what it holds: `configFiles`, not `existing`. Qualify a result by its process:
-  `inspectionResult`. Start a boolean with `is`/`has`/`can`/`should`/`was` and state the true case.
-  Name a function with a verb and its object: `writeKannwasFile`.
+  `inspectionResult`. Start a boolean that states a fact with `is`/`has`/`can`/`should`/`was` and state
+  the true case: a variable, a parameter, and a member of an entity, result or input
+  (`isDaemonRunning`, `hasStageAgent`, `shouldPrintJson`). A switch that tells a callee how to work is
+  named for the setting, without a prefix: a key of an `options` object and a flag or config key whose
+  name an outside format or library sets (`openDb(path, { readOnly: true })`, `json`, `force`). The
+  test: does `true` describe a thing, or instruct the callee? A switch bound to a variable in a body
+  takes the prefix (`const { json: shouldPrintJson } = …`). Name a function with a verb and its object:
+  `writeKannwasFile`.
 - Spell words out, except the ones people say: `db`, `id`, `ms`, `pid`, `ttl`, `config`, `repo`,
   `env`, `msg`, `req`, `res`, `tmp`, `cb`, `url`, `uuid`, `json`, `yaml`, `cli`, `api`, `http`, `sql`,
   and `Dir` ending a compound name (`projectDir`).
