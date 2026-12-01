@@ -1,4 +1,5 @@
 import type { FilePath } from '../../../shared/utils'
+import { threeDashLinePattern } from '../../../shared/utils'
 import { readBacklogMdConfigFile } from './backlog-md-config-client'
 import { parseBacklogMdConfig } from './backlog-md-config-service'
 import { BacklogMdConfigState } from './backlog-md-config-service.types'
@@ -40,10 +41,6 @@ const tool: BoardTool = {
 }
 
 const name = 'backlog-md'
-
-// Backlog.md reads a standalone `---` line in a comment as its own separator, so a comment keeps the
-// lines of a report and turns that one into a rule Markdown draws.
-const commentSeparatorPattern = /^---$/gmu
 
 const runBacklogMd = async (projectDir: FilePath, args: string[]) => {
   const runToolResult = await runTool({ args, executable: tool.executable, projectDir })
@@ -105,7 +102,9 @@ const updateTicket: Board['updateTicket'] = async (projectDir, { author, comment
   const statusArgs = status ? ['--status', status] : []
   const commentArgs = [
     '--comment',
-    comment.replace(commentSeparatorPattern, '***'),
+    // Backlog.md reads a standalone `---` line in a comment as its own separator, so a comment keeps
+    // the lines of a report and turns that one into a rule Markdown draws.
+    comment.replace(threeDashLinePattern, '***'),
     '--comment-author',
     author,
   ]

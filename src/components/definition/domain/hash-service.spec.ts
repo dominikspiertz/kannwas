@@ -1,6 +1,7 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { YAML } from 'bun'
 import * as Canonicalize from 'canonicalize'
+import { sha256HexPattern } from '../../../shared/utils'
 import { createTestConfig } from './config.fixtures'
 import { configSchema } from './config-schema'
 import { hashDefinition } from './hash-service'
@@ -8,7 +9,6 @@ import { hashDefinition } from './hash-service'
 const agentFiles = { 'implementer.md': 'Implement the ticket.' }
 const systemPrompt = 'Report, do not write to the board.'
 const config = configSchema.parse(createTestConfig())
-const sha256HexPattern = /^[0-9a-f]{64}$/
 const baselineHash = hashDefinition({ agentFiles, config, systemPrompt })
 
 const omittedDefault = `

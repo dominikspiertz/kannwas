@@ -1,7 +1,6 @@
+import { trailingParenthesesPattern } from '../../../shared/utils'
 import type { AgentProvider } from './agent.types'
 import { AgentProviderId } from './agent.types'
-
-const grantPattern = /\(.*\)$/
 
 /**
  * The harnesses Kannwas can drive, one for each id of the fixed set. Both only restrict the tools to
@@ -23,7 +22,12 @@ export const providers: AgentProvider[] = [
       claudeCode: {
         options: {
           allowedTools: [...tools, 'Skill'],
-          tools: [...new Set([...tools.map(grant => grant.replace(grantPattern, '')), 'Skill'])],
+          tools: [
+            ...new Set([
+              ...tools.map(grant => grant.replace(trailingParenthesesPattern, '')),
+              'Skill',
+            ]),
+          ],
         },
       },
     }),

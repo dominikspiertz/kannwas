@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { lineStartPattern } from '../../../shared/utils'
 import { parseVerdict } from './parse-verdict-service'
 import { VerdictKind, VerdictState } from './verdict.types'
 
@@ -41,7 +42,7 @@ describe('parse-verdict-service', () => {
       ['an upper-case language', fence(verdictJson, 'JSON')],
       [
         'a block inside a nested list',
-        `- a\n  - b\n\n${fence(verdictJson).replaceAll(/^/gmu, '    ')}`,
+        `- a\n  - b\n\n${fence(verdictJson).replaceAll(lineStartPattern, '    ')}`,
       ],
       [
         'a fence inside the report',

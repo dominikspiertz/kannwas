@@ -1,10 +1,9 @@
 import { YAML } from 'bun'
+import { trailingSpacesPattern } from '../../../shared/utils'
 import { ConfigState } from './config.types'
 import type { ConfigFile } from './config-file-client.types'
 import type { RenderConfigFileInput } from './config-file-service.types'
 import { configVersion } from './config-schema'
-
-const trailingSpaces = / +$/gm
 
 /**
  * The one config file of a project, or why there is none to read.
@@ -37,5 +36,5 @@ export const renderConfigFile = ({ board, stages }: RenderConfigFileInput) =>
     YAML.stringify({ stages }, null, 2),
   ]
     .join('\n\n')
-    .replace(trailingSpaces, '')
+    .replace(trailingSpacesPattern, '')
     .concat('\n')

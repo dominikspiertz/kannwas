@@ -1,14 +1,12 @@
 import type { Run } from '../../../db'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
+import { numberPattern, pathPattern, uuidPattern } from '../../../shared/utils'
 import { AgentRunError } from '../../agent'
 import { BoardUnavailableError } from '../../board'
 import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'
 import type { AgentStopReason, ClassifyRunStopReasonInput } from './run-service.types'
 
-const uuidPattern = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
-const pathPattern = /\S*\/\S*/g
-const numberPattern = /\d+/g
 const variablePart = '#'
 
 const runStopReasons = {
