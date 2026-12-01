@@ -19,6 +19,10 @@ export const describeNextStart = (isDaemonRunning: boolean) =>
     ? 'It starts within a tick, when a run is free.'
     : 'No daemon runs: it starts when "kannwas up" does.'
 
+export const describeRunInProgress = () => 'A run works on it already.'
+
+export const describeNoRun = () => 'No run works on it.'
+
 export const describeNoAgent = ({ stageId }: Pick<Ticket, 'stageId'>) =>
   `The stage "${stageId}" has no agent`
 

@@ -12,6 +12,7 @@ export interface QueueCommandInput {
 
 export interface QueueCommandResult {
   command: Command
+  ticket: Ticket
   /**
    * The daemon that will take the command, when one holds the lock. Without one the command waits
    * in the store until "kannwas up" starts.

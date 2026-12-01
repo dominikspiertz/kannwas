@@ -5,7 +5,7 @@ import { describeNextStart } from '../../domain/ticket-condition-service'
 import type { TicketCommandInput } from './ticket-command.types'
 
 export const runCommand = async ({ ticketExternalId, projectDir }: TicketCommandInput) => {
-  const { daemon } = await queueCommand({
+  const { daemon, ticket } = await queueCommand({
     now: Date.now(),
     projectDir,
     ticketExternalId,
@@ -13,8 +13,8 @@ export const runCommand = async ({ ticketExternalId, projectDir }: TicketCommand
   })
 
   const request = daemon
-    ? `Asked the daemon (pid ${daemon.pid}) to run ${ticketExternalId}.`
-    : `Queued a run of ${ticketExternalId}.`
+    ? `Asked the daemon (pid ${daemon.pid}) to run ${ticket.externalId}.`
+    : `Queued a run of ${ticket.externalId}.`
 
   log.success(`${request} ${describeNextStart(!!daemon)}`)
 }

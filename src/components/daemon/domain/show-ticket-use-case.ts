@@ -1,6 +1,6 @@
 import type { OpenStoreOptions, Store, Ticket } from '../../../db'
 import { closeStore } from '../../../db'
-import { inspectStore, loadDefinition } from '../../definition'
+import { hasStageAgent, inspectStore, loadDefinition } from '../../definition'
 import { findEventsByRunId } from '../../event'
 import {
   findLatestFailedRunPairByTicketIdAndStageId,
@@ -37,7 +37,7 @@ const createTicketCondition = (
 
   const condition = describeCondition({
     dispatchState,
-    hasStageAgent: config.stages.some(({ agent, id }) => id === ticket.stageId && !!agent),
+    hasStageAgent: hasStageAgent(config, ticket.stageId),
     isDaemonRunning: !!findDaemonWithLock(store, now),
     ticket,
   })

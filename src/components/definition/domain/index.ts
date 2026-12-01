@@ -26,7 +26,7 @@ export { inspectConfig, loadConfig } from './load-config-use-case'
 export { loadDefinition } from './load-definition-use-case'
 export { parseAgentFile } from './parse-agent-service'
 export { parseConfig } from './parse-config-service'
-export { findStageAgent } from './stage-agent-service'
+export { findStageAgent, hasStageAgent } from './stage-agent-service'
 export type {
   FindStageAgentResult,
   FoundStageAgent,

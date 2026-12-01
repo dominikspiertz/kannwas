@@ -1,4 +1,5 @@
 import { AgentFileState } from './agent.types'
+import type { ResolvedConfig } from './config-schema.types'
 import { parseAgentFile } from './parse-agent-service'
 import type { FindStageAgentResult, StageAgentDefinition } from './stage-agent-service.types'
 import { StageAgentState } from './stage-agent-service.types'
@@ -15,6 +16,9 @@ const findAgentFile = (agentFiles: StageAgentDefinition['agentFiles'], agentId: 
     }
   }
 }
+
+export const hasStageAgent = ({ stages }: Pick<ResolvedConfig, 'stages'>, stageId: string) =>
+  stages.some(({ agent, id }) => !!agent && id === stageId)
 
 /**
  * The agent that runs in a stage of an adopted definition, with the text of its agent file. A

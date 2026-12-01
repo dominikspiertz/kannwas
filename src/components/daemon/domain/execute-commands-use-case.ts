@@ -1,5 +1,6 @@
 import type { Store } from '../../../db'
 import { CommandVerb, TicketStatus } from '../../../db'
+import { hasStageAgent } from '../../definition'
 import { findLeaseByTicketId } from '../../run'
 import { findTicketById, updateTicket } from '../../ticket'
 import { dequeueNextCommand, recordCommandError } from '../data-access'
@@ -11,7 +12,7 @@ import type {
   ExecuteTicketCommandInput,
   RefusedCommand,
 } from './execute-commands-use-case.types'
-import { describeNoAgent } from './ticket-condition-service'
+import { describeNoAgent, describeNoRun, describeRunInProgress } from './ticket-condition-service'
 
 const refuse = (
   store: Store,
@@ -34,10 +35,10 @@ const clearTicket = (
     ticket.status === TicketStatus.Working ||
     findLeaseByTicketId(store, ticket.id)
   ) {
-    return refuse(store, { command, ticket }, 'A run works on it already.')
+    return refuse(store, { command, ticket }, describeRunInProgress())
   }
 
-  if (!config.stages.some(({ agent, id }) => agent && id === ticket.stageId)) {
+  if (!hasStageAgent(config, ticket.stageId)) {
     return refuse(store, { command, ticket }, `${describeNoAgent(ticket)}.`)
   }
 
@@ -53,7 +54,7 @@ const cancelTicket = (
   const currentRun = currentRuns.get(ticket.id)
 
   if (!currentRun) {
-    return refuse(store, { command, ticket }, 'No run works on it.')
+    return refuse(store, { command, ticket }, describeNoRun())
   }
 
   currentRun.cancel()
