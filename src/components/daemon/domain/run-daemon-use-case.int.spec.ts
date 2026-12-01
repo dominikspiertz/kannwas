@@ -12,10 +12,14 @@ import type { BoardTicket } from '../../board'
 import * as Board from '../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../board'
 import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
-import { configSchema, findCurrentDefinition, InvalidConfigError } from '../../definition'
+import {
+  configSchema,
+  findCurrentDefinition,
+  InvalidConfigError,
+  initProject,
+} from '../../definition'
 import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
-import { initProject } from '../../definition/domain/init-project-use-case'
 import { claimLease, createRun } from '../../run'
 import { createTestLease } from '../../run/data-access/lease.fixtures'
 import { createTestRun } from '../../run/data-access/run.fixtures'

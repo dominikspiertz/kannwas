@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
-import { closeStore, locateStore, openStore } from '../../../db'
+import { locateStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import * as Utils from '../../../shared/utils'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
+import { withStore } from '../../../shared/utils/testing/store'
 import { BoardSourceState } from '../../board'
 import { createTestBoard } from '../../board/domain/board.fixtures'
-import { initProject } from '../../definition/domain/init-project-use-case'
+import { initProject } from '../../definition'
 import { claimDaemon, findDaemon, releaseDaemon } from '../data-access'
 import { createTestDaemon } from '../data-access/daemon.fixtures'
 import { DaemonStopProblem } from './daemon.types'
@@ -20,14 +21,6 @@ describe('stop-daemon-use-case', () => {
   let projectDir: FilePath
   let now: number
 
-  const useStore = <Result>(use: (store: ReturnType<typeof openStore>) => Result) => {
-    const store = openStore(projectDir)
-    const result = use(store)
-    closeStore(store)
-
-    return result
-  }
-
   const holdLock = (overrides: Parameters<typeof createTestDaemon>[0] = {}) => {
     const daemon = createTestDaemon({
       expiresAt: now + msLockTtl,
@@ -36,12 +29,12 @@ describe('stop-daemon-use-case', () => {
       startedAt: now,
       ...overrides,
     })
-    useStore(store => claimDaemon(store, daemon))
+    withStore(projectDir, store => claimDaemon(store, daemon))
 
     return daemon
   }
 
-  const findLock = () => useStore(findDaemon)
+  const findLock = () => withStore(projectDir, findDaemon)
 
   const startEndedProcess = async () => {
     const child = Bun.spawn(['true'])
@@ -86,7 +79,7 @@ describe('stop-daemon-use-case', () => {
     it('signals the process that holds the lock', async () => {
       holdLock()
       const terminateProcess = spyOn(Utils, 'terminateProcess').mockImplementationOnce(pid => {
-        useStore(store => releaseDaemon(store, pid))
+        withStore(projectDir, store => releaseDaemon(store, pid))
 
         return true
       })
@@ -99,7 +92,7 @@ describe('stop-daemon-use-case', () => {
     it('reports a daemon that ended on request', async () => {
       const daemon = holdLock()
       spyOn(Utils, 'terminateProcess').mockImplementationOnce(pid => {
-        useStore(store => releaseDaemon(store, pid))
+        withStore(projectDir, store => releaseDaemon(store, pid))
 
         return true
       })
@@ -113,7 +106,7 @@ describe('stop-daemon-use-case', () => {
       holdLock()
       spyOn(Utils, 'terminateProcess').mockImplementationOnce(pid => {
         spyOn(Bun, 'sleep').mockImplementationOnce(() => {
-          useStore(store => releaseDaemon(store, pid))
+          withStore(projectDir, store => releaseDaemon(store, pid))
 
           return Promise.resolve()
         })
