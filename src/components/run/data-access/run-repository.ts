@@ -52,6 +52,19 @@ export const findLatestFailedRunPairByTicketIdAndStageId = (
   return [lastRun, runBefore]
 }
 
+/**
+ * The newest run of a ticket in any stage. Runs that started in the same millisecond follow the
+ * order of their ids, which grow with time.
+ */
+export const findLatestRunByTicketId = (db: BunSQLiteDatabase, ticketId: Run['ticketId']) =>
+  db
+    .select()
+    .from(run)
+    .where(eq(run.ticketId, ticketId))
+    .orderBy(desc(run.startedAt), desc(run.id))
+    .limit(1)
+    .get()
+
 export const countRunsByTicketIdAndStageId = (
   db: BunSQLiteDatabase,
   ticketId: Run['ticketId'],

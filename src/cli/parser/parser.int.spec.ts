@@ -6,6 +6,14 @@ import { CliExitCode } from './parser.types'
 
 const argvPrefix = ['bun', 'kannwas']
 
+const showFlags = [{ description: 'Print JSON', flag: '--json' }]
+
+const typos: [string, string[]][] = [
+  ['an argument is missing', ['run']],
+  ['a flag is not one the command declares', ['show', 'TASK-7', '--follow']],
+  ['a switch is given a value', ['show', 'TASK-7', '--json=yes']],
+]
+
 describe('parser', () => {
   describe('runParser', () => {
     it('succeeds when the handler of the command it is given finishes', async () => {
@@ -55,7 +63,7 @@ describe('parser', () => {
 
       await runParser({ argv: [...argvPrefix, 'run', 'TASK-7'], commands })
 
-      expect(handler).toHaveBeenCalledWith({ args: { ticket: 'TASK-7' } })
+      expect(handler).toHaveBeenCalledWith({ args: { ticket: 'TASK-7' }, options: {} })
     })
 
     it('keeps an argument that looks like a number as the text it was typed as', async () => {
@@ -64,18 +72,58 @@ describe('parser', () => {
 
       await runParser({ argv: [...argvPrefix, 'run', '007'], commands })
 
-      expect(handler).toHaveBeenCalledWith({ args: { ticket: '007' } })
+      expect(handler).toHaveBeenCalledWith({ args: { ticket: '007' }, options: {} })
     })
 
-    it('fails without running the handler when an argument is missing', async () => {
+    it('hands the handler the flags the person gave, by name', async () => {
+      const handler = spyOn({ run: async () => undefined }, 'run')
+      const commands = { show: { args: ['ticket'], flags: showFlags, handler } }
+
+      await runParser({
+        argv: [...argvPrefix, 'show', 'TASK-7', '--json'],
+        commands,
+      })
+
+      expect(handler).toHaveBeenCalledWith({
+        args: { ticket: 'TASK-7' },
+        options: { json: true },
+      })
+    })
+
+    it('leaves out a flag the person did not give', async () => {
+      const handler = spyOn({ run: async () => undefined }, 'run')
+      const commands = { show: { args: ['ticket'], flags: showFlags, handler } }
+
+      await runParser({ argv: [...argvPrefix, 'show', 'TASK-7'], commands })
+
+      expect(handler).toHaveBeenCalledWith({ args: { ticket: 'TASK-7' }, options: {} })
+    })
+
+    it.each(typos)('fails when %s', async (_, words) => {
+      spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
+      spyOn(console, 'info').mockReturnValueOnce()
+      const commands = {
+        run: { args: ['ticket'], handler: async () => undefined },
+        show: { args: ['ticket'], flags: showFlags, handler: async () => undefined },
+      }
+
+      const exitCode = await runParser({ argv: [...argvPrefix, ...words], commands })
+
+      expect(exitCode).toBe(CliExitCode.Failure)
+    })
+
+    it.each(typos)('does not run the handler when %s', async (_, words) => {
       spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
       spyOn(console, 'info').mockReturnValueOnce()
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { run: { args: ['ticket'], handler } }
+      const commands = {
+        run: { args: ['ticket'], handler },
+        show: { args: ['ticket'], flags: showFlags, handler },
+      }
 
-      const exitCode = await runParser({ argv: [...argvPrefix, 'run'], commands })
+      await runParser({ argv: [...argvPrefix, ...words], commands })
 
-      expect([exitCode, handler.mock.calls.length]).toEqual([CliExitCode.Failure, 0])
+      expect(handler).not.toHaveBeenNthCalledWith(1, expect.anything())
     })
 
     it('fails for a command it does not know', async () => {

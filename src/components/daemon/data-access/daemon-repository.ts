@@ -1,4 +1,4 @@
-import { and, eq, lt } from 'drizzle-orm'
+import { and, eq, gte, lt } from 'drizzle-orm'
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import type { Daemon } from '../../../db/sqlite'
 import { daemon } from '../../../db/sqlite'
@@ -25,6 +25,17 @@ export const claimDaemon = (db: BunSQLiteDatabase, payload: DaemonPayload) =>
 
 export const findDaemon = (db: BunSQLiteDatabase) =>
   db.select().from(daemon).where(eq(daemon.id, daemonRowId)).get()
+
+/**
+ * The daemon that holds the lock at the instant given. A lock counts as held up to the instant it
+ * expires, as `claimDaemon` takes over only a lock whose time is past.
+ */
+export const findDaemonWithLock = (db: BunSQLiteDatabase, now: number) =>
+  db
+    .select()
+    .from(daemon)
+    .where(and(eq(daemon.id, daemonRowId), gte(daemon.expiresAt, now)))
+    .get()
 
 export const releaseDaemon = (db: BunSQLiteDatabase, pid: Daemon['pid']) =>
   db

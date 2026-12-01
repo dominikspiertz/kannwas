@@ -1,4 +1,10 @@
-import { cancelCommand, downCommand, runCommand, upCommand } from '../components/daemon'
+import {
+  cancelCommand,
+  downCommand,
+  runCommand,
+  showCommand,
+  upCommand,
+} from '../components/daemon'
 import { initCommand } from '../components/definition'
 import { runParser } from './parser'
 
@@ -28,6 +34,12 @@ export const runCli = async () => {
         args: ['ticket'],
         handler: async ({ args }) =>
           await runCommand({ projectDir, ticketExternalId: args.ticket }),
+      },
+      show: {
+        args: ['ticket'],
+        flags: [{ description: 'Print the details as JSON', flag: '--json' }],
+        handler: async ({ args, options }) =>
+          await showCommand({ options, projectDir, ticketExternalId: args.ticket }),
       },
       up: {
         args: [],

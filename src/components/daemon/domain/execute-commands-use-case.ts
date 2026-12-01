@@ -11,6 +11,7 @@ import type {
   ExecuteTicketCommandInput,
   RefusedCommand,
 } from './execute-commands-use-case.types'
+import { describeNoAgent } from './ticket-condition-service'
 
 const refuse = (
   store: Store,
@@ -37,7 +38,7 @@ const clearTicket = (
   }
 
   if (!config.stages.some(({ agent, id }) => agent && id === ticket.stageId)) {
-    return refuse(store, { command, ticket }, `The stage "${ticket.stageId}" has no agent.`)
+    return refuse(store, { command, ticket }, `${describeNoAgent(ticket)}.`)
   }
 
   updateTicket(store, ticket.id, { failureCount: 0, status: TicketStatus.None, updatedAt: now })

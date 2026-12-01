@@ -1,6 +1,7 @@
 import type { Run, Ticket } from '../../../db'
 import { CommandVerb } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
+import { trailingStopPattern } from '../../../shared/utils'
 import type { AdoptConfigResult } from '../../definition'
 import { AdoptionRefusedError, AdoptionState } from '../../definition'
 import type { ExecutedCommand } from './execute-commands-use-case.types'
@@ -8,9 +9,9 @@ import type { TickOutcome } from './run-daemon-use-case.types'
 import type { RunTickResult } from './run-tick-use-case.types'
 import type { Notice } from './tick-notice-service.types'
 import { NoticeLevel } from './tick-notice-service.types'
+import { describeStall } from './ticket-condition-service'
 
 const hashLength = 8
-const trailingStop = /\.$/
 
 const createAdoptionNotices = (
   adoption: AdoptConfigResult,
@@ -75,7 +76,7 @@ export const createTickNotices = (
   })),
   ...dispatch.stalledTickets.map(({ externalId, failureCount }) => ({
     level: NoticeLevel.Warn,
-    message: `${externalId} is stalled: it failed ${failureCount} ${failureCount === 1 ? 'run' : 'runs'} in a row. Nothing runs on it until a person clears it.`,
+    message: `${externalId} is stalled: ${describeStall({ failureCount })}.`,
   })),
 ]
 
@@ -129,7 +130,7 @@ export const createTickErrorNotices = (
   return [
     {
       level: NoticeLevel.Error,
-      message: `A tick failed: ${error.message.replace(trailingStop, '')}. The daemon keeps running and ticks again.`,
+      message: `A tick failed: ${error.message.replace(trailingStopPattern, '')}. The daemon keeps running and ticks again.`,
     },
   ]
 }
@@ -140,5 +141,5 @@ export const createTickErrorNotices = (
  */
 export const createReleaseErrorNotice = (error: Error): Notice => ({
   level: NoticeLevel.Warn,
-  message: `Could not release the lock: ${error.message.replace(trailingStop, '')}. The next "kannwas up" takes it over.`,
+  message: `Could not release the lock: ${error.message.replace(trailingStopPattern, '')}. The next "kannwas up" takes it over.`,
 })

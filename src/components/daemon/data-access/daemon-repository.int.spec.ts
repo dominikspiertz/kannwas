@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { createTestDaemon } from './daemon.fixtures'
-import { claimDaemon, findDaemon, releaseDaemon, renewDaemon } from './daemon-repository'
+import {
+  claimDaemon,
+  findDaemon,
+  findDaemonWithLock,
+  releaseDaemon,
+  renewDaemon,
+} from './daemon-repository'
 
 describe('daemon-repository', () => {
   const msLockTtl = 5000
@@ -80,6 +86,25 @@ describe('daemon-repository', () => {
       const found = findDaemon(db)
 
       expect(found).toEqual(payload)
+    })
+  })
+
+  describe('findDaemonWithLock', () => {
+    it('finds the daemon whose lock expires at this very instant', () => {
+      const holder = createTestDaemon({ expiresAt: now })
+      claimDaemon(db, holder)
+
+      const found = findDaemonWithLock(db, now)
+
+      expect(found).toEqual(holder)
+    })
+
+    it('finds no daemon whose lock has expired', () => {
+      claimDaemon(db, createTestDaemon({ expiresAt: now - 1 }))
+
+      const found = findDaemonWithLock(db, now)
+
+      expect(found).toBeUndefined()
     })
   })
 

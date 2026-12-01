@@ -13,15 +13,16 @@ import {
   countRunsByTicketIdAndStageId,
   createRun,
   findLatestFailedRunPairByTicketIdAndStageId,
+  findLatestRunByTicketId,
   findOpenRunsByTicketId,
   findRunById,
   stopRun,
 } from './run-repository'
 
-const firstStartedAt = 1000
-const secondStartedAt = 2000
-const thirdStartedAt = 3000
-const fourthStartedAt = 4000
+const firstOffsetMs = 1000
+const secondOffsetMs = 2000
+const thirdOffsetMs = 3000
+const fourthOffsetMs = 4000
 
 describe('run-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -45,105 +46,167 @@ describe('run-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('starts a run that is then found by its id', () => {
-    const payload = createTestRun({ definitionHash, ticketId: ticket.id })
+  describe('createRun', () => {
+    it('starts a run that is then found by its id', () => {
+      const payload = createTestRun({ definitionHash, ticketId: ticket.id })
 
-    createRun(db, payload)
-    const found = findRunById(db, payload.id)
+      createRun(db, payload)
+      const found = findRunById(db, payload.id)
 
-    expect(found).toEqual(payload)
+      expect(found).toEqual(payload)
+    })
   })
 
-  it('stops a run, recording when and why the session ended', () => {
-    const payload = createTestRun({ definitionHash, ticketId: ticket.id })
-    const update = { stoppedAt: now, stopReason: RunStopReason.EndTurn }
+  describe('stopRun', () => {
+    it('stops a run, recording when and why the session ended', () => {
+      const payload = createTestRun({ definitionHash, ticketId: ticket.id })
+      const update = { stoppedAt: now, stopReason: RunStopReason.EndTurn }
 
-    createRun(db, payload)
-    const stopped = stopRun(db, payload.id, update)
+      createRun(db, payload)
+      const stopped = stopRun(db, payload.id, update)
 
-    expect(stopped).toEqual({ ...payload, ...update })
+      expect(stopped).toEqual({ ...payload, ...update })
+    })
   })
 
-  it('closes a run, recording the outcome the pipeline decided', () => {
-    const payload = createTestRun({ definitionHash, ticketId: ticket.id })
-    const update = { closedAt: now, error: null, outcome: RunOutcome.Advanced }
+  describe('closeRun', () => {
+    it('closes a run, recording the outcome the pipeline decided', () => {
+      const payload = createTestRun({ definitionHash, ticketId: ticket.id })
+      const update = { closedAt: now, error: null, outcome: RunOutcome.Advanced }
 
-    createRun(db, payload)
-    const closed = closeRun(db, payload.id, update)
+      createRun(db, payload)
+      const closed = closeRun(db, payload.id, update)
 
-    expect(closed).toEqual({ ...payload, ...update })
+      expect(closed).toEqual({ ...payload, ...update })
+    })
   })
 
-  it('finds no run for an id that was never started', () => {
-    const found = findRunById(db, 'missing')
-    expect(found).toBeUndefined()
+  describe('findRunById', () => {
+    it('finds no run for an id that was never started', () => {
+      const found = findRunById(db, 'missing')
+      expect(found).toBeUndefined()
+    })
   })
 
-  it('finds only the open run for a ticket, not the closed one', () => {
-    const closedRun = createTestRun({ definitionHash, ticketId: ticket.id })
-    const openRun = createTestRun({ definitionHash, ticketId: ticket.id })
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findOpenRunsByTicketId', () => {
+    it('finds only the open run for a ticket, not the closed one', () => {
+      const closedRun = createTestRun({ definitionHash, ticketId: ticket.id })
+      const openRun = createTestRun({ definitionHash, ticketId: ticket.id })
 
-    createRun(db, closedRun)
-    createRun(db, openRun)
-    closeRun(db, closedRun.id, { closedAt: now, error: null, outcome: RunOutcome.Advanced })
-    const found = findOpenRunsByTicketId(db, ticket.id)
+      createRun(db, closedRun)
+      createRun(db, openRun)
+      closeRun(db, closedRun.id, { closedAt: now, error: null, outcome: RunOutcome.Advanced })
+      const found = findOpenRunsByTicketId(db, ticket.id)
 
-    expect(found).toEqual([openRun])
+      expect(found).toEqual([openRun])
+    })
   })
 
-  it('counts only the runs of the ticket in the stage', () => {
-    const stageId = 'doing'
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('countRunsByTicketIdAndStageId', () => {
+    it('counts only the runs of the ticket in the stage', () => {
+      const stageId = 'doing'
 
-    createRun(db, createTestRun({ definitionHash, stageId, ticketId: ticket.id }))
-    createRun(db, createTestRun({ definitionHash, stageId, ticketId: ticket.id }))
-    createRun(db, createTestRun({ definitionHash, stageId: 'review', ticketId: ticket.id }))
-    const counted = countRunsByTicketIdAndStageId(db, ticket.id, stageId)
+      createRun(db, createTestRun({ definitionHash, stageId, ticketId: ticket.id }))
+      createRun(db, createTestRun({ definitionHash, stageId, ticketId: ticket.id }))
+      createRun(db, createTestRun({ definitionHash, stageId: 'review', ticketId: ticket.id }))
+      const counted = countRunsByTicketIdAndStageId(db, ticket.id, stageId)
 
-    expect(counted).toEqual({ runCount: 2 })
+      expect(counted).toEqual({ runCount: 2 })
+    })
+
+    it('counts no run for a ticket that never ran', () => {
+      const counted = countRunsByTicketIdAndStageId(db, ticket.id, 'doing')
+      expect(counted).toEqual({ runCount: 0 })
+    })
   })
 
-  it('counts no run for a ticket that never ran', () => {
-    const counted = countRunsByTicketIdAndStageId(db, ticket.id, 'doing')
-    expect(counted).toEqual({ runCount: 0 })
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findLatestFailedRunPairByTicketIdAndStageId', () => {
+    it('finds the last two failed runs of a ticket in a stage, newest first, past a run that did not fail', () => {
+      const createRunInStage = (startedAt: number, outcome: RunOutcome, stageId = 'doing') =>
+        createRun(
+          db,
+          createTestRun({ definitionHash, outcome, stageId, startedAt, ticketId: ticket.id })
+        )
+
+      createRunInStage(now + firstOffsetMs, RunOutcome.Failed)
+      const secondRun = createRunInStage(now + secondOffsetMs, RunOutcome.Failed)
+      createRunInStage(now + thirdOffsetMs, RunOutcome.Halted)
+      const fourthRun = createRunInStage(now + fourthOffsetMs, RunOutcome.Failed)
+      createRunInStage(now + fourthOffsetMs, RunOutcome.Failed, 'review')
+
+      const found = findLatestFailedRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
+
+      expect(found).toEqual([fourthRun, secondRun])
+    })
+
+    it('orders failed runs that started in the same millisecond by their ids', () => {
+      const createFailedRun = () =>
+        createRun(
+          db,
+          createTestRun({
+            definitionHash,
+            id: createId(),
+            outcome: RunOutcome.Failed,
+            stageId: 'doing',
+            startedAt: now + firstOffsetMs,
+            ticketId: ticket.id,
+          })
+        )
+
+      const firstRun = createFailedRun()
+      const secondRun = createFailedRun()
+
+      const found = findLatestFailedRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
+
+      expect(found).toEqual([secondRun, firstRun])
+    })
   })
 
-  it('finds the last two failed runs of a ticket in a stage, newest first, past a run that did not fail', () => {
-    const createRunInStage = (startedAt: number, outcome: RunOutcome, stageId = 'doing') =>
-      createRun(
-        db,
-        createTestRun({ definitionHash, outcome, stageId, startedAt, ticketId: ticket.id })
-      )
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findLatestRunByTicketId', () => {
+    it('takes the run with the greater id when two started in the same millisecond', () => {
+      const createRunAtOnce = () =>
+        createRun(
+          db,
+          createTestRun({
+            definitionHash,
+            id: createId(),
+            startedAt: now + firstOffsetMs,
+            ticketId: ticket.id,
+          })
+        )
 
-    createRunInStage(firstStartedAt, RunOutcome.Failed)
-    const secondRun = createRunInStage(secondStartedAt, RunOutcome.Failed)
-    createRunInStage(thirdStartedAt, RunOutcome.Halted)
-    const fourthRun = createRunInStage(fourthStartedAt, RunOutcome.Failed)
-    createRunInStage(fourthStartedAt, RunOutcome.Failed, 'review')
+      createRunAtOnce()
+      const secondRun = createRunAtOnce()
 
-    const found = findLatestFailedRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
+      const found = findLatestRunByTicketId(db, ticket.id)
 
-    expect(found).toEqual([fourthRun, secondRun])
-  })
+      expect(found).toEqual(secondRun)
+    })
 
-  it('orders failed runs that started in the same millisecond by their ids', () => {
-    const createFailedRun = () =>
-      createRun(
-        db,
-        createTestRun({
-          definitionHash,
-          id: createId(),
-          outcome: RunOutcome.Failed,
-          stageId: 'doing',
-          startedAt: firstStartedAt,
-          ticketId: ticket.id,
-        })
-      )
+    it('finds the newest run of a ticket across its stages', () => {
+      const createRunAt = (startedAt: number, stageId: string) =>
+        createRun(db, createTestRun({ definitionHash, stageId, startedAt, ticketId: ticket.id }))
 
-    const firstRun = createFailedRun()
-    const secondRun = createFailedRun()
+      createRunAt(now + firstOffsetMs, 'doing')
+      createRunAt(now + secondOffsetMs, 'doing')
+      const thirdRun = createRunAt(now + thirdOffsetMs, 'review')
 
-    const found = findLatestFailedRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
+      const found = findLatestRunByTicketId(db, ticket.id)
 
-    expect(found).toEqual([secondRun, firstRun])
+      expect(found).toEqual(thirdRun)
+    })
+
+    it('finds no run of another ticket', () => {
+      const otherTicket = createTicket(db, createTestTicket())
+      createRun(db, createTestRun({ definitionHash, ticketId: otherTicket.id }))
+
+      const found = findLatestRunByTicketId(db, ticket.id)
+
+      expect(found).toBeUndefined()
+    })
   })
 })

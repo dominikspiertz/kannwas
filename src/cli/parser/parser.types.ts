@@ -12,6 +12,12 @@ export interface CommandHandlerInput<T extends string = string> {
    * The values of the arguments the command declares, by the name it gave each.
    */
   args: Record<T, string>
+  options: Record<string, unknown>
+}
+
+export interface CommandFlag {
+  description: string
+  flag: string
 }
 
 export type CommandHandler<T extends string = string> = (
@@ -24,6 +30,7 @@ export interface CommandDefinition<T extends string = string> {
    * with none declares an empty list.
    */
   args: T[]
+  flags?: CommandFlag[]
   handler: CommandHandler<T>
 }
 

@@ -11,7 +11,7 @@ const runMatchedCommand = async (cli: CAC) => {
 
     return CliExitCode.Success
   } catch (error) {
-    // A missing or surplus argument is the person's typo, not a bug.
+    // A missing or surplus argument, or an unknown flag, is the person's typo, not a bug.
     if (error instanceof Error && error.name === 'CACError') {
       log.error(error.message)
       cli.outputHelp()
@@ -26,17 +26,28 @@ const runMatchedCommand = async (cli: CAC) => {
 function registerCommand<T extends string>(
   cli: CAC,
   name: string,
-  { args, handler }: CommandDefinition<T>
+  { args, flags = [], handler }: CommandDefinition<T>
 ) {
   const usage = [name, ...args.map(argName => `<${argName}>`)].join(' ')
+  const command = cli.command(usage)
 
-  // cac hands over the declared arguments first, then its own options, which a handler never sees.
-  cli.command(usage).action(async (...values: unknown[]) => {
+  for (const { description, flag } of flags) {
+    command.option(flag, description)
+  }
+
+  // cac hands over the declared arguments first, then every option it read.
+  command.action(async (...values: unknown[]) => {
     const namedArgs = Object.fromEntries(
       args.map((argName, index) => [argName, `${values[index]}`])
     ) as Record<T, string> // `fromEntries` loses the names, which are the ones in `args`
 
-    await handler({ args: namedArgs })
+    const givenOptions = Object.fromEntries(
+      command.options
+        .filter(({ name: optionName }) => optionName in cli.options)
+        .map(({ name: optionName }) => [optionName, cli.options[optionName]])
+    )
+
+    await handler({ args: namedArgs, options: givenOptions })
   })
 }
 

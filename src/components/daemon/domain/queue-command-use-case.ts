@@ -2,7 +2,7 @@ import { CommandVerb, closeStore } from '../../../db'
 import { createId } from '../../../shared/utils'
 import { inspectStore } from '../../definition'
 import { findTicketByExternalId } from '../../ticket'
-import { createCommand, findDaemon } from '../data-access'
+import { createCommand, findDaemonWithLock } from '../data-access'
 import { openStore } from './open-store-use-case'
 import { CommandQueueError } from './queue.errors'
 import { QueueProblem } from './queue.types'
@@ -29,8 +29,7 @@ export const queueCommand = async ({
       throw new CommandQueueError({ problem: QueueProblem.UnknownTicket, ticketExternalId })
     }
 
-    const holder = findDaemon(store)
-    const daemon = holder && holder.expiresAt > now ? holder : undefined
+    const daemon = findDaemonWithLock(store, now)
 
     // A cancel acts on a run of the daemon; without one there is nothing it could do, now or later.
     if (!daemon && verb === CommandVerb.Cancel) {
