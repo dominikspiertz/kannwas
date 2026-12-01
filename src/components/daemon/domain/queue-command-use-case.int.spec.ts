@@ -36,7 +36,7 @@ describe('queue-command-use-case', () => {
   })
 
   describe('queueCommand', () => {
-    it('stores a command for the ticket with the id its card has', async () => {
+    it('stores a command for the ticket with the id it has on the board', async () => {
       const ticket = withStore(projectDir, store => createTicket(store, createTestTicket()))
 
       await queueCommand({

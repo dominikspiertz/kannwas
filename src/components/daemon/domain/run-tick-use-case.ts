@@ -33,7 +33,7 @@ export const runTick = async (
     stages: config.stages,
   })
 
-  // After the board, so a person's card move is adopted first; before the dispatch, so a `run`
+  // After the board, so a person's move on the board is adopted first; before the dispatch, so a `run`
   // starts in this tick.
   const executeCommandsResult = executeCommands(store, { config, currentRuns, now })
 

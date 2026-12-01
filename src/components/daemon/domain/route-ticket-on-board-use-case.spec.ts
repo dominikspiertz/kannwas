@@ -17,10 +17,10 @@ describe('route-ticket-on-board-use-case', () => {
 
     const createInput = (
       overrides: Partial<RouteTicketOnBoardInput['judgment']> = {},
-      cardOnBoard = boardTicket
+      ticketOnBoard = boardTicket
     ) => ({
       agentName,
-      board: createTestBoard({ tickets: [cardOnBoard] }),
+      board: createTestBoard({ tickets: [ticketOnBoard] }),
       judgment: {
         outcome: RunOutcome.Advanced,
         reason: 'Done.',
@@ -49,7 +49,7 @@ describe('route-ticket-on-board-use-case', () => {
       )
     })
 
-    it('does not move a card a person changed while the agent worked', async () => {
+    it('does not move a ticket a person changed while the agent worked', async () => {
       const input = createInput({}, { ...boardTicket, status: 'To Do' })
       const updateTicket = spyOn(input.board, 'updateTicket')
 
@@ -61,7 +61,7 @@ describe('route-ticket-on-board-use-case', () => {
       )
     })
 
-    it('says in the comment that the card was not moved', async () => {
+    it('says in the comment that the ticket was not moved', async () => {
       const input = createInput({}, { ...boardTicket, status: 'To Do' })
       const updateTicket = spyOn(input.board, 'updateTicket')
 
@@ -73,12 +73,12 @@ describe('route-ticket-on-board-use-case', () => {
       )
     })
 
-    it('answers that the ticket was routed when the card is untouched', async () => {
+    it('answers that the ticket was routed when the ticket is untouched', async () => {
       const isRouted = await routeTicketOnBoard(createInput())
       expect(isRouted).toBe(true)
     })
 
-    it('answers that the ticket was not routed when a person changed the card', async () => {
+    it('answers that the ticket was not routed when a person changed the ticket', async () => {
       const isRouted = await routeTicketOnBoard(
         createInput({}, { ...boardTicket, status: 'To Do' })
       )
@@ -97,7 +97,7 @@ describe('route-ticket-on-board-use-case', () => {
       )
     })
 
-    it('answers that the ticket was routed when it stays and a person changed the card', async () => {
+    it('answers that the ticket was routed when it stays and a person changed the ticket', async () => {
       const input = createInput({ stage: undefined }, { ...boardTicket, status: 'To Do' })
 
       const isRouted = await routeTicketOnBoard(input)

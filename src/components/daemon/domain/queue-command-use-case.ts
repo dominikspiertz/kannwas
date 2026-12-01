@@ -12,7 +12,7 @@ import type { QueueCommandInput, QueueCommandResult } from './queue-command-use-
  * Writes a command for a ticket into the store, where the daemon takes it on its next tick. The
  * command line never touches a run itself: a daemon that is down takes the command when it starts.
  * A `cancel` needs a daemon that runs; a `run` waits for one. The ticket is looked up by the id
- * its card has on the board.
+ * it has on the board.
  */
 export const queueCommand = async ({
   ticketExternalId,
