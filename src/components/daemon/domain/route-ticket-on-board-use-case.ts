@@ -1,9 +1,7 @@
 import { fingerprintBoardTicket } from '../../board'
 import { holdJudgment } from '../../run'
-import { createBoardComment } from './board-comment-service'
+import { createBoardComment, defaultAuthor } from './board-comment-service'
 import type { RouteTicketOnBoardInput } from './route-ticket-on-board-use-case.types'
-
-const defaultAuthor = 'kannwas'
 
 const movedTicketNote =
   'The ticket was changed on the board while the agent worked, so it was not moved. A person decides what happens next.'

@@ -40,6 +40,7 @@ describe('dispatch-tickets-use-case', () => {
     let now: number
     let db: ReturnType<typeof createDb>['db']
     let tempDir: ReturnType<typeof createDb>['tempDir']
+    let board: ReturnType<typeof createTestBoard>
     let currentRuns: CurrentRuns
     let onRunClosed: ReturnType<typeof mock>
     let onRunError: ReturnType<typeof mock>
@@ -70,7 +71,7 @@ describe('dispatch-tickets-use-case', () => {
 
       return dispatchTickets(db, {
         ...definition,
-        board: createTestBoard(),
+        board,
         currentRuns,
         onRunClosed,
         onRunError,
@@ -114,6 +115,7 @@ describe('dispatch-tickets-use-case', () => {
     beforeEach(() => {
       now = freezeClock()
       ;({ db, tempDir } = createDb())
+      board = createTestBoard()
       currentRuns = new Map()
       onRunClosed = mock()
       onRunError = mock()
@@ -216,6 +218,29 @@ describe('dispatch-tickets-use-case', () => {
       await finishRuns()
 
       expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.AwaitingHuman)
+    })
+
+    it('writes a comment on the board when a person cancels the run', async () => {
+      runAgentSpy.mockReset().mockImplementationOnce(
+        ({ signal: runSignal }) =>
+          new Promise(resolve => {
+            runSignal?.addEventListener('abort', () =>
+              resolve({ ...turnResult, stopReason: 'cancelled' })
+            )
+          })
+      )
+      const updateBoardTicket = spyOn(board, 'updateTicket')
+      const ticket = createTicketInStage()
+      dispatch()
+
+      currentRuns.get(ticket.id)?.cancel()
+      await finishRuns()
+
+      expect(updateBoardTicket).toHaveBeenCalledWith(projectDir, {
+        author: 'kannwas',
+        comment: `Kannwas, stage ${stageId}: a person cancelled the run, so the ticket stays. A person decides what happens next.`,
+        id: ticket.externalId,
+      })
     })
 
     it('reports a run that threw', async () => {

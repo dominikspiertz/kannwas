@@ -1,9 +1,10 @@
-import type { Store, Ticket } from '../../../db'
+import type { Run, Store, Ticket } from '../../../db'
 import { RunStopReason, TicketStatus } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import type { StartRunResult } from '../../run'
 import { findLatestFailedRunPairByTicketIdAndStageId, findLeases, startRun } from '../../run'
 import { findTicketsByStageIds, updateTicket, updateTicketInStage } from '../../ticket'
+import { createCancelComment, defaultAuthor } from './board-comment-service'
 import { createRunPrompt, judgeDispatch } from './dispatch-service'
 import type { JudgeDispatchInput } from './dispatch-service.types'
 import { DispatchState } from './dispatch-service.types'
@@ -14,27 +15,38 @@ import type {
 } from './dispatch-tickets-use-case.types'
 import { routeTicketOnBoard } from './route-ticket-on-board-use-case'
 
+const holdTicket = (store: Store, { id }: Ticket, { stageId }: Run) =>
+  updateTicketInStage(store, id, stageId, {
+    status: TicketStatus.AwaitingHuman,
+    updatedAt: Date.now(),
+  })
+
 const watchRun = async (
   store: Store,
   { ticket, ...watchInput }: WatchRunInput,
   runPromise: Promise<StartRunResult>
 ) => {
-  const { cancel, cancelSignal, currentRuns, onRunClosed, onRunError } = watchInput
+  const { board, cancel, cancelSignal, currentRuns, onRunClosed, onRunError, projectDir } =
+    watchInput
 
   try {
     const { run } = await runPromise
 
-    // A run a person cancelled leaves the ticket with them. A cancel that came too late to stop the
-    // turn left a verdict, which stands. A run the daemon's stop cancelled is not held: the next
-    // daemon starts it again.
-    if (cancelSignal.aborted && run.stopReason === RunStopReason.Cancelled) {
-      updateTicketInStage(store, ticket.id, run.stageId, {
-        status: TicketStatus.AwaitingHuman,
-        updatedAt: Date.now(),
-      })
-    }
+    // A run a person cancelled leaves the ticket with them, and the board says so. A cancel that
+    // came too late to stop the turn left a verdict, which stands. A run the daemon's stop cancelled
+    // is not held: the next daemon starts it again.
+    const wasCancelledByPerson = cancelSignal.aborted && run.stopReason === RunStopReason.Cancelled
+    const heldTicket = wasCancelledByPerson ? holdTicket(store, ticket, run) : undefined
 
     onRunClosed(run)
+
+    if (heldTicket) {
+      await board.updateTicket(projectDir, {
+        author: defaultAuthor,
+        comment: createCancelComment(run),
+        id: ticket.externalId,
+      })
+    }
   } catch (error) {
     onRunError(convertToError(error), ticket)
   } finally {
@@ -78,7 +90,15 @@ const startTicketRun = (
     cancel,
     promise: watchRun(
       store,
-      { ...callbacks, cancel, cancelSignal: cancelController.signal, currentRuns, ticket },
+      {
+        ...callbacks,
+        board,
+        cancel,
+        cancelSignal: cancelController.signal,
+        currentRuns,
+        projectDir,
+        ticket,
+      },
       runPromise
     ),
   })

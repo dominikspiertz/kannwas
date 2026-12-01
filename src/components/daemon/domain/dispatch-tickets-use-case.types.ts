@@ -59,7 +59,10 @@ export interface DispatchTicketsResult {
 }
 
 export interface WatchRunInput
-  extends Pick<DispatchTicketsInput, 'currentRuns' | 'onRunClosed' | 'onRunError'> {
+  extends Pick<
+    DispatchTicketsInput,
+    'board' | 'currentRuns' | 'onRunClosed' | 'onRunError' | 'projectDir'
+  > {
   /**
    * The cancel of the run, which tells its own entry in the current runs from a later one.
    */

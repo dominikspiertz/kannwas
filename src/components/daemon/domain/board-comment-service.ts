@@ -1,6 +1,15 @@
 import type { Run } from '../../../db'
 import type { VerdictJudgment } from '../../run'
 
+export const defaultAuthor = 'kannwas'
+
+/**
+ * The comment of a run a person cancelled: the run left no verdict, so the ticket stays where it is
+ * and waits for the person.
+ */
+export const createCancelComment = ({ stageId }: Pick<Run, 'stageId'>) =>
+  `Kannwas, stage ${stageId}: a person cancelled the run, so the ticket stays. A person decides what happens next.`
+
 /**
  * The comment a run leaves on its ticket: where it came from and went, the report the agent wrote
  * for the next reader, and the reason for the route. A run without a usable verdict has no report,
