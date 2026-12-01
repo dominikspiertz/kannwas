@@ -32,6 +32,7 @@ export const findOpenRunsByTicketId = (db: BunSQLiteDatabase, ticketId: Run['tic
 /**
  * The last two runs that failed of a ticket in a stage, newest first, always as a pair: two are what
  * it takes to tell a failure that repeats. A run that was cancelled in between is not one of them.
+ * Runs that started in the same millisecond follow the order of their ids, which grow with time.
  */
 export const findLatestFailedRunPairByTicketIdAndStageId = (
   db: BunSQLiteDatabase,
@@ -44,7 +45,7 @@ export const findLatestFailedRunPairByTicketIdAndStageId = (
     .where(
       and(eq(run.ticketId, ticketId), eq(run.stageId, stageId), eq(run.outcome, RunOutcome.Failed))
     )
-    .orderBy(desc(run.startedAt))
+    .orderBy(desc(run.startedAt), desc(run.id))
     .limit(2)
     .all()
 

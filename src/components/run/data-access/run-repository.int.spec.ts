@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { RunOutcome, RunStopReason } from '../../../db/sqlite'
+import { createId } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { adoptDefinition } from '../../definition'
@@ -122,5 +123,27 @@ describe('run-repository', () => {
     const found = findLatestFailedRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
 
     expect(found).toEqual([fourthRun, secondRun])
+  })
+
+  it('orders failed runs that started in the same millisecond by their ids', () => {
+    const createFailedRun = () =>
+      createRun(
+        db,
+        createTestRun({
+          definitionHash,
+          id: createId(),
+          outcome: RunOutcome.Failed,
+          stageId: 'doing',
+          startedAt: firstStartedAt,
+          ticketId: ticket.id,
+        })
+      )
+
+    const firstRun = createFailedRun()
+    const secondRun = createFailedRun()
+
+    const found = findLatestFailedRunPairByTicketIdAndStageId(db, ticket.id, 'doing')
+
+    expect(found).toEqual([secondRun, firstRun])
   })
 })
