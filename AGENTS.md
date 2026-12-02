@@ -110,7 +110,7 @@ Place every new file by this tree; when a case is not covered, ask.
    `migrateStore`, `closeStore`, `storeExists`, `locateStore` and `removeStore`, the entity types and the value sets
    (`TicketStatus`, …).
 3. No module imports its own component's barrel — siblings go by direct path.
-4. A component names the clients of its external systems in one registry file in its `domain/` (`registry-service.ts`). Nothing else does.
+4. A component names the clients of its external systems in one registry file in its `domain/` (`registry-service.ts`). Nothing else does. `doctor` lists its checks in the same file.
 5. `components/daemon` may import other components; no other component imports it.
 6. `shared/` never imports a component.
 7. No `index.ts` contains logic.
