@@ -4,17 +4,11 @@ import { formatDoctorReport } from '../../domain/format-doctor-report-service'
 import { runDoctor } from '../../domain/run-doctor-use-case'
 import type { DoctorCommandInput } from './doctor-command.types'
 
-export const doctorCommand = async ({
-  area,
-  json: shouldPrintJson,
-  projectDir,
-}: DoctorCommandInput) => {
+export const doctorCommand = async ({ area, json, projectDir }: DoctorCommandInput) => {
   const checkedResults = await runDoctor({ area, projectDir })
 
   console.info(
-    shouldPrintJson
-      ? JSON.stringify(checkedResults, undefined, 2)
-      : formatDoctorReport(checkedResults)
+    json ? JSON.stringify(checkedResults, undefined, 2) : formatDoctorReport(checkedResults)
   )
 
   const hasFailedCheck = checkedResults.some(({ state }) => state === CheckState.Failed)
