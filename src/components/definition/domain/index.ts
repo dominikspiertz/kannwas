@@ -19,6 +19,13 @@ export type { Config, ResolvedConfig } from './config-schema.types'
 export { hashDefinition } from './hash-service'
 export type { HashDefinitionInput } from './hash-service.types'
 export { initProject } from './init-project-use-case'
+export { inspectAgents } from './inspect-agents-use-case'
+export type {
+  InspectAgentsResult,
+  ResolvedAgents,
+  UnresolvedAgents,
+} from './inspect-agents-use-case.types'
+export { AgentsState } from './inspect-agents-use-case.types'
 export { inspectProject } from './inspect-project-use-case'
 export type {
   InspectProjectResult,
@@ -32,6 +39,8 @@ export { inspectConfig, loadConfig } from './load-config-use-case'
 export { loadDefinition } from './load-definition-use-case'
 export { parseAgentFile } from './parse-agent-service'
 export { parseConfig } from './parse-config-service'
+export type { AgentFileProblem } from './resolve-agent-service.types'
+export { AgentProblem } from './resolve-agent-service.types'
 export { findStageAgent, hasStageAgent } from './stage-agent-service'
 export type {
   FindStageAgentResult,

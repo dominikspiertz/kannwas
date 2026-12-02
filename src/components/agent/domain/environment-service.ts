@@ -1,6 +1,6 @@
 /**
  * What a harness needs from the environment Kannwas runs in to find the login, the configuration
- * and the programs of the person, and nothing else: no keys or tokens that the person did not
+ * and the executables of the person, and nothing else: no keys or tokens that the person did not
  * choose to give it. A key a harness needs is named by the provider, not passed on by default.
  */
 const baselineNames = [

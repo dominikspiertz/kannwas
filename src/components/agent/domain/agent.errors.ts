@@ -11,7 +11,7 @@ export class AgentRunError extends AppError {
       case AgentRunProblem.UnknownProvider:
         return `No harness is called "${agentRunFailure.provider}". Known harnesses: ${agentRunFailure.known.join(', ')}.`
       case AgentRunProblem.ProviderUnavailable:
-        return `"${agentRunFailure.provider}" needs the program "${agentRunFailure.command}", but it is not installed or not on your PATH.`
+        return `"${agentRunFailure.provider}" needs the executable "${agentRunFailure.command}", but it is not installed or not on your PATH.`
       case AgentRunProblem.OptionUnavailable:
         return `"${agentRunFailure.provider}" offers no ${agentRunFailure.configId} "${agentRunFailure.value}". It offers: ${agentRunFailure.offered.join(', ') || 'nothing'}.`
       default:

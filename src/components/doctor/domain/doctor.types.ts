@@ -10,6 +10,7 @@ export const CheckState = {
 export type CheckState = (typeof CheckState)[keyof typeof CheckState]
 
 export const DoctorArea = {
+  Agents: 'agents',
   Project: 'project',
 } as const
 

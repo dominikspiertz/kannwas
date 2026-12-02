@@ -1,10 +1,11 @@
 import { AgentRunError } from './agent.errors'
 import type { AgentProvider } from './agent.types'
 import { AgentRunProblem } from './agent.types'
+import { findMissingExecutable } from './executable-client'
 import { findProviderById, providers } from './registry-service'
 
 /**
- * The harness an agent file names, once its program is known to be installed.
+ * The harness an agent file names, once its executable is known to be installed.
  */
 export const requireProvider = (id: AgentProvider['id']): AgentProvider => {
   const provider = findProviderById(id)
@@ -17,13 +18,11 @@ export const requireProvider = (id: AgentProvider['id']): AgentProvider => {
     })
   }
 
-  const missingProgram = [provider.command, ...(provider.neededPrograms ?? [])].find(
-    program => !Bun.which(program)
-  )
+  const missingExecutable = findMissingExecutable(provider)
 
-  if (missingProgram) {
+  if (missingExecutable) {
     throw new AgentRunError({
-      command: missingProgram,
+      command: missingExecutable,
       problem: AgentRunProblem.ProviderUnavailable,
       provider: provider.id,
     })

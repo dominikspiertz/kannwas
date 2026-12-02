@@ -32,7 +32,7 @@ export const providers: AgentProvider[] = [
       },
     }),
     id: AgentProviderId.ClaudeCode,
-    neededPrograms: ['claude'],
+    neededExecutables: ['claude'],
   },
   {
     args: ['acp'],

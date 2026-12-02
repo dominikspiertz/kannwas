@@ -1,6 +1,7 @@
 export { AgentRunError } from './agent.errors'
 export type { AgentEvent, AgentProvider } from './agent.types'
 export { AgentProviderId, AgentRunProblem } from './agent.types'
+export { findMissingExecutable } from './executable-client'
 export { findProviderById, providers } from './registry-service'
 export { requireProvider } from './require-provider-use-case'
 export { runAgent } from './run-agent-use-case'

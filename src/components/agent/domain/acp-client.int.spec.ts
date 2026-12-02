@@ -88,12 +88,12 @@ describe('acp-client', () => {
       expect(result.message).toContain('meta={"fake":{"tools":["Read","Write"]}}')
     })
 
-    it('hands the environment of the provider to the program', async () => {
+    it('hands the environment of the provider to the executable', async () => {
       const result = await run({ agent: { model: 'a', tools: ['Read', 'Write'] } })
       expect(result.message).toContain('env=Read+Write')
     })
 
-    it('keeps the rest of the environment of the person from the program', async () => {
+    it('keeps the rest of the environment of the person from the executable', async () => {
       Bun.env.KANNWAS_SPEC_SECRET = 'leaked'
 
       const result = await run()

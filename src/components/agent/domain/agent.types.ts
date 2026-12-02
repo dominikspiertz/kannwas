@@ -53,15 +53,15 @@ export interface AgentProvider extends Pick<McpServerStdio, 'args' | 'command'> 
    */
   createSessionMeta?: (setup: AgentSetup) => Record<string, unknown>
   /**
-   * Environment variables for the program, where a harness takes the grants of an agent file or
-   * the location of another program only from its environment.
+   * Environment variables for the executable, where a harness takes the grants of an agent file or
+   * the location of another executable only from its environment.
    */
   createEnv?: (setup: AgentSetup) => Record<string, string>
   id: AgentProviderId
   /**
-   * Programs besides the command that must be installed, such as the Claude CLI an adapter drives.
+   * Executables besides the command that must be installed, such as the Claude CLI an adapter drives.
    */
-  neededPrograms?: string[]
+  neededExecutables?: string[]
 }
 
 /**

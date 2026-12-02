@@ -5,8 +5,7 @@ describe('doctor.errors', () => {
   describe('DoctorError', () => {
     it('names the area a person typed and lists the areas there are', () => {
       const { message } = new DoctorError('nonsense')
-
-      expect(message).toBe('Doctor has no area "nonsense". The areas are: project.')
+      expect(message).toBe('Doctor has no area "nonsense". The areas are: agents, project.')
     })
   })
 })

@@ -15,7 +15,7 @@ describe('agent.errors', () => {
       expect(message).toBe('No harness is called "nope". Known harnesses: claude-code, opencode.')
     })
 
-    it('names the program that is missing', () => {
+    it('names the executable that is missing', () => {
       const { message } = new AgentRunError({
         command: 'opencode',
         problem: AgentRunProblem.ProviderUnavailable,
@@ -23,7 +23,7 @@ describe('agent.errors', () => {
       })
 
       expect(message).toBe(
-        '"opencode" needs the program "opencode", but it is not installed or not on your PATH.'
+        '"opencode" needs the executable "opencode", but it is not installed or not on your PATH.'
       )
     })
 
