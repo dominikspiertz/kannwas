@@ -113,7 +113,7 @@ describe('instance-file-client', () => {
 
       const writeAgain = writeInstanceFiles({ configText, projectDir })
 
-      await expect(writeAgain).rejects.toThrow()
+      await expect(writeAgain).rejects.toThrow('EISDIR')
     })
 
     it('completes an interrupted run on the second call', async () => {

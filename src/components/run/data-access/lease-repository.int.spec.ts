@@ -66,7 +66,7 @@ describe('lease-repository', () => {
 
     const second = createTestLease({ runId: secondRun.id, ticketId: run.ticketId })
 
-    expect(() => claimLease(db, second)).toThrow()
+    expect(() => claimLease(db, second)).toThrow('UNIQUE constraint failed: lease.ticket_id')
   })
 
   it('finds the lease a ticket holds', () => {

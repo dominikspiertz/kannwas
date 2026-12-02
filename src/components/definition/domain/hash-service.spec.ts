@@ -138,7 +138,7 @@ describe('hash-service', () => {
 
       const hashNaN = () => hashDefinition({ agentFiles, config: withNaN, systemPrompt })
 
-      expect(hashNaN).toThrow()
+      expect(hashNaN).toThrow('NaN is not allowed')
     })
 
     it('throws when the definition canonicalizes to nothing', () => {

@@ -69,7 +69,7 @@ describe('store', () => {
 
       const queryClosedStore = () => store.$client.query('select 1').get()
 
-      expect(queryClosedStore).toThrow()
+      expect(queryClosedStore).toThrow('Cannot use a closed database')
     })
   })
 
