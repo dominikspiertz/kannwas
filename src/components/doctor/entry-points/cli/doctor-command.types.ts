@@ -1,6 +1,6 @@
 import type { RunDoctorInput } from '../../domain/run-doctor-use-case.types'
+import type { DoctorCommandValues } from './doctor-command-schema.types'
 
-export interface DoctorCommandInput extends Pick<RunDoctorInput, 'projectDir'> {
-  optionalArgs: Record<string, unknown>
-  options: Record<string, unknown>
-}
+export interface DoctorCommandInput
+  extends Pick<RunDoctorInput, 'projectDir'>,
+    DoctorCommandValues {}

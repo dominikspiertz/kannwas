@@ -1,47 +1,51 @@
 import type { CAC } from 'cac'
+import type { z } from 'zod'
 import type { CliExitCode } from '../../shared/errors'
 
-export interface CommandHandlerInput<T extends string = string, O extends string = string> {
-  /**
-   * The values of the arguments the command declares, by the name it gave each.
-   */
-  args: Record<T, string>
-  /**
-   * The values of the optional arguments a person gave, by the name the command gave each.
-   */
-  optionalArgs: Partial<Record<O, string>>
-  options: Record<string, unknown>
-}
+/**
+ * What a command accepts: its arguments, its optional arguments and its flags, each under the key
+ * its handler reads it by.
+ */
+export type CommandSchema = z.ZodObject
+
+/**
+ * What a command returns to end with an exit code other than success. A command that returns
+ * nothing succeeds.
+ */
+export type CommandHandler<S extends CommandSchema> = (
+  input: z.output<S>
+  // biome-ignore lint/suspicious/noConfusingVoidType: a handler that ends without a code succeeds, and `undefined` does not accept the `void` the other handlers return
+) => Promise<CliExitCode | void>
 
 export interface CommandFlag {
   description: string
   flag: string
 }
 
-/**
- * What a command returns to end with an exit code other than success. A command that returns
- * nothing succeeds.
- */
-export type CommandHandler<T extends string = string, O extends string = string> = (
-  input: CommandHandlerInput<T, O>
-  // biome-ignore lint/suspicious/noConfusingVoidType: a handler that ends without a code succeeds, and `undefined` does not accept the `void` the other handlers return
-) => Promise<CliExitCode | void>
-
-export interface CommandDefinition<T extends string = string, O extends string = string> {
+export interface CommandDefinition<S extends CommandSchema> {
   /**
-   * The names of the arguments a person must give after the command name, in order. A command
-   * with none declares an empty list.
+   * The keys of the schema a person must give after the command name, in order. A command with
+   * none declares an empty list.
    */
-  args: T[]
-  /**
-   * The names of the arguments a person may give after the required ones, in order.
-   */
-  optionalArgs?: O[]
+  args: Extract<keyof z.input<S>, string>[]
   flags?: CommandFlag[]
-  handler: CommandHandler<T, O>
+  handler: CommandHandler<S>
+  /**
+   * The keys of the schema a person may give after the required ones, in order.
+   */
+  optionalArgs?: Extract<keyof z.input<S>, string>[]
+  /**
+   * Checks what the person typed. The handler gets its output, so a wrong value never reaches it.
+   */
+  schema: S
 }
 
-export interface RunParserInput<T extends string = string, O extends string = string> {
+/**
+ * A command with its schema and handler tied together, ready for the parser to register.
+ */
+export type CommandRegistration = (cli: CAC, name: string) => void
+
+export interface RunParserInput {
   argv: NonNullable<Parameters<CAC['parse']>[0]>
-  commands: Record<string, CommandDefinition<T, O>>
+  commands: Record<string, CommandRegistration>
 }

@@ -1,20 +1,14 @@
 import { CliExitCode } from '../../../../shared/errors'
-import { DoctorError } from '../../domain/doctor.errors'
 import { CheckState } from '../../domain/doctor.types'
 import { formatDoctorReport } from '../../domain/format-doctor-report-service'
 import { runDoctor } from '../../domain/run-doctor-use-case'
 import type { DoctorCommandInput } from './doctor-command.types'
-import { doctorArgsSchema, doctorOptionsSchema } from './doctor-command-schema'
 
-export const doctorCommand = async ({ optionalArgs, options, projectDir }: DoctorCommandInput) => {
-  const { data, success } = doctorArgsSchema.safeParse(optionalArgs)
-
-  if (!success) {
-    throw new DoctorError(`${optionalArgs.area}`)
-  }
-
-  const { area } = data
-  const { json: shouldPrintJson } = doctorOptionsSchema.parse(options)
+export const doctorCommand = async ({
+  area,
+  json: shouldPrintJson,
+  projectDir,
+}: DoctorCommandInput) => {
   const checkedResults = await runDoctor({ area, projectDir })
 
   console.info(

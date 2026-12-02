@@ -3,7 +3,8 @@ import type { CAC } from 'cac'
 import { cac } from 'cac'
 import { CliExitCode } from '../../shared/errors'
 import { handleCliError } from '../error-handler'
-import type { CommandDefinition, RunParserInput } from './parser.types'
+import { CommandInputError } from './parser.errors'
+import type { CommandDefinition, CommandSchema, RunParserInput } from './parser.types'
 
 const refuseTypo = (cli: CAC, message: string) => {
   log.error(message)
@@ -43,56 +44,62 @@ const runMatchedCommand = async (cli: CAC) => {
   }
 }
 
-function registerCommand<T extends string, O extends string>(
-  cli: CAC,
-  name: string,
-  { args, flags = [], handler, optionalArgs = [] }: CommandDefinition<T, O>
-) {
-  const usage = [
-    name,
-    ...args.map(argName => `<${argName}>`),
-    ...optionalArgs.map(argName => `[${argName}]`),
-  ].join(' ')
-  const command = cli.command(usage)
+/**
+ * Ties a command's schema to its handler, so the handler gets what the schema makes of the input.
+ */
+export const defineCommand =
+  <S extends CommandSchema>({
+    args,
+    flags = [],
+    handler,
+    optionalArgs = [],
+    schema,
+  }: CommandDefinition<S>) =>
+  (cli: CAC, name: string) => {
+    const usage = [
+      name,
+      ...args.map(argName => `<${argName}>`),
+      ...optionalArgs.map(argName => `[${argName}]`),
+    ].join(' ')
+    const command = cli.command(usage)
 
-  for (const { description, flag } of flags) {
-    command.option(flag, description)
+    for (const { description, flag } of flags) {
+      command.option(flag, description)
+    }
+
+    // cac hands over the declared arguments first, then every option it read.
+    command.action(async (...values: unknown[]) => {
+      const namedArgs = Object.fromEntries(
+        args.map((argName, index) => [argName, `${values[index]}`])
+      )
+
+      const givenOptionalArgs = Object.fromEntries(
+        optionalArgs
+          .map((argName, index) => [argName, values[args.length + index]])
+          .filter(([, value]) => value !== undefined)
+      )
+
+      const givenOptions = Object.fromEntries(
+        command.options
+          .filter(({ name: optionName }) => optionName in cli.options)
+          .map(({ name: optionName }) => [optionName, cli.options[optionName]])
+      )
+
+      const parseResult = schema.safeParse({ ...givenOptions, ...givenOptionalArgs, ...namedArgs })
+
+      if (!parseResult.success) {
+        throw new CommandInputError(parseResult.error)
+      }
+
+      return await handler(parseResult.data)
+    })
   }
 
-  // cac hands over the declared arguments first, then every option it read.
-  command.action(async (...values: unknown[]) => {
-    const namedArgs = Object.fromEntries(
-      args.map((argName, index) => [argName, `${values[index]}`])
-    ) as Record<T, string> // `fromEntries` loses the names, which are the ones in `args`
-
-    const givenOptionalArgs = Object.fromEntries(
-      optionalArgs
-        .map((argName, index) => [argName, values[args.length + index]])
-        .filter(([, value]) => value !== undefined)
-    ) as Partial<Record<O, string>> // `fromEntries` loses the names, which are the ones in `optionalArgs`
-
-    const givenOptions = Object.fromEntries(
-      command.options
-        .filter(({ name: optionName }) => optionName in cli.options)
-        .map(({ name: optionName }) => [optionName, cli.options[optionName]])
-    )
-
-    return await handler({
-      args: namedArgs,
-      optionalArgs: givenOptionalArgs,
-      options: givenOptions,
-    })
-  })
-}
-
-export async function runParser<T extends string, O extends string>({
-  argv,
-  commands,
-}: RunParserInput<T, O>): Promise<number> {
+export async function runParser({ argv, commands }: RunParserInput): Promise<number> {
   const cli = cac('kannwas')
 
-  for (const [name, definition] of Object.entries(commands)) {
-    registerCommand(cli, name, definition)
+  for (const [name, registerCommand] of Object.entries(commands)) {
+    registerCommand(cli, name)
   }
 
   cli.help()

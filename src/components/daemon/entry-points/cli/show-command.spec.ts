@@ -24,7 +24,7 @@ describe('show-command', () => {
       const showTicket = spyOn(ShowTicketUseCase, 'showTicket')
       showTicket.mockResolvedValueOnce(createTestTicketDetails())
 
-      await showCommand({ options: {}, projectDir, ticketExternalId })
+      await showCommand({ json: false, projectDir, ticketExternalId })
 
       expect(showTicket).toHaveBeenNthCalledWith(1, { now, projectDir, ticketExternalId })
     })
@@ -33,7 +33,7 @@ describe('show-command', () => {
       const ticketDetails = createTestTicketDetails()
       spyOn(ShowTicketUseCase, 'showTicket').mockResolvedValueOnce(ticketDetails)
 
-      await showCommand({ options: { json: true }, projectDir, ticketExternalId })
+      await showCommand({ json: true, projectDir, ticketExternalId })
 
       expect(console.info).toHaveBeenNthCalledWith(1, JSON.stringify(ticketDetails, undefined, 2))
     })
@@ -42,7 +42,7 @@ describe('show-command', () => {
       const ticketDetails = createTestTicketDetails()
       spyOn(ShowTicketUseCase, 'showTicket').mockResolvedValueOnce(ticketDetails)
 
-      await showCommand({ options: {}, projectDir, ticketExternalId })
+      await showCommand({ json: false, projectDir, ticketExternalId })
 
       expect(console.info).toHaveBeenNthCalledWith(
         1,

@@ -1,2 +1,2 @@
 export { doctorCommand } from './doctor-command'
-export { doctorArgsSchema } from './doctor-command-schema'
+export { doctorCommandSchema } from './doctor-command-schema'

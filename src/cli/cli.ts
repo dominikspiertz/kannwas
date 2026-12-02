@@ -3,11 +3,13 @@ import {
   downCommand,
   runCommand,
   showCommand,
+  showCommandSchema,
+  ticketCommandSchema,
   upCommand,
 } from '../components/daemon'
 import { initCommand } from '../components/definition'
-import { doctorCommand } from '../components/doctor'
-import { runParser } from './parser'
+import { doctorCommand, doctorCommandSchema } from '../components/doctor'
+import { defineCommand, emptyCommandSchema, runParser } from './parser'
 
 export const runCli = async () => {
   const projectDir = process.cwd()
@@ -15,44 +17,46 @@ export const runCli = async () => {
   return await runParser({
     argv: Bun.argv,
     commands: {
-      cancel: {
+      cancel: defineCommand({
         args: ['ticket'],
-        handler: async ({ args }) =>
-          await cancelCommand({
-            projectDir,
-            ticketExternalId: args.ticket,
-          }),
-      },
-      doctor: {
+        handler: async ({ ticket }) =>
+          await cancelCommand({ projectDir, ticketExternalId: ticket }),
+        schema: ticketCommandSchema,
+      }),
+      doctor: defineCommand({
         args: [],
         flags: [{ description: 'Print the results as JSON', flag: '--json' }],
-        handler: async ({ optionalArgs, options }) =>
-          await doctorCommand({ optionalArgs, options, projectDir }),
+        handler: async values => await doctorCommand({ ...values, projectDir }),
         optionalArgs: ['area'],
-      },
-      down: {
+        schema: doctorCommandSchema,
+      }),
+      down: defineCommand({
         args: [],
         handler: async () => await downCommand({ projectDir }),
-      },
-      init: {
+        schema: emptyCommandSchema,
+      }),
+      init: defineCommand({
         args: [],
         handler: async () => await initCommand({ now: Date.now(), projectDir }),
-      },
-      run: {
+        schema: emptyCommandSchema,
+      }),
+      run: defineCommand({
         args: ['ticket'],
-        handler: async ({ args }) =>
-          await runCommand({ projectDir, ticketExternalId: args.ticket }),
-      },
-      show: {
+        handler: async ({ ticket }) => await runCommand({ projectDir, ticketExternalId: ticket }),
+        schema: ticketCommandSchema,
+      }),
+      show: defineCommand({
         args: ['ticket'],
         flags: [{ description: 'Print the details as JSON', flag: '--json' }],
-        handler: async ({ args, options }) =>
-          await showCommand({ options, projectDir, ticketExternalId: args.ticket }),
-      },
-      up: {
+        handler: async ({ json, ticket }) =>
+          await showCommand({ json, projectDir, ticketExternalId: ticket }),
+        schema: showCommandSchema,
+      }),
+      up: defineCommand({
         args: [],
         handler: async () => await upCommand({ projectDir }),
-      },
+        schema: emptyCommandSchema,
+      }),
     },
   })
 }

@@ -1,11 +1,19 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import * as ClackPrompts from '@clack/prompts'
+import { z } from 'zod'
 import { AppError, CliExitCode } from '../../shared/errors'
-import { runParser } from './parser'
+import { defineCommand, runParser } from './parser'
+import { emptyCommandSchema } from './parser-schema'
 
 const argvPrefix = ['bun', 'kannwas']
 
 const showFlags = [{ description: 'Print JSON', flag: '--json' }]
+
+const ticketSchema = z.object({ ticket: z.string() })
+
+const areaSchema = z.object({ area: z.enum(['agents']).optional() })
+
+const showSchema = ticketSchema.extend({ json: z.boolean().default(false) })
 
 const typos: [string, string[]][] = [
   ['an argument is missing', ['run']],
@@ -18,7 +26,13 @@ const typos: [string, string[]][] = [
 describe('parser', () => {
   describe('runParser', () => {
     it('succeeds when the handler of the command it is given finishes', async () => {
-      const commands = { init: { args: [], handler: async () => undefined } }
+      const commands = {
+        init: defineCommand({
+          args: [],
+          handler: async () => undefined,
+          schema: emptyCommandSchema,
+        }),
+      }
 
       const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
 
@@ -29,7 +43,9 @@ describe('parser', () => {
       spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
       const failingInit = spyOn({ run: async () => undefined }, 'run')
       failingInit.mockRejectedValueOnce(new AppError('not-ready', 'The board is not ready.'))
-      const commands = { init: { args: [], handler: failingInit } }
+      const commands = {
+        init: defineCommand({ args: [], handler: failingInit, schema: emptyCommandSchema }),
+      }
 
       const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
 
@@ -39,7 +55,9 @@ describe('parser', () => {
     it('does not hide an error that is a bug', async () => {
       const brokenInit = spyOn({ run: async () => undefined }, 'run')
       brokenInit.mockRejectedValueOnce(new TypeError('undefined is not a function'))
-      const commands = { init: { args: [], handler: brokenInit } }
+      const commands = {
+        init: defineCommand({ args: [], handler: brokenInit, schema: emptyCommandSchema }),
+      }
 
       const runBrokenCommand = runParser({ argv: [...argvPrefix, 'init'], commands })
 
@@ -49,8 +67,12 @@ describe('parser', () => {
     it('runs only the handler that matches', async () => {
       const runOther = spyOn({ run: async () => undefined }, 'run')
       const commands = {
-        init: { args: [], handler: async () => undefined },
-        other: { args: [], handler: runOther },
+        init: defineCommand({
+          args: [],
+          handler: async () => undefined,
+          schema: emptyCommandSchema,
+        }),
+        other: defineCommand({ args: [], handler: runOther, schema: emptyCommandSchema }),
       }
 
       await runParser({ argv: [...argvPrefix, 'init'], commands })
@@ -60,54 +82,62 @@ describe('parser', () => {
 
     it('hands the handler the arguments the command declares, by name', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { run: { args: ['ticket'], handler } }
+      const commands = { run: defineCommand({ args: ['ticket'], handler, schema: ticketSchema }) }
 
       await runParser({ argv: [...argvPrefix, 'run', 'TASK-7'], commands })
 
-      expect(handler).toHaveBeenCalledWith({
-        args: { ticket: 'TASK-7' },
-        optionalArgs: {},
-        options: {},
-      })
+      expect(handler).toHaveBeenCalledWith({ ticket: 'TASK-7' })
     })
 
     it('keeps an argument that looks like a number as the text it was typed as', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { run: { args: ['ticket'], handler } }
+      const commands = { run: defineCommand({ args: ['ticket'], handler, schema: ticketSchema }) }
 
       await runParser({ argv: [...argvPrefix, 'run', '007'], commands })
 
-      expect(handler).toHaveBeenCalledWith({
-        args: { ticket: '007' },
-        optionalArgs: {},
-        options: {},
-      })
+      expect(handler).toHaveBeenCalledWith({ ticket: '007' })
     })
 
     it('hands the handler an optional argument the person gave, by name', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { doctor: { args: [], handler, optionalArgs: ['area'] } }
+      const commands = {
+        doctor: defineCommand({
+          args: [],
+          handler,
+          optionalArgs: ['area'],
+          schema: z.object({ area: z.string().optional() }),
+        }),
+      }
 
       await runParser({ argv: [...argvPrefix, 'doctor', 'agents'], commands })
 
-      expect(handler).toHaveBeenCalledWith({
-        args: {},
-        optionalArgs: { area: 'agents' },
-        options: {},
-      })
+      expect(handler).toHaveBeenCalledWith({ area: 'agents' })
     })
 
     it('leaves out an optional argument the person did not give', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { doctor: { args: [], handler, optionalArgs: ['area'] } }
+      const commands = {
+        doctor: defineCommand({
+          args: [],
+          handler,
+          optionalArgs: ['area'],
+          schema: z.object({ area: z.string().optional() }),
+        }),
+      }
 
       await runParser({ argv: [...argvPrefix, 'doctor'], commands })
 
-      expect(handler).toHaveBeenCalledWith({ args: {}, optionalArgs: {}, options: {} })
+      expect(handler).toHaveBeenCalledWith({})
     })
 
     it('fails with the exit code the handler returns', async () => {
-      const commands = { doctor: { args: [], handler: async () => CliExitCode.Failure } }
+      const commands = {
+        doctor: defineCommand({
+          args: [],
+          handler: async () => CliExitCode.Failure,
+          schema: emptyCommandSchema,
+        }),
+      }
 
       const exitCode = await runParser({ argv: [...argvPrefix, 'doctor'], commands })
 
@@ -116,39 +146,44 @@ describe('parser', () => {
 
     it('hands the handler the flags the person gave, by name', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { show: { args: ['ticket'], flags: showFlags, handler } }
+      const commands = {
+        show: defineCommand({ args: ['ticket'], flags: showFlags, handler, schema: showSchema }),
+      }
 
       await runParser({
         argv: [...argvPrefix, 'show', 'TASK-7', '--json'],
         commands,
       })
 
-      expect(handler).toHaveBeenCalledWith({
-        args: { ticket: 'TASK-7' },
-        optionalArgs: {},
-        options: { json: true },
-      })
+      expect(handler).toHaveBeenCalledWith({ json: true, ticket: 'TASK-7' })
     })
 
-    it('leaves out a flag the person did not give', async () => {
+    it('gives a flag the person did not give the default its schema names', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { show: { args: ['ticket'], flags: showFlags, handler } }
+      const commands = {
+        show: defineCommand({ args: ['ticket'], flags: showFlags, handler, schema: showSchema }),
+      }
 
       await runParser({ argv: [...argvPrefix, 'show', 'TASK-7'], commands })
 
-      expect(handler).toHaveBeenCalledWith({
-        args: { ticket: 'TASK-7' },
-        optionalArgs: {},
-        options: {},
-      })
+      expect(handler).toHaveBeenCalledWith({ json: false, ticket: 'TASK-7' })
     })
 
     it.each(typos)('fails when %s', async (_, words) => {
       spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
       spyOn(console, 'info').mockReturnValueOnce()
       const commands = {
-        run: { args: ['ticket'], handler: async () => undefined },
-        show: { args: ['ticket'], flags: showFlags, handler: async () => undefined },
+        run: defineCommand({
+          args: ['ticket'],
+          handler: async () => undefined,
+          schema: ticketSchema,
+        }),
+        show: defineCommand({
+          args: ['ticket'],
+          flags: showFlags,
+          handler: async () => undefined,
+          schema: showSchema,
+        }),
       }
 
       const exitCode = await runParser({ argv: [...argvPrefix, ...words], commands })
@@ -161,8 +196,8 @@ describe('parser', () => {
       spyOn(console, 'info').mockReturnValueOnce()
       const handler = spyOn({ run: async () => undefined }, 'run')
       const commands = {
-        run: { args: ['ticket'], handler },
-        show: { args: ['ticket'], flags: showFlags, handler },
+        run: defineCommand({ args: ['ticket'], handler, schema: ticketSchema }),
+        show: defineCommand({ args: ['ticket'], flags: showFlags, handler, schema: showSchema }),
       }
 
       await runParser({ argv: [...argvPrefix, ...words], commands })
@@ -177,12 +212,68 @@ describe('parser', () => {
       const logError = spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
       spyOn(console, 'info').mockReturnValueOnce()
       const commands = {
-        show: { args: ['ticket'], flags: showFlags, handler: async () => undefined },
+        show: defineCommand({
+          args: ['ticket'],
+          flags: showFlags,
+          handler: async () => undefined,
+          schema: showSchema,
+        }),
       }
 
       await runParser({ argv: [...argvPrefix, 'show', 'TASK-7', ...flags], commands })
 
       expect(logError).toHaveBeenNthCalledWith(1, message)
+    })
+
+    it('tells the person what their schema says about a value it refuses', async () => {
+      const logError = spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
+      const commands = {
+        doctor: defineCommand({
+          args: [],
+          handler: async () => undefined,
+          optionalArgs: ['area'],
+          schema: z.object({
+            area: z.enum(['agents'], { error: () => 'No such area.' }).optional(),
+          }),
+        }),
+      }
+
+      await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands })
+
+      expect(logError).toHaveBeenNthCalledWith(1, 'No such area.')
+    })
+
+    it('fails when the schema refuses a value', async () => {
+      spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
+      const commands = {
+        doctor: defineCommand({
+          args: [],
+          handler: async () => undefined,
+          optionalArgs: ['area'],
+          schema: areaSchema,
+        }),
+      }
+
+      const exitCode = await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands })
+
+      expect(exitCode).toBe(CliExitCode.Failure)
+    })
+
+    it('does not run the handler when the schema refuses a value', async () => {
+      spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
+      const handler = spyOn({ run: async () => undefined }, 'run')
+      const commands = {
+        doctor: defineCommand({
+          args: [],
+          handler,
+          optionalArgs: ['area'],
+          schema: areaSchema,
+        }),
+      }
+
+      await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands })
+
+      expect(handler).not.toHaveBeenNthCalledWith(1, expect.anything())
     })
 
     it('fails for a command it does not know', async () => {
