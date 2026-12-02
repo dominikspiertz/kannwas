@@ -102,7 +102,9 @@ describe('init-project-use-case', () => {
 
       await initProject({ chooseBoard, now, projectDir })
 
-      expect(readExistingDefinition()).toMatchObject({ agentFiles: {} })
+      const existingDefinition = readExistingDefinition()
+
+      expect(existingDefinition).toMatchObject({ agentFiles: {} })
     })
 
     it('initializes an empty directory', async () => {
@@ -137,7 +139,9 @@ describe('init-project-use-case', () => {
         initProject({ chooseBoard: async () => unavailableBoard, now, projectDir }),
       ])
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+      const hasConfigFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()
+
+      expect(hasConfigFile).toBe(false)
     })
 
     it('writes a config that loads, with the stages of the given statuses', async () => {
@@ -145,7 +149,9 @@ describe('init-project-use-case', () => {
 
       const config = await loadConfig(projectDir)
 
-      expect(config.stages.map(({ label }) => label)).toEqual(statuses)
+      const stageLabels = config.stages.map(({ label }) => label)
+
+      expect(stageLabels).toEqual(statuses)
     })
 
     it('writes the instance files, the config last', async () => {
@@ -221,7 +227,9 @@ describe('init-project-use-case', () => {
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-      expect(await Bun.file(locateStore(projectDir)).exists()).toBe(false)
+      const hasStore = await Bun.file(locateStore(projectDir)).exists()
+
+      expect(hasStore).toBe(false)
     })
 
     it('refuses a damaged project, whose config is gone but whose store has a definition', async () => {
@@ -243,7 +251,9 @@ describe('init-project-use-case', () => {
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+      const hasConfigFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()
+
+      expect(hasConfigFile).toBe(false)
     })
 
     it('refuses a project whose existing store cannot be read', async () => {
@@ -286,7 +296,9 @@ describe('init-project-use-case', () => {
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/.gitignore`).exists()).toBe(false)
+      const hasGitignore = await Bun.file(`${resolveInstanceDir(projectDir)}/.gitignore`).exists()
+
+      expect(hasGitignore).toBe(false)
     })
 
     it('removes the config marker again when a half-initialized project fails', async () => {
@@ -297,7 +309,9 @@ describe('init-project-use-case', () => {
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+      const hasConfigFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()
+
+      expect(hasConfigFile).toBe(false)
     })
 
     it('keeps the files that were there before when a half-initialized project fails', async () => {
@@ -308,7 +322,9 @@ describe('init-project-use-case', () => {
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/.gitignore`).text()).toBe('kept\n')
+      const gitignoreText = await Bun.file(`${resolveInstanceDir(projectDir)}/.gitignore`).text()
+
+      expect(gitignoreText).toBe('kept\n')
     })
 
     it('keeps a store that existed before when the setup fails', async () => {
@@ -322,7 +338,9 @@ describe('init-project-use-case', () => {
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-      expect(await Bun.file(locateStore(projectDir)).exists()).toBe(true)
+      const hasStore = await Bun.file(locateStore(projectDir)).exists()
+
+      expect(hasStore).toBe(true)
     })
 
     it.each(storeFailureCases)(
@@ -344,7 +362,9 @@ describe('init-project-use-case', () => {
 
         await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-        expect(await listInstanceTree()).toEqual(instanceTree)
+        const remainingInstanceTree = await listInstanceTree()
+
+        expect(remainingInstanceTree).toEqual(instanceTree)
       }
     )
 
@@ -367,7 +387,9 @@ describe('init-project-use-case', () => {
 
         await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-        expect(await listInstanceTree()).toEqual(instanceTree)
+        const remainingInstanceTree = await listInstanceTree()
+
+        expect(remainingInstanceTree).toEqual(instanceTree)
       }
     )
 
@@ -379,7 +401,9 @@ describe('init-project-use-case', () => {
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
-      expect(await listInstanceEntries(projectDir)).toBeUndefined()
+      const instanceEntries = await listInstanceEntries(projectDir)
+
+      expect(instanceEntries).toBeUndefined()
     })
 
     it('tells that the undo failed too when the files cannot be removed', async () => {

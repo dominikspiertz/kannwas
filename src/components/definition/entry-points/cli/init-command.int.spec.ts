@@ -105,7 +105,9 @@ describe('init-command', () => {
 
       await initCommand({ now, projectDir })
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+      const hasConfigFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()
+
+      expect(hasConfigFile).toBe(false)
     })
 
     it('asks for the directory it is about to use', async () => {
@@ -118,7 +120,10 @@ describe('init-command', () => {
 
     it('writes the config after a yes', async () => {
       await initCommand({ now, projectDir })
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(true)
+
+      const hasConfigFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()
+
+      expect(hasConfigFile).toBe(true)
     })
 
     it('tells where it initialized', async () => {
@@ -131,7 +136,9 @@ describe('init-command', () => {
 
       await initCommand({ now, projectDir })
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+      const hasConfigFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()
+
+      expect(hasConfigFile).toBe(false)
     })
 
     it('writes nothing after a no', async () => {
@@ -139,7 +146,9 @@ describe('init-command', () => {
 
       await initCommand({ now, projectDir })
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+      const hasConfigFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()
+
+      expect(hasConfigFile).toBe(false)
     })
 
     it('says that the project is already initialized', async () => {
@@ -182,7 +191,9 @@ describe('init-command', () => {
 
       await Promise.allSettled([initCommand({ now, projectDir })])
 
-      expect(await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()).toBe(false)
+      const hasConfigFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).exists()
+
+      expect(hasConfigFile).toBe(false)
     })
 
     it('lets the error of a store that cannot be set up reach the error handler', async () => {

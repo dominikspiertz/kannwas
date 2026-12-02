@@ -252,7 +252,9 @@ describe('adopt-definition-use-case', () => {
         systemPrompt: testSystemPrompt,
       })
 
-      expect(findCurrentDefinition(db)).toEqual(lastGoodDefinition)
+      const currentDefinition = findCurrentDefinition(db)
+
+      expect(currentDefinition).toEqual(lastGoodDefinition)
     })
 
     it('moves the adoption time forward when an earlier definition comes back', () => {
@@ -327,7 +329,9 @@ describe('adopt-definition-use-case', () => {
         systemPrompt: testSystemPrompt,
       })
 
-      expect(findCurrentDefinition(db)).toEqual(lastGoodDefinition)
+      const currentDefinition = findCurrentDefinition(db)
+
+      expect(currentDefinition).toEqual(lastGoodDefinition)
     })
   })
 })

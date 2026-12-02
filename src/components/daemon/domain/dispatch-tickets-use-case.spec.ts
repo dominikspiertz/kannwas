@@ -166,17 +166,30 @@ describe('dispatch-tickets-use-case', () => {
       expect(openRuns).toEqual([expect.objectContaining({ closedAt: null, ticketId: ticket.id })])
     })
 
-    it('keeps the run in the current runs until it ends', async () => {
+    it('keeps the run in the current runs while it works', async () => {
+      const { promise, resolve } = Promise.withResolvers<typeof turnResult>()
+      runAgentSpy.mockReset().mockReturnValueOnce(promise)
+      const ticket = createTicketInStage()
+
+      dispatch()
+      const isLive = currentRuns.has(ticket.id)
+      resolve(turnResult)
+      await finishRuns()
+
+      expect(isLive).toBe(true)
+    })
+
+    it('removes the run from the current runs when it ends', async () => {
       const { promise, resolve } = Promise.withResolvers<typeof turnResult>()
       runAgentSpy.mockReset().mockReturnValueOnce(promise)
       const ticket = createTicketInStage()
       dispatch()
-      const wasLive = currentRuns.has(ticket.id)
 
       resolve(turnResult)
       await finishRuns()
+      const isLive = currentRuns.has(ticket.id)
 
-      expect([wasLive, currentRuns.has(ticket.id)]).toEqual([true, false])
+      expect(isLive).toBe(false)
     })
 
     it('reports a run that ended', async () => {
@@ -190,17 +203,25 @@ describe('dispatch-tickets-use-case', () => {
       )
     })
 
-    it('holds a ticket whose run ended without a verdict, so the agent does not start again', async () => {
+    it('holds a ticket whose run ended without a verdict', async () => {
       const ticket = createTicketInStage()
+      dispatch()
+      await finishRuns()
+
+      dispatch()
+      const storedTicket = findTicketById(db, ticket.id)
+
+      expect(storedTicket?.status).toBe(TicketStatus.AwaitingHuman)
+    })
+
+    it('does not start the agent again on a ticket whose run ended without a verdict', async () => {
+      createTicketInStage()
       dispatch()
       await finishRuns()
 
       const { startedTickets } = dispatch()
 
-      expect([startedTickets, findTicketById(db, ticket.id)?.status]).toEqual([
-        [],
-        TicketStatus.AwaitingHuman,
-      ])
+      expect(startedTickets).toEqual([])
     })
 
     it('holds the ticket of a run that a person cancelled', async () => {
@@ -217,8 +238,9 @@ describe('dispatch-tickets-use-case', () => {
 
       currentRuns.get(ticket.id)?.cancel()
       await finishRuns()
+      const storedTicket = findTicketById(db, ticket.id)
 
-      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.AwaitingHuman)
+      expect(storedTicket?.status).toBe(TicketStatus.AwaitingHuman)
     })
 
     it('writes a comment on the board when a person cancels the run', async () => {
@@ -260,8 +282,9 @@ describe('dispatch-tickets-use-case', () => {
 
       dispatch()
       await finishRuns()
+      const storedTicket = findTicketById(db, ticket.id)
 
-      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.Errored)
+      expect(storedTicket?.status).toBe(TicketStatus.Errored)
     })
 
     it('counts a turn that hit the timeout of the agent as a failure', async () => {
@@ -270,8 +293,9 @@ describe('dispatch-tickets-use-case', () => {
 
       dispatch()
       await finishRuns()
+      const storedTicket = findTicketById(db, ticket.id)
 
-      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.Errored)
+      expect(storedTicket?.status).toBe(TicketStatus.Errored)
     })
 
     it('starts a ticket again after one failure', async () => {
@@ -289,9 +313,20 @@ describe('dispatch-tickets-use-case', () => {
       createFailedRun(ticket.id, 'The model was not found.')
       createFailedRun(ticket.id, 'The model was not found.')
 
-      const { startedTickets, stalledTickets } = dispatch()
+      const { stalledTickets } = dispatch()
+      const stalledTicketIds = stalledTickets.map(({ id }) => id)
 
-      expect([startedTickets, stalledTickets.map(({ id }) => id)]).toEqual([[], [ticket.id]])
+      expect(stalledTicketIds).toEqual([ticket.id])
+    })
+
+    it('does not start a ticket whose last two runs failed the same way', () => {
+      const ticket = createTicketInStage({ failureCount: 2, status: TicketStatus.Errored })
+      createFailedRun(ticket.id, 'The model was not found.')
+      createFailedRun(ticket.id, 'The model was not found.')
+
+      const { startedTickets } = dispatch()
+
+      expect(startedTickets).toEqual([])
     })
 
     it('stalls a ticket whose last two failures match, although a cancelled run came between', () => {
@@ -313,8 +348,9 @@ describe('dispatch-tickets-use-case', () => {
       createRunAt(now + 3, RunOutcome.Failed, RunStopReason.Interrupted)
 
       const { stalledTickets } = dispatch()
+      const stalledTicketIds = stalledTickets.map(({ id }) => id)
 
-      expect(stalledTickets.map(({ id }) => id)).toEqual([ticket.id])
+      expect(stalledTicketIds).toEqual([ticket.id])
     })
 
     it('stalls a ticket that failed as often as the policy allows, with different stop reasons', () => {
@@ -327,8 +363,9 @@ describe('dispatch-tickets-use-case', () => {
       createFailedRun(ticket.id, 'Gone.', RunStopReason.BoardUnavailable)
 
       const { stalledTickets } = dispatch()
+      const stalledTicketIds = stalledTickets.map(({ id }) => id)
 
-      expect(stalledTickets.map(({ id }) => id)).toEqual([ticket.id])
+      expect(stalledTicketIds).toEqual([ticket.id])
     })
 
     it('stalls a ticket at the cap of the config', () => {
@@ -338,8 +375,9 @@ describe('dispatch-tickets-use-case', () => {
       createFailedRun(ticket.id, 'Gone.', RunStopReason.Interrupted)
 
       const { stalledTickets } = dispatch()
+      const stalledTicketIds = stalledTickets.map(({ id }) => id)
 
-      expect(stalledTickets.map(({ id }) => id)).toEqual([ticket.id])
+      expect(stalledTicketIds).toEqual([ticket.id])
     })
 
     it('starts a ticket again that failed twice before a person freed it and once after', async () => {
@@ -367,8 +405,9 @@ describe('dispatch-tickets-use-case', () => {
       createFailedRun(ticket.id, 'The model was not found.')
 
       dispatch()
+      const storedTicket = findTicketById(db, ticket.id)
 
-      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.Stalled)
+      expect(storedTicket?.status).toBe(TicketStatus.Stalled)
     })
 
     it('leaves a ticket in a stage without an agent alone', () => {
@@ -418,8 +457,9 @@ describe('dispatch-tickets-use-case', () => {
 
       const { stalledTickets } = dispatch()
       await finishRuns()
+      const stalledTicketIds = stalledTickets.map(({ id }) => id)
 
-      expect(stalledTickets.map(({ id }) => id)).toEqual([stalling.id])
+      expect(stalledTicketIds).toEqual([stalling.id])
     })
 
     it('starts nothing when no stage has an agent', () => {

@@ -36,7 +36,9 @@ describe('config-file-service', () => {
 
     it('renders a file the config schema accepts', () => {
       const text = renderConfigFile({ board, stages: createStages(['To Do', 'Done']) })
-      expect(configSchema.safeParse(YAML.parse(text)).success).toBe(true)
+      const parsedConfig = configSchema.safeParse(YAML.parse(text))
+
+      expect(parsedConfig.success).toBe(true)
     })
 
     it.each([
@@ -46,7 +48,9 @@ describe('config-file-service', () => {
       ['a number', '1.0'],
     ])('keeps a label with %s a string', (_description, label) => {
       const text = renderConfigFile({ board, stages: [{ id: 'review', label }] })
-      expect(YAML.parse(text)).toMatchObject({ stages: [{ label }] })
+      const parsedConfig = YAML.parse(text)
+
+      expect(parsedConfig).toMatchObject({ stages: [{ label }] })
     })
   })
 

@@ -54,8 +54,9 @@ describe('sweep-leases-use-case', () => {
 
     it('closes a run whose lease expired as stranded and failed', () => {
       sweepLeases(db, { now, runs: new Map() })
+      const run = findRunById(db, runId)
 
-      expect(findRunById(db, runId)).toMatchObject({
+      expect(run).toMatchObject({
         outcome: RunOutcome.Failed,
         stopReason: RunStopReason.Stranded,
       })
@@ -63,30 +64,37 @@ describe('sweep-leases-use-case', () => {
 
     it('counts the failure on the ticket', () => {
       sweepLeases(db, { now, runs: new Map() })
-      expect(findTicketById(db, ticketId)?.failureCount).toBe(1)
+      const ticket = findTicketById(db, ticketId)
+
+      expect(ticket?.failureCount).toBe(1)
     })
 
     it('says the session stopped at the last heartbeat and the run closed now', () => {
       sweepLeases(db, { now, runs: new Map() })
-      expect(findRunById(db, runId)).toMatchObject({ closedAt: now, stoppedAt: lastHeartbeat })
+      const run = findRunById(db, runId)
+
+      expect(run).toMatchObject({ closedAt: now, stoppedAt: lastHeartbeat })
     })
 
     it('says why the run was stranded', () => {
       sweepLeases(db, { now, runs: new Map() })
+      const run = findRunById(db, runId)
 
-      expect(findRunById(db, runId)?.error).toBe(
-        'The lease of the run expired, so nobody was working on it.'
-      )
+      expect(run?.error).toBe('The lease of the run expired, so nobody was working on it.')
     })
 
     it('frees the lease of the ticket', () => {
       sweepLeases(db, { now, runs: new Map() })
-      expect(findLeaseByTicketId(db, ticketId)).toBeUndefined()
+      const lease = findLeaseByTicketId(db, ticketId)
+
+      expect(lease).toBeUndefined()
     })
 
     it('leaves the ticket errored', () => {
       sweepLeases(db, { now, runs: new Map() })
-      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.Errored)
+      const ticket = findTicketById(db, ticketId)
+
+      expect(ticket?.status).toBe(TicketStatus.Errored)
     })
 
     it('answers with the runs it closed', () => {
@@ -98,13 +106,16 @@ describe('sweep-leases-use-case', () => {
       const live = startRunWithLease(now + msLeaseTtl)
 
       sweepLeases(db, { now, runs: new Map() })
+      const liveRun = findRunById(db, live.runId)
 
-      expect(findRunById(db, live.runId)?.closedAt).toBeNull()
+      expect(liveRun?.closedAt).toBeNull()
     })
 
     it('leaves the lease of a run that works in this process', () => {
       sweepLeases(db, { now, runs: new Map([[ticketId, Promise.resolve()]]) })
-      expect(findRunById(db, runId)?.closedAt).toBeNull()
+      const run = findRunById(db, runId)
+
+      expect(run?.closedAt).toBeNull()
     })
 
     it('closes it once the run is no longer live', () => {
@@ -146,7 +157,9 @@ describe('sweep-leases-use-case', () => {
 
     it('closes the run of a lease that has not expired as stranded', () => {
       sweepAbandonedLeases(db)
-      expect(findRunById(db, runId)).toMatchObject({ stopReason: RunStopReason.Stranded })
+      const run = findRunById(db, runId)
+
+      expect(run).toMatchObject({ stopReason: RunStopReason.Stranded })
     })
 
     it('answers with the runs it closed', () => {

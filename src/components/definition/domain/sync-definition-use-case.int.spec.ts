@@ -61,12 +61,17 @@ describe('sync-definition-use-case', () => {
 
       await syncDefinition(db, { now, projectDir })
 
-      expect(findCurrentDefinition(db)?.systemPrompt).toBe('Our rules.')
+      const currentDefinition = findCurrentDefinition(db)
+
+      expect(currentDefinition?.systemPrompt).toBe('Our rules.')
     })
 
     it('adopts the system prompt the binary ships when the project has none', async () => {
       await syncDefinition(db, { now, projectDir })
-      expect(findCurrentDefinition(db)?.systemPrompt).not.toBe('')
+
+      const currentDefinition = findCurrentDefinition(db)
+
+      expect(currentDefinition?.systemPrompt).not.toBe('')
     })
 
     it('adopts nothing when the files did not change', async () => {

@@ -79,16 +79,18 @@ describe('store', () => {
       closeStore(openStore(projectDir))
 
       await removeStore(projectDir)
+      const hasStore = await storeExists(projectDir)
 
-      expect(await storeExists(projectDir)).toBe(false)
+      expect(hasStore).toBe(false)
     })
 
     it('removes the files that sit beside the store', async () => {
       await Bun.write(`${locateStore(projectDir)}-companion`, '')
 
       await removeStore(projectDir)
+      const hasCompanionFile = await Bun.file(`${locateStore(projectDir)}-companion`).exists()
 
-      expect(await Bun.file(`${locateStore(projectDir)}-companion`).exists()).toBe(false)
+      expect(hasCompanionFile).toBe(false)
     })
 
     it('does nothing for a project without a store', async () => {

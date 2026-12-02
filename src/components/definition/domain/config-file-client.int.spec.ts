@@ -40,7 +40,9 @@ describe('config-file-client', () => {
 
       const configFiles = await readConfigFiles(projectDir)
 
-      expect(configFiles.map(({ path }) => path)).toEqual([
+      const configFilePaths = configFiles.map(({ path }) => path)
+
+      expect(configFilePaths).toEqual([
         `${resolveInstanceDir(projectDir)}/config.yaml`,
         `${resolveInstanceDir(projectDir)}/config.yml`,
       ])

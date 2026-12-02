@@ -54,8 +54,9 @@ describe('daemon-repository', () => {
       claimDaemon(db, holder)
 
       claimDaemon(db, createLiveDaemon())
+      const daemon = findDaemon(db)
 
-      expect(findDaemon(db)).toEqual(holder)
+      expect(daemon).toEqual(holder)
     })
 
     it('takes the lock from a daemon whose lock expired', () => {
@@ -139,8 +140,9 @@ describe('daemon-repository', () => {
       claimDaemon(db, holder)
 
       releaseDaemon(db, holder.pid)
+      const daemon = findDaemon(db)
 
-      expect(findDaemon(db)).toBeUndefined()
+      expect(daemon).toBeUndefined()
     })
 
     it('leaves the lock with a daemon other than the one that releases', () => {
@@ -148,8 +150,9 @@ describe('daemon-repository', () => {
       claimDaemon(db, holder)
 
       releaseDaemon(db, holder.pid + 1)
+      const daemon = findDaemon(db)
 
-      expect(findDaemon(db)).toEqual(holder)
+      expect(daemon).toEqual(holder)
     })
   })
 })

@@ -12,9 +12,9 @@ describe('parser.errors', () => {
         })
         .safeParse({})
 
-      expect(new CommandInputError(error).message).toBe(
-        'The area must be text.\nThe flag must be a switch.'
-      )
+      const commandInputError = new CommandInputError(error)
+
+      expect(commandInputError.message).toBe('The area must be text.\nThe flag must be a switch.')
     })
   })
 })

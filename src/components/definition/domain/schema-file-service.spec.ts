@@ -5,8 +5,9 @@ describe('schema-file-service', () => {
   describe('renderSchemaFile', () => {
     it('renders the file shape: strict, with the policy section optional', () => {
       const text = renderSchemaFile()
+      const parsedSchema = JSON.parse(text)
 
-      expect(JSON.parse(text)).toMatchObject({
+      expect(parsedSchema).toMatchObject({
         additionalProperties: false,
         required: ['board', 'stages', 'version'],
       })
@@ -14,7 +15,7 @@ describe('schema-file-service', () => {
 
     it('ends with a newline', () => {
       const text = renderSchemaFile()
-      expect(text.endsWith('\n')).toBe(true)
+      expect(text).toEndWith('\n')
     })
   })
 })

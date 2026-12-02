@@ -103,11 +103,9 @@ describe('acp-client', () => {
 
     it('reports each thing the agent says and does as an event', async () => {
       await run()
+      const sessionUpdates = events.map(({ sessionUpdate }) => sessionUpdate)
 
-      expect(events.map(({ sessionUpdate }) => sessionUpdate)).toEqual([
-        'tool_call',
-        'agent_message_chunk',
-      ])
+      expect(sessionUpdates).toEqual(['tool_call', 'agent_message_chunk'])
     })
 
     it('refuses a tool that was not granted', async () => {

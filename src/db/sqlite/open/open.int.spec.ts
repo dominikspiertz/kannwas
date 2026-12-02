@@ -15,7 +15,8 @@ describe('open', () => {
   })
 
   it('creates the database file', async () => {
-    expect(await Bun.file(db.$client.filename).exists()).toBe(true)
+    const hasDbFile = await Bun.file(db.$client.filename).exists()
+    expect(hasDbFile).toBe(true)
   })
 
   it('sets the journal mode to wal', () => {
@@ -86,8 +87,9 @@ describe('open', () => {
       const files = await readFiles()
 
       readOnlyDb = openDb(db.$client.filename, { readOnly: true })
+      const filesAfterOpen = await readFiles()
 
-      expect(await readFiles()).toEqual(files)
+      expect(filesAfterOpen).toEqual(files)
     })
 
     it('reads while another connection holds the write lock', () => {

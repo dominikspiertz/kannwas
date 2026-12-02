@@ -65,8 +65,9 @@ describe('lease-repository', () => {
     )
 
     const second = createTestLease({ runId: secondRun.id, ticketId: run.ticketId })
+    const claimSecond = () => claimLease(db, second)
 
-    expect(() => claimLease(db, second)).toThrow('UNIQUE constraint failed: lease.ticket_id')
+    expect(claimSecond).toThrow('UNIQUE constraint failed: lease.ticket_id')
   })
 
   it('finds the lease a ticket holds', () => {
@@ -129,7 +130,7 @@ describe('lease-repository', () => {
     expect(expired).toEqual([stale])
   })
 
-  it('finds the leases past their expiry and leaves them in place', () => {
+  it('finds the leases past their expiry', () => {
     const stale = createTestLease({
       expiresAt: now - msLeaseTtl,
       runId: run.id,
@@ -139,7 +140,21 @@ describe('lease-repository', () => {
 
     const expired = findExpiredLeases(db, now)
 
-    expect([expired, findLeaseByTicketId(db, run.ticketId)]).toEqual([[stale], stale])
+    expect(expired).toEqual([stale])
+  })
+
+  it('leaves the leases past their expiry in place', () => {
+    const stale = createTestLease({
+      expiresAt: now - msLeaseTtl,
+      runId: run.id,
+      ticketId: run.ticketId,
+    })
+    claimLease(db, stale)
+
+    findExpiredLeases(db, now)
+    const found = findLeaseByTicketId(db, run.ticketId)
+
+    expect(found).toEqual(stale)
   })
 
   it('finds every lease, expired or not', () => {
@@ -150,6 +165,8 @@ describe('lease-repository', () => {
     })
     claimLease(db, live)
 
-    expect(findLeases(db)).toEqual([live])
+    const leases = findLeases(db)
+
+    expect(leases).toEqual([live])
   })
 })

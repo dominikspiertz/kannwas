@@ -92,8 +92,9 @@ describe('registry-service', () => {
     it('has opencode deny every tool that the agent file did not grant', () => {
       const provider = findProviderById(AgentProviderId.Opencode)
       const env = provider?.createEnv?.({ model: 'x', tools: ['read', 'edit'] })
+      const opencodeConfig = JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')
 
-      expect(JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')).toMatchObject({
+      expect(opencodeConfig).toMatchObject({
         permission: { '*': 'deny', edit: 'allow', read: 'allow' },
       })
     })
@@ -101,8 +102,9 @@ describe('registry-service', () => {
     it('keeps the skills for opencode whatever the grants', () => {
       const provider = findProviderById(AgentProviderId.Opencode)
       const env = provider?.createEnv?.({ model: 'x', tools: [] })
+      const opencodeConfig = JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')
 
-      expect(JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')).toMatchObject({
+      expect(opencodeConfig).toMatchObject({
         permission: { skill: 'allow' },
       })
     })
@@ -110,8 +112,9 @@ describe('registry-service', () => {
     it('gives the build agent of opencode the same rules, so a project agent cannot widen them', () => {
       const provider = findProviderById(AgentProviderId.Opencode)
       const env = provider?.createEnv?.({ model: 'x', tools: ['read'] })
+      const opencodeConfig = JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')
 
-      expect(JSON.parse(env?.OPENCODE_CONFIG_CONTENT ?? '{}')).toMatchObject({
+      expect(opencodeConfig).toMatchObject({
         agent: { build: { permission: { '*': 'deny', read: 'allow' } } },
         default_agent: 'build',
       })

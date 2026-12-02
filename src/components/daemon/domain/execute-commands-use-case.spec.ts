@@ -68,8 +68,9 @@ describe('execute-commands-use-case', () => {
       createVerbCommand(CommandVerb.Run, ticket.id)
 
       execute()
+      const storedTicket = findTicketById(db, ticket.id)
 
-      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.None)
+      expect(storedTicket?.status).toBe(TicketStatus.None)
     })
 
     it('ends the failures of a ticket in a row, so the runs before no longer count', () => {
@@ -77,8 +78,9 @@ describe('execute-commands-use-case', () => {
       createVerbCommand(CommandVerb.Run, ticket.id)
 
       execute()
+      const storedTicket = findTicketById(db, ticket.id)
 
-      expect(findTicketById(db, ticket.id)?.failureCount).toBe(0)
+      expect(storedTicket?.failureCount).toBe(0)
     })
 
     it('frees a ticket that waits for a person', () => {
@@ -86,8 +88,9 @@ describe('execute-commands-use-case', () => {
       createVerbCommand(CommandVerb.Run, ticket.id)
 
       execute()
+      const storedTicket = findTicketById(db, ticket.id)
 
-      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.None)
+      expect(storedTicket?.status).toBe(TicketStatus.None)
     })
 
     it('refuses to run a ticket that a run works on', () => {
@@ -123,11 +126,9 @@ describe('execute-commands-use-case', () => {
       )
 
       const executeCommandsResult = execute()
+      const executedVerbs = executeCommandsResult.map(({ command }) => command.verb)
 
-      expect(executeCommandsResult.map(({ command }) => command.verb)).toEqual([
-        CommandVerb.Cancel,
-        CommandVerb.Run,
-      ])
+      expect(executedVerbs).toEqual([CommandVerb.Cancel, CommandVerb.Run])
     })
 
     it('refuses to run a ticket in a stage without an agent', () => {
@@ -144,8 +145,9 @@ describe('execute-commands-use-case', () => {
       createVerbCommand(CommandVerb.Run, ticket.id)
 
       execute()
+      const storedTicket = findTicketById(db, ticket.id)
 
-      expect(findTicketById(db, ticket.id)?.status).toBe(TicketStatus.Stalled)
+      expect(storedTicket?.status).toBe(TicketStatus.Stalled)
     })
 
     it('cancels the run of the ticket', () => {

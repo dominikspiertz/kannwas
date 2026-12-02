@@ -141,7 +141,9 @@ describe('run-service', () => {
         stopReason: RunStopReason.Error,
       })
 
-      expect(isSameFailure(run, otherRun)).toBe(true)
+      const isSame = isSameFailure(run, otherRun)
+
+      expect(isSame).toBe(true)
     })
 
     it('is false for plain errors of another text', () => {
@@ -154,7 +156,9 @@ describe('run-service', () => {
         stopReason: RunStopReason.Error,
       })
 
-      expect(isSameFailure(run, otherRun)).toBe(false)
+      const isSame = isSameFailure(run, otherRun)
+
+      expect(isSame).toBe(false)
     })
 
     it('is true for the same named stop reason, whatever the text', () => {
@@ -164,14 +168,18 @@ describe('run-service', () => {
         stopReason: RunStopReason.LeaseLost,
       })
 
-      expect(isSameFailure(run, otherRun)).toBe(true)
+      const isSame = isSameFailure(run, otherRun)
+
+      expect(isSame).toBe(true)
     })
 
     it('is false for another stop reason with the same text', () => {
       const run = createTestRun({ error: 'gone', stopReason: RunStopReason.Interrupted })
       const otherRun = createTestRun({ error: 'gone', stopReason: RunStopReason.LeaseLost })
 
-      expect(isSameFailure(run, otherRun)).toBe(false)
+      const isSame = isSameFailure(run, otherRun)
+
+      expect(isSame).toBe(false)
     })
   })
 
@@ -208,7 +216,8 @@ describe('run-service', () => {
       ],
       ['an error nobody named', new Error('-32000 Authentication required'), RunStopReason.Error],
     ])('names %s', (_description, error, failureKind) => {
-      expect(classifyRunFailure(error)).toBe(failureKind)
+      const stopReason = classifyRunFailure(error)
+      expect(stopReason).toBe(failureKind)
     })
   })
 })

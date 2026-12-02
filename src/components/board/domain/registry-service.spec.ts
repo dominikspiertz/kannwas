@@ -13,11 +13,14 @@ describe('registry-service', () => {
   describe('findBoardByName', () => {
     it('finds the board the config names', () => {
       const [listedBoard] = listBoards()
-      expect(findBoardByName(listedBoard?.name ?? '')).toBe(listedBoard)
+      const foundBoard = findBoardByName(listedBoard?.name ?? '')
+
+      expect(foundBoard).toBe(listedBoard)
     })
 
     it('finds nothing for a name no board has', () => {
-      expect(findBoardByName('jira')).toBeUndefined()
+      const foundBoard = findBoardByName('jira')
+      expect(foundBoard).toBeUndefined()
     })
   })
 })

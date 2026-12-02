@@ -115,8 +115,9 @@ describe('stop-daemon-use-case', () => {
       })
 
       await stopDaemon({ projectDir })
+      const lock = findLock()
 
-      expect(findLock()).toBeUndefined()
+      expect(lock).toBeUndefined()
     })
 
     it('removes a lock that ran out', async () => {
@@ -133,8 +134,9 @@ describe('stop-daemon-use-case', () => {
       advanceClock(msLockTtl + 1)
 
       await stopDaemon({ projectDir })
+      const lock = findLock()
 
-      expect(findLock()).toBeUndefined()
+      expect(lock).toBeUndefined()
     })
 
     it('removes a lock whose process ended', async () => {
@@ -176,8 +178,9 @@ describe('stop-daemon-use-case', () => {
       spyOn(Utils, 'terminateProcess').mockReturnValueOnce(true)
 
       await Promise.allSettled([stopDaemon({ projectDir })])
+      const lock = findLock()
 
-      expect(findLock()).toEqual(daemon)
+      expect(lock).toEqual(daemon)
     })
   })
 })

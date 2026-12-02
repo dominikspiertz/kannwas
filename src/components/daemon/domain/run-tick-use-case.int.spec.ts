@@ -71,8 +71,9 @@ describe('run-tick-use-case', () => {
       const boardTicket = createTestBoardTicket({ status: firstStage?.label })
 
       await tick([boardTicket])
+      const ticket = findTicketByExternalId(db, boardTicket.id)
 
-      expect(findTicketByExternalId(db, boardTicket.id)).toBeDefined()
+      expect(ticket).toBeDefined()
     })
 
     it('adopts a task that appears on a later tick', async () => {
@@ -80,8 +81,9 @@ describe('run-tick-use-case', () => {
       await tick()
 
       await tick([boardTicket])
+      const ticket = findTicketByExternalId(db, boardTicket.id)
 
-      expect(findTicketByExternalId(db, boardTicket.id)).toBeDefined()
+      expect(ticket).toBeDefined()
     })
 
     it('says the definition is unchanged when the files did not change', async () => {
@@ -113,8 +115,9 @@ describe('run-tick-use-case', () => {
       await writeConfigFile('version: 1\n')
 
       await tick()
+      const currentDefinition = findCurrentDefinition(db)
 
-      expect(findCurrentDefinition(db)).toEqual(definition)
+      expect(currentDefinition).toEqual(definition)
     })
 
     it('says that an edit of the config was refused', async () => {
@@ -147,8 +150,9 @@ describe('run-tick-use-case', () => {
       currentRuns.set(ticket.id, { cancel: () => undefined, promise: Promise.resolve() })
 
       await tick()
+      const storedRun = findRunById(db, run.id)
 
-      expect(findRunById(db, run.id)?.closedAt).toBeNull()
+      expect(storedRun?.closedAt).toBeNull()
     })
 
     it('stops when no definition could be adopted', async () => {

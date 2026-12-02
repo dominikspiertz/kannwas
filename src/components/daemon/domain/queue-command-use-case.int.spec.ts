@@ -86,8 +86,9 @@ describe('queue-command-use-case', () => {
         ticketExternalId: ticket.externalId,
         verb: CommandVerb.Run,
       })
+      const queuedCommand = withStore(projectDir, store => dequeueNextCommand(store, now))
 
-      expect(withStore(projectDir, store => dequeueNextCommand(store, now))).toMatchObject({
+      expect(queuedCommand).toMatchObject({
         ticketId: ticket.id,
         verb: CommandVerb.Run,
       })
@@ -165,8 +166,9 @@ describe('queue-command-use-case', () => {
         ticketExternalId: ticket.externalId.toLowerCase(),
         verb: CommandVerb.Run,
       })
+      const queuedCommand = withStore(projectDir, store => dequeueNextCommand(store, now))
 
-      expect(withStore(projectDir, store => dequeueNextCommand(store, now))).toMatchObject({
+      expect(queuedCommand).toMatchObject({
         ticketId: ticket.id,
       })
     })
@@ -198,8 +200,9 @@ describe('queue-command-use-case', () => {
         ticketExternalId: ticket.externalId,
         verb: CommandVerb.Run,
       })
+      const queuedCommand = withStore(projectDir, store => dequeueNextCommand(store, now))
 
-      expect(withStore(projectDir, store => dequeueNextCommand(store, now))).toMatchObject({
+      expect(queuedCommand).toMatchObject({
         ticketId: ticket.id,
       })
     })
@@ -279,8 +282,9 @@ describe('queue-command-use-case', () => {
         ticketExternalId: ticket.externalId,
         verb: CommandVerb.Cancel,
       })
+      const queuedCommand = withStore(projectDir, store => dequeueNextCommand(store, now))
 
-      expect(withStore(projectDir, store => dequeueNextCommand(store, now))).toMatchObject({
+      expect(queuedCommand).toMatchObject({
         ticketId: ticket.id,
         verb: CommandVerb.Cancel,
       })

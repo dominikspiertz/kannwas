@@ -64,7 +64,9 @@ describe('judge-verdict-service', () => {
       const rework = createVerdict({ verdict: VerdictKind.Rework })
 
       it('goes one stage back and counts', () => {
-        expect(judge(rework)).toMatchObject({
+        const judgment = judge(rework)
+
+        expect(judgment).toMatchObject({
           outcome: RunOutcome.Reworked,
           reworkCount: 1,
           stage: { id: 'doing' },

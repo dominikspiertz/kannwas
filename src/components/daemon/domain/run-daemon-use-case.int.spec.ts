@@ -178,8 +178,9 @@ describe('run-daemon-use-case', () => {
       useBoard(board)
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
+      const msBetweenTicks = secondTickAt - firstTickAt
 
-      expect(secondTickAt - firstTickAt).toBe(msTickInterval)
+      expect(msBetweenTicks).toBe(msTickInterval)
     })
 
     it('stops during the wait without another tick', async () => {
@@ -401,8 +402,9 @@ describe('run-daemon-use-case', () => {
       useBoard(board)
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
+      const msBetweenTicks = secondTickAt - firstTickAt
 
-      expect(secondTickAt - firstTickAt).toBe(msTickInterval)
+      expect(msBetweenTicks).toBe(msTickInterval)
     })
 
     it('says it is ready before the first tick', async () => {
@@ -439,8 +441,9 @@ describe('run-daemon-use-case', () => {
       useBoard(board)
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
+      const lockHolder = findLockHolder()
 
-      expect(findLockHolder()).toBeUndefined()
+      expect(lockHolder).toBeUndefined()
     })
 
     it('says it stopped when the signal aborts', async () => {
@@ -489,8 +492,9 @@ describe('run-daemon-use-case', () => {
       holdLockAsOtherDaemon()
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
+      const lockHolder = findLockHolder()
 
-      expect(findLockHolder()).toMatchObject({ pid: otherPid })
+      expect(lockHolder).toMatchObject({ pid: otherPid })
     })
 
     it('stays quiet when another daemon holds the lock', async () => {
@@ -569,8 +573,9 @@ describe('run-daemon-use-case', () => {
         const store = openStore(projectDir)
         const definition = findCurrentDefinition(store)
         closeStore(store)
+        const agentFileNames = Object.keys(definition?.agentFiles ?? {})
 
-        expect(Object.keys(definition?.agentFiles ?? {})).toEqual([`${agent.id}.md`])
+        expect(agentFileNames).toEqual([`${agent.id}.md`])
       })
 
       it('starts the agent on a ticket that lands in the stage, and reports the run', async () => {
@@ -611,8 +616,9 @@ describe('run-daemon-use-case', () => {
         useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
         await runDaemon({ onNotice, projectDir, signal: controller.signal })
+        const runStates = findRunStates()
 
-        expect(findRunStates()).toEqual([
+        expect(runStates).toEqual([
           {
             outcome: RunOutcome.Halted,
             status: TicketStatus.AwaitingHuman,
@@ -633,8 +639,9 @@ describe('run-daemon-use-case', () => {
         useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
         await runDaemon({ onNotice, projectDir, signal: controller.signal })
+        const runStates = findRunStates()
 
-        expect(findRunStates()).toEqual([
+        expect(runStates).toEqual([
           {
             outcome: RunOutcome.Halted,
             status: TicketStatus.None,

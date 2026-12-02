@@ -9,14 +9,20 @@ describe('board-ticket-service', () => {
   describe('fingerprintBoardTicket', () => {
     it('gives the same value for the same board ticket', () => {
       const boardTicket = createTestBoardTicket()
-      expect(fingerprintBoardTicket({ ...boardTicket })).toBe(fingerprintBoardTicket(boardTicket))
+      const copyFingerprint = fingerprintBoardTicket({ ...boardTicket })
+      const fingerprint = fingerprintBoardTicket(boardTicket)
+
+      expect(copyFingerprint).toBe(fingerprint)
     })
 
     it('gives another value when the column changes', () => {
       const boardTicket = createTestBoardTicket({ status: 'To Do' })
       const moved = { ...boardTicket, status: 'Done' }
 
-      expect(fingerprintBoardTicket(moved)).not.toBe(fingerprintBoardTicket(boardTicket))
+      const movedFingerprint = fingerprintBoardTicket(moved)
+      const fingerprint = fingerprintBoardTicket(boardTicket)
+
+      expect(movedFingerprint).not.toBe(fingerprint)
     })
 
     it('throws when the board ticket canonicalizes to nothing', () => {

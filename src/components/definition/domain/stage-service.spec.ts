@@ -21,12 +21,16 @@ describe('stage-service', () => {
 
     it('marks only the last status as terminal', () => {
       const stages = createStages(statuses)
-      expect(stages.map(({ terminal }) => terminal)).toEqual([undefined, undefined, true])
+      const terminalFlags = stages.map(({ terminal }) => terminal)
+
+      expect(terminalFlags).toEqual([undefined, undefined, true])
     })
 
     it('builds stages the config schema accepts', () => {
       const stages = createStages(statuses)
-      expect(configSchema.shape.stages.safeParse(stages).success).toBe(true)
+      const parsedStages = configSchema.shape.stages.safeParse(stages)
+
+      expect(parsedStages.success).toBe(true)
     })
   })
 })

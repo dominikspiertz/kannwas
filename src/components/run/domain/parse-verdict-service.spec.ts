@@ -17,7 +17,9 @@ describe('parse-verdict-service', () => {
   describe('parseVerdict', () => {
     it('reads the verdict with the route of the ticket', () => {
       const message = fence(JSON.stringify({ ...verdictBlock, route_to: 'style' }))
-      expect(parseVerdict(message)).toMatchObject({ verdict: { routeTo: 'style' } })
+      const parsedVerdict = parseVerdict(message)
+
+      expect(parsedVerdict).toMatchObject({ verdict: { routeTo: 'style' } })
     })
 
     it('takes the last block that names a verdict, not a code sample after it', () => {
@@ -27,7 +29,9 @@ describe('parse-verdict-service', () => {
         fence('const answer = 42', 'ts'),
       ].join('\n\n')
 
-      expect(parseVerdict(message)).toMatchObject({ verdict: { reason: 'last' } })
+      const parsedVerdict = parseVerdict(message)
+
+      expect(parsedVerdict).toMatchObject({ verdict: { reason: 'last' } })
     })
 
     it.each([
@@ -50,7 +54,8 @@ describe('parse-verdict-service', () => {
       ['a key it does not know', fence(JSON.stringify({ ...verdictBlock, confidence: 0.9 }))],
       ['a very long reply', `${'Lorem ipsum. '.repeat(longProseRepeats)}\n\n${fence(verdictJson)}`],
     ])('reads a verdict with %s', (_description, message) => {
-      expect(parseVerdict(message)).toMatchObject({ state: VerdictState.Found })
+      const parsedVerdict = parseVerdict(message)
+      expect(parsedVerdict).toMatchObject({ state: VerdictState.Found })
     })
 
     it.each([
@@ -61,7 +66,8 @@ describe('parse-verdict-service', () => {
       ['a block that names no verdict', fence('{"answer":42}')],
       ['a verdict in a code sample of another language', fence(verdictJson, 'ts')],
     ])('finds no verdict in %s', (_description, message) => {
-      expect(parseVerdict(message)).toEqual({ state: VerdictState.Missing })
+      const parsedVerdict = parseVerdict(message)
+      expect(parsedVerdict).toEqual({ state: VerdictState.Missing })
     })
 
     it.each([
@@ -70,13 +76,15 @@ describe('parse-verdict-service', () => {
       ['an unknown verdict', fence(JSON.stringify({ ...verdictBlock, verdict: 'maybe' }))],
       ['a block without a reason', fence(JSON.stringify({ report: 'x', verdict: 'pass' }))],
     ])('refuses %s', (_description, message) => {
-      expect(parseVerdict(message)).toMatchObject({ state: VerdictState.Invalid })
+      const parsedVerdict = parseVerdict(message)
+      expect(parsedVerdict).toMatchObject({ state: VerdictState.Invalid })
     })
 
     it('names the field that does not hold up', () => {
       const message = fence(JSON.stringify({ ...verdictBlock, verdict: 'maybe' }))
+      const parsedVerdict = parseVerdict(message)
 
-      expect(parseVerdict(message)).toMatchInlineSnapshot(`
+      expect(parsedVerdict).toMatchInlineSnapshot(`
         {
           "message": "verdict: Invalid option: expected one of "blocked"|"pass"|"question"|"rework"",
           "state": "invalid",

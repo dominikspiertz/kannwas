@@ -62,7 +62,9 @@ describe('instance-file-client', () => {
     it('leaves no temporary file behind', async () => {
       await writeInstanceFiles({ configText, projectDir })
 
-      expect(await listProjectFiles()).toEqual([
+      const projectFiles = await listProjectFiles()
+
+      expect(projectFiles).toEqual([
         '.kannwas/.gitignore',
         '.kannwas/config.yaml',
         '.kannwas/schema/kannwas.schema.json',
@@ -75,7 +77,9 @@ describe('instance-file-client', () => {
 
       await writeInstanceFiles({ configText, projectDir })
 
-      expect(await Bun.file(gitignorePath).text()).toBe('mine\n')
+      const gitignoreText = await Bun.file(gitignorePath).text()
+
+      expect(gitignoreText).toBe('mine\n')
     })
 
     it('reports a file that already exists as skipped', async () => {
@@ -103,9 +107,11 @@ describe('instance-file-client', () => {
 
       await Promise.allSettled([writeInstanceFiles({ configText, projectDir })])
 
-      expect(
-        await Bun.file(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`).exists()
-      ).toBe(false)
+      const hasSchemaFile = await Bun.file(
+        `${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`
+      ).exists()
+
+      expect(hasSchemaFile).toBe(false)
     })
 
     it('throws the error of the file that could not be written', async () => {
@@ -149,8 +155,9 @@ describe('instance-file-client', () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/schema/kannwas.schema.json`, '')
 
       const instanceFiles = await listInstanceFiles(projectDir)
+      const sortedInstanceFiles = instanceFiles.sort()
 
-      expect(instanceFiles.sort()).toEqual(['.gitignore', 'schema/kannwas.schema.json'])
+      expect(sortedInstanceFiles).toEqual(['.gitignore', 'schema/kannwas.schema.json'])
     })
 
     it('rethrows an error that is not a missing directory', async () => {
@@ -181,7 +188,9 @@ describe('instance-file-client', () => {
 
       await removeInstanceFiles([removedPath, `${resolveInstanceDir(projectDir)}/gone`])
 
-      expect(await Bun.file(removedPath).exists()).toBe(false)
+      const hasRemovedFile = await Bun.file(removedPath).exists()
+
+      expect(hasRemovedFile).toBe(false)
     })
 
     it('leaves the other files alone', async () => {
@@ -190,7 +199,9 @@ describe('instance-file-client', () => {
 
       await removeInstanceFiles([`${resolveInstanceDir(projectDir)}/gone`])
 
-      expect(await Bun.file(keptPath).exists()).toBe(true)
+      const hasKeptFile = await Bun.file(keptPath).exists()
+
+      expect(hasKeptFile).toBe(true)
     })
   })
 
@@ -216,8 +227,9 @@ describe('instance-file-client', () => {
       await Bun.$`ln -s missing/project.db ${resolveInstanceDir(projectDir)}/project.db`
 
       const instanceEntries = await listInstanceEntries(projectDir)
+      const sortedInstanceEntries = instanceEntries?.sort()
 
-      expect(instanceEntries?.sort()).toEqual(['.gitignore', 'project.db', 'schema'])
+      expect(sortedInstanceEntries).toEqual(['.gitignore', 'project.db', 'schema'])
     })
   })
 
@@ -311,7 +323,9 @@ describe('instance-file-client', () => {
 
       await removeInstanceEntries([`${instanceDir}/config.yaml`, `${instanceDir}/schema`])
 
-      expect(await listInstanceEntries(projectDir)).toEqual(['notes.txt'])
+      const instanceEntries = await listInstanceEntries(projectDir)
+
+      expect(instanceEntries).toEqual(['notes.txt'])
     })
 
     it('ignores an entry that is already gone', async () => {

@@ -159,9 +159,9 @@ describe('route-ticket-on-board-use-case', () => {
       const failure = new Error('board down')
       spyOn(input.board, 'updateTicket').mockRejectedValueOnce(failure)
 
-      const routeOnBrokenBoard = () => routeTicketOnBoard(input)
+      const routeOnBrokenBoard = routeTicketOnBoard(input)
 
-      await expect(routeOnBrokenBoard()).rejects.toThrow(failure)
+      await expect(routeOnBrokenBoard).rejects.toThrow(failure)
     })
   })
 })

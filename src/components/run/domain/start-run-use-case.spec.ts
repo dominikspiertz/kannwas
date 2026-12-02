@@ -186,23 +186,26 @@ describe('start-run-use-case', () => {
 
     it('holds the ticket for a person when the run ends without a verdict', async () => {
       await startForTicket()
-      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.AwaitingHuman)
+      const storedTicket = findTicketById(db, ticketId)
+
+      expect(storedTicket?.status).toBe(TicketStatus.AwaitingHuman)
     })
 
     it('frees the ticket for the next start when the daemon cancelled the turn', async () => {
       runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
 
       await startStoppedForTicket()
+      const storedTicket = findTicketById(db, ticketId)
 
-      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.None)
+      expect(storedTicket?.status).toBe(TicketStatus.None)
     })
 
     it('fails a turn that was cancelled although nobody stopped it and no tool was refused', async () => {
       runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
 
-      const startInterruptedRun = () => startForTicket()
+      const startInterruptedRun = startForTicket()
 
-      await expect(startInterruptedRun()).rejects.toThrow(
+      await expect(startInterruptedRun).rejects.toThrow(
         expect.objectContaining({
           runStartFailure: expect.objectContaining({ problem: RunStartProblem.Interrupted }),
         })
@@ -213,8 +216,9 @@ describe('start-run-use-case', () => {
       runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
 
       await startForTicket().catch(() => undefined)
+      const stopReasons = findStopReasons()
 
-      expect(findStopReasons()).toEqual([RunStopReason.Interrupted])
+      expect(stopReasons).toEqual([RunStopReason.Interrupted])
     })
 
     it('ends a turn the harness cancelled after a refused tool as halted for a person to look at', async () => {
@@ -232,8 +236,9 @@ describe('start-run-use-case', () => {
       runAgentSpy.mockReset().mockImplementationOnce(cancelAfterToolDenied)
 
       await startForTicket()
+      const storedTicket = findTicketById(db, ticketId)
 
-      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.AwaitingHuman)
+      expect(storedTicket?.status).toBe(TicketStatus.AwaitingHuman)
     })
 
     it('still records the tool that was refused when the turn is cancelled', async () => {
@@ -253,8 +258,9 @@ describe('start-run-use-case', () => {
       })
 
       await startForTicket()
+      const storedTicket = findTicketById(db, ticketId)
 
-      expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.None)
+      expect(storedTicket?.status).toBe(TicketStatus.None)
     })
 
     it('counts the attempts of the same ticket in the same stage', async () => {
@@ -401,8 +407,9 @@ describe('start-run-use-case', () => {
         updateTicket(db, ticketId, { failureCount: 2 })
 
         await startForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)?.failureCount).toBe(0)
+        expect(storedTicket?.failureCount).toBe(0)
       })
 
       it('keeps the failures of the ticket in a row when the daemon stopped the run', async () => {
@@ -410,8 +417,9 @@ describe('start-run-use-case', () => {
         runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
 
         await startStoppedForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)?.failureCount).toBe(2)
+        expect(storedTicket?.failureCount).toBe(2)
       })
 
       it('ends the failures of the ticket in a row', async () => {
@@ -419,8 +427,9 @@ describe('start-run-use-case', () => {
         endWithVerdict({ verdict: 'pass' })
 
         await startForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)?.failureCount).toBe(0)
+        expect(storedTicket?.failureCount).toBe(0)
       })
 
       it('closes the run as advanced and moves the ticket on after a pass', async () => {
@@ -435,8 +444,9 @@ describe('start-run-use-case', () => {
         endWithVerdict({ verdict: 'pass' })
 
         await startForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)).toMatchObject({
+        expect(storedTicket).toMatchObject({
           stageId: 'review',
           status: TicketStatus.None,
         })
@@ -446,8 +456,9 @@ describe('start-run-use-case', () => {
         endWithVerdict({ verdict: 'rework' })
 
         await startForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)).toMatchObject({
+        expect(storedTicket).toMatchObject({
           reworkCount: 1,
           stageId,
           status: TicketStatus.AwaitingHuman,
@@ -458,8 +469,9 @@ describe('start-run-use-case', () => {
         endWithVerdict({ route_to: 'review', verdict: 'rework' })
 
         await startForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)).toMatchObject({
+        expect(storedTicket).toMatchObject({
           reworkCount: 1,
           stageId: 'review',
           status: TicketStatus.None,
@@ -471,8 +483,9 @@ describe('start-run-use-case', () => {
         endWithVerdict({ route_to: 'review', verdict: 'rework' })
 
         await startForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)).toMatchObject({
+        expect(storedTicket).toMatchObject({
           stageId,
           status: TicketStatus.AwaitingHuman,
         })
@@ -482,16 +495,18 @@ describe('start-run-use-case', () => {
         ticket = updateTicket(db, ticketId, { reworkCount: 2 })
 
         await startForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)).toMatchObject({ reworkCount: 2, stageId })
+        expect(storedTicket).toMatchObject({ reworkCount: 2, stageId })
       })
 
       it('holds a blocked ticket as blocked', async () => {
         endWithVerdict({ verdict: 'blocked' })
 
         await startForTicket()
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.BlockedExternal)
+        expect(storedTicket?.status).toBe(TicketStatus.BlockedExternal)
       })
 
       it('records the judgment as a report of the run', async () => {
@@ -558,8 +573,9 @@ describe('start-run-use-case', () => {
         endWithVerdict({ verdict: 'pass' })
 
         await startForTicket({ onJudgment: () => Promise.resolve(false) })
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)).toMatchObject({
+        expect(storedTicket).toMatchObject({
           stageId,
           status: TicketStatus.AwaitingHuman,
         })
@@ -572,8 +588,9 @@ describe('start-run-use-case', () => {
         const [report] = findEventsByRunId(db, run.id).filter(
           ({ kind }) => kind === EventKind.Report
         )
+        const parsedReport = JSON.parse(report?.payload ?? '{}')
 
-        expect(JSON.parse(report?.payload ?? '{}')).toMatchObject({
+        expect(parsedReport).toMatchObject({
           ticketStatus: TicketStatus.AwaitingHuman,
         })
       })
@@ -601,8 +618,9 @@ describe('start-run-use-case', () => {
         const failure = new Error('board down')
 
         await startForTicket({ onJudgment: () => Promise.reject(failure) }).catch(() => undefined)
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)).toMatchObject({
+        expect(storedTicket).toMatchObject({
           stageId,
           status: TicketStatus.Errored,
         })
@@ -618,8 +636,9 @@ describe('start-run-use-case', () => {
         })
 
         await startForTicket({ onJudgment: () => Promise.reject(boardDown) }).catch(() => undefined)
+        const stopReasons = findStopReasons()
 
-        expect(findStopReasons()).toEqual([RunStopReason.BoardUnavailable])
+        expect(stopReasons).toEqual([RunStopReason.BoardUnavailable])
       })
     })
 
@@ -631,8 +650,8 @@ describe('start-run-use-case', () => {
       })
 
       it('throws the failure again', async () => {
-        const startFailingRun = () => startForTicket()
-        await expect(startFailingRun()).rejects.toThrow(failure)
+        const startFailingRun = startForTicket()
+        await expect(startFailingRun).rejects.toThrow(failure)
       })
 
       it('closes the run as failed with the message of the failure', async () => {
@@ -646,20 +665,25 @@ describe('start-run-use-case', () => {
 
       it('leaves the ticket errored', async () => {
         await startForTicket().catch(() => undefined)
-        expect(findTicketById(db, ticketId)?.status).toBe(TicketStatus.Errored)
+        const storedTicket = findTicketById(db, ticketId)
+
+        expect(storedTicket?.status).toBe(TicketStatus.Errored)
       })
 
       it('stores a failure the code has no name for as a plain error', async () => {
         await startForTicket().catch(() => undefined)
-        expect(findStopReasons()).toEqual([RunStopReason.Error])
+        const stopReasons = findStopReasons()
+
+        expect(stopReasons).toEqual([RunStopReason.Error])
       })
 
       it('counts the failure on the ticket', async () => {
         updateTicket(db, ticketId, { failureCount: 1 })
 
         await startForTicket().catch(() => undefined)
+        const storedTicket = findTicketById(db, ticketId)
 
-        expect(findTicketById(db, ticketId)?.failureCount).toBe(2)
+        expect(storedTicket?.failureCount).toBe(2)
       })
 
       it('releases the lease', async () => {
@@ -708,7 +732,9 @@ describe('start-run-use-case', () => {
 
       it('stores the failure as a lost lease', async () => {
         await startForTicket().catch(() => undefined)
-        expect(findStopReasons()).toEqual([RunStopReason.LeaseLost])
+        const stopReasons = findStopReasons()
+
+        expect(stopReasons).toEqual([RunStopReason.LeaseLost])
       })
 
       it('stores nothing the agent said after the loss', async () => {
@@ -728,8 +754,8 @@ describe('start-run-use-case', () => {
       })
 
       it('refuses with the lease that holds it', async () => {
-        const startHeldRun = () => startForTicket()
-        await expect(startHeldRun()).rejects.toThrow(LeaseHeldError)
+        const startHeldRun = startForTicket()
+        await expect(startHeldRun).rejects.toThrow(LeaseHeldError)
       })
 
       it('leaves no new run behind', async () => {
@@ -746,9 +772,9 @@ describe('start-run-use-case', () => {
         ['a stage that no agent works', 'review', StageAgentState.StageHasNoAgent],
         ['a stage the definition does not have', 'nowhere', StageAgentState.StageUnknown],
       ])('refuses %s', async (_description, ticketStageId, state) => {
-        const startInStage = () => startForTicket({ ticket: { ...ticket, stageId: ticketStageId } })
+        const startInStage = startForTicket({ ticket: { ...ticket, stageId: ticketStageId } })
 
-        await expect(startInStage()).rejects.toThrow(
+        await expect(startInStage).rejects.toThrow(
           expect.objectContaining({
             runStartFailure: {
               problem: RunStartProblem.StageAgentUnavailable,
@@ -760,10 +786,9 @@ describe('start-run-use-case', () => {
       })
 
       it('refuses a stage whose agent file the definition does not hold', async () => {
-        const startWithoutFile = () =>
-          startForTicket({ definition: { ...definition, agentFiles: {} } })
+        const startWithoutFile = startForTicket({ definition: { ...definition, agentFiles: {} } })
 
-        await expect(startWithoutFile()).rejects.toThrow(
+        await expect(startWithoutFile).rejects.toThrow(
           expect.objectContaining({
             runStartFailure: {
               problem: RunStartProblem.StageAgentUnavailable,

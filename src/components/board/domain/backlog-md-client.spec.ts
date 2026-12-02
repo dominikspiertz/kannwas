@@ -189,15 +189,14 @@ describe('backlog-md-client', () => {
         stderr: 'Unknown status "Nowhere"\n',
       })
 
-      const writeRefusedChange = () =>
-        backlogMdBoard.updateTicket(projectDir, {
-          author: 'GLaDOS',
-          comment: 'Report.',
-          id: 'TASK-7',
-          status: 'Nowhere',
-        })
+      const writeRefusedChange = backlogMdBoard.updateTicket(projectDir, {
+        author: 'GLaDOS',
+        comment: 'Report.',
+        id: 'TASK-7',
+        status: 'Nowhere',
+      })
 
-      await expect(writeRefusedChange()).rejects.toThrow(
+      await expect(writeRefusedChange).rejects.toThrow(
         expect.objectContaining({
           unavailableBoard: expect.objectContaining({ problem: BoardProblem.ToolBroken }),
         })

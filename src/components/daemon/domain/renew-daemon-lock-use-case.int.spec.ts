@@ -32,8 +32,9 @@ describe('renew-daemon-lock-use-case', () => {
       const later = advanceClock(msLockTtl)
 
       renewDaemonLock(db, { now: later, pid: firstPid, ttl: msLockTtl })
+      const daemon = findDaemon(db)
 
-      expect(findDaemon(db)).toMatchObject({ expiresAt: later + msLockTtl, lastHeartbeat: later })
+      expect(daemon).toMatchObject({ expiresAt: later + msLockTtl, lastHeartbeat: later })
     })
 
     it('throws when another daemon took the lock over', () => {

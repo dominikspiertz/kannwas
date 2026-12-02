@@ -60,8 +60,9 @@ describe('acquire-daemon-lock-use-case', () => {
       acquireDaemonLock(db, { now, pid: firstPid, ttl: msLockTtl })
 
       acquireDaemonLock(db, { now: advanceClock(1), pid: secondPid, ttl: msLockTtl })
+      const daemon = findDaemon(db)
 
-      expect(findDaemon(db)).toMatchObject({ pid: firstPid })
+      expect(daemon).toMatchObject({ pid: firstPid })
     })
 
     it('takes the lock at once from a daemon whose process is gone', async () => {

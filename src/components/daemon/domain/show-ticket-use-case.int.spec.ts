@@ -128,8 +128,9 @@ describe('show-ticket-use-case', () => {
       const storeFiles = await readStoreFiles()
 
       await showTicket(createInput())
+      const storeFilesAfterShow = await readStoreFiles()
 
-      expect(await readStoreFiles()).toEqual(storeFiles)
+      expect(storeFilesAfterShow).toEqual(storeFiles)
     })
 
     it('reads a store whose files nobody may write', async () => {

@@ -34,8 +34,9 @@ describe('reconcile-use-case', () => {
       const board = createTestBoard({ tickets: [boardTicket] })
 
       await reconcileBoard(db, { board, now, projectDir, stages })
+      const ticket = findTicketByExternalId(db, boardTicket.id)
 
-      expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({ stageId: firstStage.id })
+      expect(ticket).toMatchObject({ stageId: firstStage.id })
     })
 
     it('reports the tickets it adopted', async () => {
@@ -49,7 +50,9 @@ describe('reconcile-use-case', () => {
         stages,
       })
 
-      expect(adoptedTickets.map(({ externalId }) => externalId)).toEqual([boardTicket.id])
+      const adoptedExternalIds = adoptedTickets.map(({ externalId }) => externalId)
+
+      expect(adoptedExternalIds).toEqual([boardTicket.id])
     })
 
     it('adopts a board ticket only once', async () => {
@@ -87,8 +90,9 @@ describe('reconcile-use-case', () => {
       const board = createTestBoard({ tickets: [boardTicket] })
 
       await reconcileBoard(db, { board, now, projectDir, stages })
+      const ticket = findTicketByExternalId(db, boardTicket.id)
 
-      expect(findTicketByExternalId(db, boardTicket.id)).toBeUndefined()
+      expect(ticket).toBeUndefined()
     })
 
     describe('a ticket Kannwas already knows', () => {
@@ -109,8 +113,9 @@ describe('reconcile-use-case', () => {
         tickets[0] = { ...boardTicket, status: secondStage.label }
 
         await reconcileTestBoard(board)
+        const ticket = findTicketByExternalId(db, boardTicket.id)
 
-        expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({
+        expect(ticket).toMatchObject({
           boardStageId: secondStage.id,
           stageId: secondStage.id,
         })
@@ -123,8 +128,9 @@ describe('reconcile-use-case', () => {
         tickets[0] = { ...boardTicket, status: secondStage.label }
 
         await reconcileTestBoard(board)
+        const ticket = findTicketByExternalId(db, boardTicket.id)
 
-        expect(findTicketByExternalId(db, boardTicket.id)?.failureCount).toBe(0)
+        expect(ticket?.failureCount).toBe(0)
       })
 
       it('leaves a ticket alone while a run works on it', async () => {
@@ -134,8 +140,9 @@ describe('reconcile-use-case', () => {
         tickets[0] = { ...boardTicket, status: secondStage.label }
 
         await reconcileTestBoard(board)
+        const ticket = findTicketByExternalId(db, boardTicket.id)
 
-        expect(findTicketByExternalId(db, boardTicket.id)?.stageId).toBe(firstStage.id)
+        expect(ticket?.stageId).toBe(firstStage.id)
       })
 
       it('reports the ticket it moved', async () => {
@@ -143,8 +150,9 @@ describe('reconcile-use-case', () => {
         tickets[0] = { ...boardTicket, status: secondStage.label }
 
         const { movedTickets } = await reconcileTestBoard(board)
+        const movedExternalIds = movedTickets.map(({ externalId }) => externalId)
 
-        expect(movedTickets.map(({ externalId }) => externalId)).toEqual([boardTicket.id])
+        expect(movedExternalIds).toEqual([boardTicket.id])
       })
 
       it('takes over a move back', async () => {
@@ -154,8 +162,9 @@ describe('reconcile-use-case', () => {
         tickets[0] = { ...boardTicket, status: firstStage.label }
 
         await reconcileTestBoard(board)
+        const ticket = findTicketByExternalId(db, boardTicket.id)
 
-        expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({
+        expect(ticket).toMatchObject({
           stageId: firstStage.id,
         })
       })
@@ -165,8 +174,9 @@ describe('reconcile-use-case', () => {
         tickets[0] = { ...boardTicket, status: thirdStage.label }
 
         await reconcileTestBoard(board)
+        const ticket = findTicketByExternalId(db, boardTicket.id)
 
-        expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({
+        expect(ticket).toMatchObject({
           boardStageId: thirdStage.id,
           stageId: thirdStage.id,
         })
@@ -177,8 +187,9 @@ describe('reconcile-use-case', () => {
         tickets[0] = { ...boardTicket, assignees: ['@ramsay'] }
 
         await reconcileTestBoard(board)
+        const ticket = findTicketByExternalId(db, boardTicket.id)
 
-        expect(findTicketByExternalId(db, boardTicket.id)).toMatchObject({
+        expect(ticket).toMatchObject({
           boardAssignee: '@ramsay',
           stageId: firstStage.id,
         })
@@ -189,8 +200,9 @@ describe('reconcile-use-case', () => {
         tickets[0] = { ...boardTicket, assignees: ['@ramsay'] }
 
         const { refreshedTickets } = await reconcileTestBoard(board)
+        const refreshedExternalIds = refreshedTickets.map(({ externalId }) => externalId)
 
-        expect(refreshedTickets.map(({ externalId }) => externalId)).toEqual([boardTicket.id])
+        expect(refreshedExternalIds).toEqual([boardTicket.id])
       })
 
       it('does nothing when the board did not change', async () => {

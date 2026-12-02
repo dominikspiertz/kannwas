@@ -25,28 +25,34 @@ describe('file', () => {
 
     it('writes the content to the path', async () => {
       await writeFileAtomic(path, content)
-      expect(await Bun.file(path).text()).toBe(content)
+      const fileText = await Bun.file(path).text()
+
+      expect(fileText).toBe(content)
     })
 
     it('replaces a file that already exists', async () => {
       await Bun.write(path, 'stale\n')
 
       await writeFileAtomic(path, content)
+      const fileText = await Bun.file(path).text()
 
-      expect(await Bun.file(path).text()).toBe(content)
+      expect(fileText).toBe(content)
     })
 
     it('creates a missing parent directory', async () => {
       const nestedPath = `${tempDir}/.kannwas/config.yaml`
 
       await writeFileAtomic(nestedPath, content)
+      const fileText = await Bun.file(nestedPath).text()
 
-      expect(await Bun.file(nestedPath).text()).toBe(content)
+      expect(fileText).toBe(content)
     })
 
     it('leaves no temporary file behind', async () => {
       await writeFileAtomic(path, content)
-      expect(await listTempDirFiles()).toEqual(['config.yaml'])
+      const tempDirFiles = await listTempDirFiles()
+
+      expect(tempDirFiles).toEqual(['config.yaml'])
     })
   })
 })
