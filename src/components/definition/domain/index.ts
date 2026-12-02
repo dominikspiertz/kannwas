@@ -26,7 +26,7 @@ export type {
 } from './inspect-project-use-case.types'
 export { ProjectState } from './inspect-project-use-case.types'
 export { inspectStore } from './inspect-store-use-case'
-export type { InspectStoreResult } from './inspect-store-use-case.types'
+export type { InspectStoreResult, ReadyStore } from './inspect-store-use-case.types'
 export { StoreState } from './inspect-store-use-case.types'
 export { inspectConfig, loadConfig } from './load-config-use-case'
 export { loadDefinition } from './load-definition-use-case'

@@ -1,4 +1,5 @@
 export {
+  checkStoreIntegrity,
   closeStore,
   locateStore,
   migrateStore,

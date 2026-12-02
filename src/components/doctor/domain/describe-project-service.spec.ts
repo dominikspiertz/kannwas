@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { locateStore } from '../../../db'
 import type { InspectProjectResult } from '../../definition'
 import { ConfigState, configSchema, ProjectState } from '../../definition'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
@@ -38,6 +39,19 @@ describe('describe-project-service', () => {
         expect(checkResult).toMatchObject({ fix: 'Run "kannwas init".', state: CheckState.Failed })
       }
     )
+
+    it('leaves a store that cannot be opened to the store check', () => {
+      const checkResult = describeProject({
+        cause: new Error('file is not a database'),
+        state: ProjectState.StoreUnreadable,
+        storeLocation: locateStore('/project'),
+      })
+
+      expect(checkResult).toEqual({
+        state: CheckState.Skipped,
+        summary: 'The store cannot be opened, so the store check reports on it.',
+      })
+    })
 
     it('lists the problems of an invalid config as the fix', () => {
       const checkResult = describeProject({

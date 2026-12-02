@@ -9,6 +9,17 @@ export const openStore = (projectDir: StoreLocator, options?: OpenStoreOptions) 
 
 export const migrateStore = (store: Store) => migrate(store)
 
+/**
+ * What SQLite's own integrity check found wrong with the store: one sentence per problem, and
+ * none when the store is sound.
+ */
+export const checkStoreIntegrity = (store: Store) => {
+  const rows = store.$client.query('PRAGMA integrity_check').values()
+  const findings = rows.flat().map(finding => `${finding}`)
+
+  return findings.filter(finding => finding !== 'ok')
+}
+
 export const closeStore = (store: Store) => {
   store.$client.close()
 }

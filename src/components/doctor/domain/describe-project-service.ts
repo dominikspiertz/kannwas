@@ -44,9 +44,8 @@ export const describeProject = (inspectionResult: InspectProjectResult): CheckRe
       }
     case ProjectState.StoreUnreadable:
       return {
-        fix: `Move ${inspectionResult.storeLocation} aside, then run "kannwas init".`,
-        state: CheckState.Failed,
-        summary: 'Kannwas cannot read its store.',
+        state: CheckState.Skipped,
+        summary: 'The store cannot be opened, so the store check reports on it.',
       }
     case ConfigState.Invalid:
       return {

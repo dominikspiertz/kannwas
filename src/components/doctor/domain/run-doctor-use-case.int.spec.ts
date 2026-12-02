@@ -31,6 +31,11 @@ describe('run-doctor-use-case', () => {
           id: 'project',
           state: CheckState.Failed,
         }),
+        expect.objectContaining({
+          area: DoctorArea.Project,
+          id: 'store',
+          state: CheckState.Skipped,
+        }),
       ])
     })
 
@@ -42,7 +47,10 @@ describe('run-doctor-use-case', () => {
 
       const checkedResults = await runDoctor({ area: DoctorArea.Project, projectDir })
 
-      expect(checkedResults).toEqual([expect.objectContaining({ state: CheckState.Ok })])
+      expect(checkedResults).toEqual([
+        expect.objectContaining({ id: 'project', state: CheckState.Ok }),
+        expect.objectContaining({ id: 'store', state: CheckState.Ok }),
+      ])
     })
   })
 })

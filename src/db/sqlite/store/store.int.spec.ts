@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import type { FilePath } from '../../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
-import { closeStore, locateStore, migrateStore, openStore, removeStore, storeExists } from './store'
+import {
+  checkStoreIntegrity,
+  closeStore,
+  locateStore,
+  migrateStore,
+  openStore,
+  removeStore,
+  storeExists,
+} from './store'
 
 describe('store', () => {
   let projectDir: FilePath
@@ -94,6 +102,56 @@ describe('store', () => {
       const removal = removeStore(projectDir)
 
       await expect(removal).rejects.toThrow(expect.objectContaining({ code: 'ENOTDIR' }))
+    })
+  })
+  describe('checkStoreIntegrity', () => {
+    const bytesPerPage = 4096
+    const damagedPageNumbers = [2, 3, 4]
+    const damageOffset = 20
+    const damageLength = 64
+
+    const createMigratedStore = async () => {
+      await Bun.write(`${projectDir}/.kannwas/keep`, '')
+      const store = openStore(projectDir)
+      migrateStore(store)
+      // leave every page in the store file, where the damage below lands
+      store.$client.run('PRAGMA wal_checkpoint')
+
+      return store
+    }
+
+    const damageStorePages = async () => {
+      const bytes = new Uint8Array(await Bun.file(locateStore(projectDir)).arrayBuffer())
+
+      for (const pageNumber of damagedPageNumbers) {
+        bytes.fill(
+          0xff,
+          (pageNumber - 1) * bytesPerPage + damageOffset,
+          (pageNumber - 1) * bytesPerPage + damageOffset + damageLength
+        )
+      }
+
+      await Bun.write(locateStore(projectDir), bytes)
+    }
+
+    it('finds nothing wrong with a sound store', async () => {
+      const store = await createMigratedStore()
+
+      const findings = checkStoreIntegrity(store)
+      closeStore(store)
+
+      expect(findings).toEqual([])
+    })
+
+    it('lists what is wrong with a store whose pages are damaged', async () => {
+      closeStore(await createMigratedStore())
+      await damageStorePages()
+      const store = openStore(projectDir, { readOnly: true })
+
+      const findings = checkStoreIntegrity(store)
+      closeStore(store)
+
+      expect(findings).not.toHaveLength(0)
     })
   })
 })
