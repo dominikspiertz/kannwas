@@ -159,10 +159,11 @@ describe('dispatch-tickets-use-case', () => {
       const ticket = createTicketInStage()
 
       dispatch()
-
-      expect(findOpenRunsByTicketId(db, ticket.id)).toHaveLength(1)
+      const openRuns = findOpenRunsByTicketId(db, ticket.id)
       resolve(turnResult)
       await finishRuns()
+
+      expect(openRuns).toEqual([expect.objectContaining({ closedAt: null, ticketId: ticket.id })])
     })
 
     it('keeps the run in the current runs until it ends', async () => {
@@ -394,13 +395,13 @@ describe('dispatch-tickets-use-case', () => {
     it('starts no more runs than the policy allows at once', async () => {
       now = advanceClock(1)
       adoptStages(1)
-      createTicketInStage()
-      createTicketInStage()
+      const firstTicket = createTicketInStage({ createdAt: 1 })
+      createTicketInStage({ createdAt: 2 })
 
       const { startedTickets } = dispatch()
       await finishRuns()
 
-      expect(startedTickets).toHaveLength(1)
+      expect(startedTickets).toEqual([firstTicket])
     })
 
     it('still stalls a ticket while the daemon is at capacity', async () => {

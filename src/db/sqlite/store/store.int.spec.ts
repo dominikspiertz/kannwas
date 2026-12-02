@@ -151,7 +151,8 @@ describe('store', () => {
       const findings = checkStoreIntegrity(store)
       closeStore(store)
 
-      expect(findings).not.toHaveLength(0)
+      // SQLite reports the damage of the main database as one finding under its heading.
+      expect(findings).toEqual([expect.stringContaining('*** in database main ***')])
     })
   })
 })

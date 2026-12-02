@@ -114,7 +114,7 @@ describe('start-run-use-case', () => {
 
     const findRunRows = () =>
       db.$client
-        .query<{ error: string | null; outcome: string; stopReason: string }, []>(
+        .query<{ error: string | null; outcome: string | null; stopReason: string | null }, []>(
           'select error, outcome, stop_reason as stopReason from run'
         )
         .all()
@@ -498,11 +498,20 @@ describe('start-run-use-case', () => {
         endWithVerdict({ verdict: 'pass' })
 
         const { run } = await startForTicket()
-        const reports = findEventsByRunId(db, run.id).filter(
-          ({ kind }) => kind === EventKind.Report
-        )
+        const judgments = findEventsByRunId(db, run.id)
+          .filter(({ kind }) => kind === EventKind.Report)
+          .map(({ payload }) => JSON.parse(payload))
 
-        expect(reports).toHaveLength(1)
+        expect(judgments).toEqual([
+          {
+            outcome: RunOutcome.Advanced,
+            reason: 'Because.',
+            reworkCount: 0,
+            stage: { id: 'review', label: 'Review' },
+            ticketStatus: TicketStatus.None,
+            verdict: { reason: 'Because.', report: 'Report.', verdict: 'pass' },
+          },
+        ])
       })
 
       it('hands the judged run over while the run is still open', async () => {
@@ -727,7 +736,8 @@ describe('start-run-use-case', () => {
         await startForTicket().catch(() => undefined)
         const runRows = findRunRows()
 
-        expect(runRows).toHaveLength(1)
+        // The one row is the run that holds the ticket, left as it was.
+        expect(runRows).toEqual([{ error: null, outcome: null, stopReason: null }])
       })
     })
 

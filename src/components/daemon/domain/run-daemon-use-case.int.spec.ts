@@ -125,7 +125,7 @@ describe('run-daemon-use-case', () => {
       expect(ticket).toBeDefined()
     })
 
-    it('applies the pending migrations once, before it ticks', async () => {
+    it('applies the pending migrations to the store', async () => {
       const board = createBoard()
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
       useBoard(board)
@@ -133,7 +133,18 @@ describe('run-daemon-use-case', () => {
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(migrateStoreSpy).toHaveBeenCalledTimes(1)
+      expect(migrateStoreSpy).toHaveBeenNthCalledWith(1, expect.anything())
+    })
+
+    it('applies the pending migrations only once', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+      const migrateStoreSpy = spyOn(Db, 'migrateStore')
+
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      expect(migrateStoreSpy).not.toHaveBeenNthCalledWith(2, expect.anything())
     })
 
     it('ticks until the signal aborts', async () => {
@@ -260,35 +271,116 @@ describe('run-daemon-use-case', () => {
       })
     })
 
-    it('tells a tick that fails the same way once', async () => {
-      const board = createBoard()
-      // The notice that it is ready, and the failure once.
-      const noticeCount = 2
-      spyOn(board, 'snapshot')
-        .mockRejectedValueOnce(new Error('backlog failed'))
-        .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
-      useBoard(board)
+    describe('when ticks fail the same way', () => {
+      const backlogFailedNotice: Notice = {
+        level: NoticeLevel.Error,
+        message: 'A tick failed: backlog failed. The daemon keeps running and ticks again.',
+      }
 
-      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+      it('tells first that it is ready, before two ticks that fail the same way', async () => {
+        const board = createBoard()
+        spyOn(board, 'snapshot')
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+        useBoard(board)
 
-      expect(onNotice).toHaveBeenCalledTimes(noticeCount)
-    })
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-    it('tells a failure again when it comes back after a tick that succeeded', async () => {
-      const board = createBoard()
-      // The notice that it is ready, and the failure twice: once, and again after the tick that
-      // succeeded. The failure of the tick between is not told, so the count tells the two apart.
-      const noticeCount = 3
-      spyOn(board, 'snapshot')
-        .mockRejectedValueOnce(new Error('backlog failed'))
-        .mockRejectedValueOnce(new Error('backlog failed'))
-        .mockResolvedValueOnce([])
-        .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
-      useBoard(board)
+        expect(onNotice).toHaveBeenNthCalledWith(1, {
+          level: NoticeLevel.Info,
+          message: `Watching the board of ${projectDir}. Press Ctrl-C to stop.`,
+        })
+      })
 
-      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+      it('tells the failure of the first of two ticks that fail the same way', async () => {
+        const board = createBoard()
+        spyOn(board, 'snapshot')
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+        useBoard(board)
 
-      expect(onNotice).toHaveBeenCalledTimes(noticeCount)
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(onNotice).toHaveBeenNthCalledWith(2, backlogFailedNotice)
+      })
+
+      it('tells a tick that fails the same way once', async () => {
+        // The notice that it is ready, and the failure once.
+        const noticeCount = 2
+        const board = createBoard()
+        spyOn(board, 'snapshot')
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+        useBoard(board)
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(onNotice).not.toHaveBeenNthCalledWith(noticeCount + 1, expect.anything())
+      })
+
+      it('tells first that it is ready, before a failure that comes back after a tick that succeeded', async () => {
+        const board = createBoard()
+        spyOn(board, 'snapshot')
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockResolvedValueOnce([])
+          .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+        useBoard(board)
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(onNotice).toHaveBeenNthCalledWith(1, {
+          level: NoticeLevel.Info,
+          message: `Watching the board of ${projectDir}. Press Ctrl-C to stop.`,
+        })
+      })
+
+      it('tells the failure of the first tick, before a tick that succeeded', async () => {
+        const board = createBoard()
+        spyOn(board, 'snapshot')
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockResolvedValueOnce([])
+          .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+        useBoard(board)
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(onNotice).toHaveBeenNthCalledWith(2, backlogFailedNotice)
+      })
+
+      it('tells a failure again when it comes back after a tick that succeeded', async () => {
+        // The notice that it is ready, and the failure twice: once, and again after the tick that
+        // succeeded. The failure of the tick between is not told, so the third notice is the
+        // failure that came back.
+        const noticeCount = 3
+        const board = createBoard()
+        spyOn(board, 'snapshot')
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockResolvedValueOnce([])
+          .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+        useBoard(board)
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(onNotice).toHaveBeenNthCalledWith(noticeCount, backlogFailedNotice)
+      })
+
+      it('tells nothing more than the failure that came back after a tick that succeeded', async () => {
+        const noticeCount = 3
+        const board = createBoard()
+        spyOn(board, 'snapshot')
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockRejectedValueOnce(new Error('backlog failed'))
+          .mockResolvedValueOnce([])
+          .mockImplementationOnce(() => stopAfterFailedTick(new Error('backlog failed')))
+        useBoard(board)
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(onNotice).not.toHaveBeenNthCalledWith(noticeCount + 1, expect.anything())
+      })
     })
 
     it('waits the tick interval after a tick that failed', async () => {
@@ -493,13 +585,25 @@ describe('run-daemon-use-case', () => {
         })
       })
 
+      it('starts the agent of the stage on a ticket that lands in it', async () => {
+        const runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
+        useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+
+        await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+        expect(runAgentSpy).toHaveBeenNthCalledWith(
+          1,
+          expect.objectContaining({ agent: expect.objectContaining({ id: agent.id }), projectDir })
+        )
+      })
+
       it('starts the agent on a ticket once, not on every tick', async () => {
         const runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
         useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
         await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-        expect(runAgentSpy).toHaveBeenCalledTimes(1)
+        expect(runAgentSpy).not.toHaveBeenNthCalledWith(2, expect.anything())
       })
 
       it('holds the ticket after a run that ended without a verdict', async () => {
@@ -552,6 +656,19 @@ describe('run-daemon-use-case', () => {
       })
     })
 
+    it('says that it is ready when a tick changed nothing', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      useBoard(board)
+
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      expect(onNotice).toHaveBeenNthCalledWith(1, {
+        level: NoticeLevel.Info,
+        message: `Watching the board of ${projectDir}. Press Ctrl-C to stop.`,
+      })
+    })
+
     it('says only that it is ready when a tick changed nothing', async () => {
       const board = createBoard()
       spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
@@ -559,7 +676,7 @@ describe('run-daemon-use-case', () => {
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(onNotice).toHaveBeenCalledTimes(1)
+      expect(onNotice).not.toHaveBeenNthCalledWith(2, expect.anything())
     })
 
     it('closes the runs an earlier daemon left open before it ticks', async () => {

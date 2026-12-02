@@ -113,7 +113,7 @@ describe('sweep-leases-use-case', () => {
 
       const strandedRuns = sweepLeases(db, { now, runs: new Map() })
 
-      expect(strandedRuns).toHaveLength(1)
+      expect(strandedRuns).toMatchObject([{ id: runId }])
     })
   })
 
