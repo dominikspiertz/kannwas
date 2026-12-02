@@ -194,14 +194,26 @@ describe('run-daemon-use-case', () => {
       })
       useBoard(board)
 
-      const daemon = runDaemon({ onNotice, projectDir, signal: controller.signal })
+      await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      await expect(daemon).resolves.toEqual({ state: RunDaemonState.Stopped })
       expect(onNotice).toHaveBeenCalledWith({
         level: NoticeLevel.Warn,
         message:
           'Could not release the lock: database is locked. The next "kannwas up" takes it over.',
       })
+    })
+
+    it('still stops when the store is busy as the daemon stops', async () => {
+      const board = createBoard()
+      spyOn(board, 'snapshot').mockImplementationOnce(() => stopAfterThisTick())
+      spyOn(DaemonDataAccess, 'releaseDaemon').mockImplementationOnce(() => {
+        throw new Error('database is locked')
+      })
+      useBoard(board)
+
+      const daemon = runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+      await expect(daemon).resolves.toEqual({ state: RunDaemonState.Stopped })
     })
 
     it('keeps ticking after a tick fails', async () => {
