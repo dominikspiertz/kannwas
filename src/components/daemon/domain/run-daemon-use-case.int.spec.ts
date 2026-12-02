@@ -481,7 +481,7 @@ describe('run-daemon-use-case', () => {
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(snapshot).not.toHaveBeenNthCalledWith(1, projectDir)
+      expect(snapshot).not.toHaveBeenCalled()
     })
 
     it('leaves the lock with the daemon that holds it', async () => {

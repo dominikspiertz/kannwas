@@ -202,7 +202,7 @@ describe('parser', () => {
 
       await runParser({ argv: [...argvPrefix, ...words], commands })
 
-      expect(handler).not.toHaveBeenNthCalledWith(1, expect.anything())
+      expect(handler).not.toHaveBeenCalled()
     })
 
     it.each([
@@ -273,7 +273,7 @@ describe('parser', () => {
 
       await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands })
 
-      expect(handler).not.toHaveBeenNthCalledWith(1, expect.anything())
+      expect(handler).not.toHaveBeenCalled()
     })
 
     it('fails for a command it does not know', async () => {
