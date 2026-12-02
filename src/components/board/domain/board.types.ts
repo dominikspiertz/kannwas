@@ -69,16 +69,16 @@ export interface BoardTicketChange {
 export interface Board {
   name: string
   /**
-   * Present when the board is driven through a program on this machine.
+   * Present when the board is driven through an executable on this machine.
    */
   tool?: BoardTool
   inspectSource: (projectDir: FilePath) => Promise<InspectSourceResult>
   /**
-   * Every ticket on the board. Throws BoardUnavailableError when the source or the program cannot be used.
+   * Every ticket on the board. Throws BoardUnavailableError when the source or the executable cannot be used.
    */
   snapshot: (projectDir: FilePath) => Promise<BoardTicket[]>
   /**
-   * Writes the change to the ticket of the board. Throws BoardUnavailableError when the program
+   * Writes the change to the ticket of the board. Throws BoardUnavailableError when the executable
    * cannot be used or refuses the change.
    */
   updateTicket: (projectDir: FilePath, payload: BoardTicketChange) => Promise<void>

@@ -5,7 +5,7 @@ import { runTool, runToolVersion } from './tool-client'
 
 describe('tool-client', () => {
   describe('runToolVersion', () => {
-    it('returns what the program printed and its exit code', async () => {
+    it('returns what the executable printed and its exit code', async () => {
       const toolVersionRun = await runToolVersion(process.execPath)
 
       expect(toolVersionRun).toEqual({
@@ -28,7 +28,7 @@ describe('tool-client', () => {
       await destroyTempDir(projectDir)
     })
 
-    it('runs the program in the project directory', async () => {
+    it('runs the executable in the project directory', async () => {
       const runToolResult = await runTool({
         args: ['-e', 'console.log(process.cwd())'],
         executable: process.execPath,
@@ -43,7 +43,7 @@ describe('tool-client', () => {
       })
     })
 
-    it('returns the exit code and the error output of a failing program', async () => {
+    it('returns the exit code and the error output of a failing executable', async () => {
       const runToolResult = await runTool({
         args: ['-e', 'process.stderr.write("boom"); process.exit(3)'],
         executable: process.execPath,

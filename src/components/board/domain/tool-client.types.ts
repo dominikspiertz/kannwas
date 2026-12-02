@@ -16,11 +16,11 @@ export interface RunToolInput {
   args: string[]
   executable: string
   /**
-   * Where the program runs. Defaults to the current directory.
+   * Where the executable runs. Defaults to the current directory.
    */
   projectDir?: string
   /**
-   * How long the program may run before it is stopped. Defaults to 30 seconds.
+   * How long the executable may run before it is stopped. Defaults to 30 seconds.
    */
   timeoutMs?: number
 }

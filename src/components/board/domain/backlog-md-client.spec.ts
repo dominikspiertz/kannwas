@@ -34,7 +34,7 @@ describe('backlog-md-client', () => {
       await destroyTempDir(projectDir)
     })
 
-    it('lists the tasks through the program, run in the project directory', async () => {
+    it('lists the tasks through the executable, run in the project directory', async () => {
       const runTool = spyOn(ToolClient, 'runTool')
       runTool.mockResolvedValueOnce({
         exitCode: 0,
@@ -69,14 +69,18 @@ describe('backlog-md-client', () => {
     })
 
     it.each<[string, RunToolResult, string]>([
-      ['a program that cannot start', { hasRun: false, message: 'spawn failed' }, 'spawn failed'],
       [
-        'a program that fails',
+        'an executable that cannot start',
+        { hasRun: false, message: 'spawn failed' },
+        'spawn failed',
+      ],
+      [
+        'an executable that fails',
         { exitCode: 1, hasRun: true, stderr: 'broken\n', stdout: '' },
         'broken',
       ],
       [
-        'a program that fails without a message',
+        'an executable that fails without a message',
         { exitCode: 2, hasRun: true, stderr: '', stdout: '' },
         'exit code 2',
       ],
@@ -178,7 +182,7 @@ describe('backlog-md-client', () => {
       )
     })
 
-    it('throws when the program refuses the change', async () => {
+    it('throws when the executable refuses the change', async () => {
       spyOn(ToolClient, 'runTool').mockResolvedValueOnce({
         ...ranTool,
         exitCode: 1,

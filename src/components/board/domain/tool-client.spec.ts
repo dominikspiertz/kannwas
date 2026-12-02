@@ -3,7 +3,7 @@ import { runTool, runToolVersion } from './tool-client'
 
 describe('tool-client', () => {
   describe('runTool', () => {
-    it('reports a program that cannot start instead of throwing', async () => {
+    it('reports an executable that cannot start instead of throwing', async () => {
       spyOn(Bun, 'spawn').mockImplementationOnce(() => {
         throw new Error('spawn failed')
       })
@@ -15,7 +15,7 @@ describe('tool-client', () => {
   })
 
   describe('runToolVersion', () => {
-    it('reports a program that cannot start instead of throwing', async () => {
+    it('reports an executable that cannot start instead of throwing', async () => {
       spyOn(Bun, 'spawn').mockImplementationOnce(() => {
         throw new Error('spawn failed')
       })

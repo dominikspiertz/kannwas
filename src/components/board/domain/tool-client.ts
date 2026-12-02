@@ -27,7 +27,7 @@ const spawnTool = async ({
 }
 
 /**
- * Runs the program and returns what it printed. A program that cannot start is a result, not a throw.
+ * Runs the executable and returns what it printed. An executable that cannot start is a result, not a throw.
  */
 export const runTool = async (input: RunToolInput): Promise<RunToolResult> => {
   try {

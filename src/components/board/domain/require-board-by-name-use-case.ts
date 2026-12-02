@@ -6,7 +6,7 @@ import type { RequireBoardByNameInput } from './require-board-by-name-use-case.t
 import { requireBoard } from './require-board-use-case'
 
 /**
- * The board the config names, once its program and its source are known to work.
+ * The board the config names, once its executable and its source are known to work.
  */
 export const requireBoardByName = async ({
   name,
