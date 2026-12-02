@@ -267,6 +267,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   `bun test --update-snapshots` — never a string literal or an array of lines.
 - Many inputs to one behaviour are a table: `it.each([[description, input], …])('refuses %s', …)`, one
   `it` body per behaviour — never a `forEach` inside a test. Declare named constants for table numbers.
+- Assert "never called" with `expect(fn).not.toHaveBeenCalled()`; the positive `toHaveBeenCalled()` is
+  banned, use `toHaveBeenNthCalledWith(1, …)`.
 - Assert a thrown error with the matcher: `toThrow(Class)` or `toThrow(expect.objectContaining({ … }))`.
   No `try`/`catch` helpers, no wrapper utilities the test framework already covers.
 - **Time**: `freezeClock()` in `beforeEach` returns the frozen `Date.now()`, `advanceClock(ms)` moves
