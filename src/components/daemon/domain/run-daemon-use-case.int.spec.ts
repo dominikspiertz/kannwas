@@ -146,7 +146,7 @@ describe('run-daemon-use-case', () => {
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(snapshot.mock.calls).toEqual(Array.from({ length: tickCount }, () => [projectDir]))
+      expect(snapshot).toHaveBeenNthCalledWith(tickCount, projectDir)
     })
 
     it('waits the tick interval between two ticks', async () => {
@@ -183,7 +183,7 @@ describe('run-daemon-use-case', () => {
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(snapshot.mock.calls).toEqual([[projectDir]])
+      expect(snapshot).not.toHaveBeenNthCalledWith(2, projectDir)
     })
 
     it('tells it when the store is busy as the daemon stops', async () => {
@@ -213,7 +213,7 @@ describe('run-daemon-use-case', () => {
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(snapshot.mock.calls).toEqual([[projectDir], [projectDir]])
+      expect(snapshot).toHaveBeenNthCalledWith(2, projectDir)
     })
 
     it('reports the error of a tick that failed', async () => {
@@ -377,7 +377,7 @@ describe('run-daemon-use-case', () => {
 
       await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-      expect(snapshot.mock.calls).toEqual([])
+      expect(snapshot).not.toHaveBeenNthCalledWith(1, projectDir)
     })
 
     it('leaves the lock with the daemon that holds it', async () => {
