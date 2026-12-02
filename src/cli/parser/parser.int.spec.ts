@@ -1,8 +1,7 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import * as ClackPrompts from '@clack/prompts'
-import { AppError } from '../../shared/errors'
+import { AppError, CliExitCode } from '../../shared/errors'
 import { runParser } from './parser'
-import { CliExitCode } from './parser.types'
 
 const argvPrefix = ['bun', 'kannwas']
 
@@ -65,7 +64,11 @@ describe('parser', () => {
 
       await runParser({ argv: [...argvPrefix, 'run', 'TASK-7'], commands })
 
-      expect(handler).toHaveBeenCalledWith({ args: { ticket: 'TASK-7' }, options: {} })
+      expect(handler).toHaveBeenCalledWith({
+        args: { ticket: 'TASK-7' },
+        optionalArgs: {},
+        options: {},
+      })
     })
 
     it('keeps an argument that looks like a number as the text it was typed as', async () => {
@@ -74,7 +77,41 @@ describe('parser', () => {
 
       await runParser({ argv: [...argvPrefix, 'run', '007'], commands })
 
-      expect(handler).toHaveBeenCalledWith({ args: { ticket: '007' }, options: {} })
+      expect(handler).toHaveBeenCalledWith({
+        args: { ticket: '007' },
+        optionalArgs: {},
+        options: {},
+      })
+    })
+
+    it('hands the handler an optional argument the person gave, by name', async () => {
+      const handler = spyOn({ run: async () => undefined }, 'run')
+      const commands = { doctor: { args: [], handler, optionalArgs: ['area'] } }
+
+      await runParser({ argv: [...argvPrefix, 'doctor', 'agents'], commands })
+
+      expect(handler).toHaveBeenCalledWith({
+        args: {},
+        optionalArgs: { area: 'agents' },
+        options: {},
+      })
+    })
+
+    it('leaves out an optional argument the person did not give', async () => {
+      const handler = spyOn({ run: async () => undefined }, 'run')
+      const commands = { doctor: { args: [], handler, optionalArgs: ['area'] } }
+
+      await runParser({ argv: [...argvPrefix, 'doctor'], commands })
+
+      expect(handler).toHaveBeenCalledWith({ args: {}, optionalArgs: {}, options: {} })
+    })
+
+    it('fails with the exit code the handler returns', async () => {
+      const commands = { doctor: { args: [], handler: async () => CliExitCode.Failure } }
+
+      const exitCode = await runParser({ argv: [...argvPrefix, 'doctor'], commands })
+
+      expect(exitCode).toBe(CliExitCode.Failure)
     })
 
     it('hands the handler the flags the person gave, by name', async () => {
@@ -88,6 +125,7 @@ describe('parser', () => {
 
       expect(handler).toHaveBeenCalledWith({
         args: { ticket: 'TASK-7' },
+        optionalArgs: {},
         options: { json: true },
       })
     })
@@ -98,7 +136,11 @@ describe('parser', () => {
 
       await runParser({ argv: [...argvPrefix, 'show', 'TASK-7'], commands })
 
-      expect(handler).toHaveBeenCalledWith({ args: { ticket: 'TASK-7' }, options: {} })
+      expect(handler).toHaveBeenCalledWith({
+        args: { ticket: 'TASK-7' },
+        optionalArgs: {},
+        options: {},
+      })
     })
 
     it.each(typos)('fails when %s', async (_, words) => {

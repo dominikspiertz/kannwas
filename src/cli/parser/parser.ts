@@ -1,9 +1,9 @@
 import { log } from '@clack/prompts'
 import type { CAC } from 'cac'
 import { cac } from 'cac'
+import { CliExitCode } from '../../shared/errors'
 import { handleCliError } from '../error-handler'
 import type { CommandDefinition, RunParserInput } from './parser.types'
-import { CliExitCode } from './parser.types'
 
 const refuseTypo = (cli: CAC, message: string) => {
   log.error(message)
@@ -30,9 +30,9 @@ const findFlagTypo = ({ matchedCommand, options }: CAC) => {
 
 const runMatchedCommand = async (cli: CAC) => {
   try {
-    await cli.runMatchedCommand()
+    const exitCode = await cli.runMatchedCommand()
 
-    return CliExitCode.Success
+    return exitCode ?? CliExitCode.Success
   } catch (error) {
     // A missing or surplus argument, or an unknown flag, is the person's typo, not a bug.
     if (error instanceof Error && error.name === 'CACError') {
@@ -43,12 +43,16 @@ const runMatchedCommand = async (cli: CAC) => {
   }
 }
 
-function registerCommand<T extends string>(
+function registerCommand<T extends string, O extends string>(
   cli: CAC,
   name: string,
-  { args, flags = [], handler }: CommandDefinition<T>
+  { args, flags = [], handler, optionalArgs = [] }: CommandDefinition<T, O>
 ) {
-  const usage = [name, ...args.map(argName => `<${argName}>`)].join(' ')
+  const usage = [
+    name,
+    ...args.map(argName => `<${argName}>`),
+    ...optionalArgs.map(argName => `[${argName}]`),
+  ].join(' ')
   const command = cli.command(usage)
 
   for (const { description, flag } of flags) {
@@ -61,20 +65,30 @@ function registerCommand<T extends string>(
       args.map((argName, index) => [argName, `${values[index]}`])
     ) as Record<T, string> // `fromEntries` loses the names, which are the ones in `args`
 
+    const givenOptionalArgs = Object.fromEntries(
+      optionalArgs
+        .map((argName, index) => [argName, values[args.length + index]])
+        .filter(([, value]) => value !== undefined)
+    ) as Partial<Record<O, string>> // `fromEntries` loses the names, which are the ones in `optionalArgs`
+
     const givenOptions = Object.fromEntries(
       command.options
         .filter(({ name: optionName }) => optionName in cli.options)
         .map(({ name: optionName }) => [optionName, cli.options[optionName]])
     )
 
-    await handler({ args: namedArgs, options: givenOptions })
+    return await handler({
+      args: namedArgs,
+      optionalArgs: givenOptionalArgs,
+      options: givenOptions,
+    })
   })
 }
 
-export async function runParser<T extends string>({
+export async function runParser<T extends string, O extends string>({
   argv,
   commands,
-}: RunParserInput<T>): Promise<number> {
+}: RunParserInput<T, O>): Promise<number> {
   const cli = cac('kannwas')
 
   for (const [name, definition] of Object.entries(commands)) {

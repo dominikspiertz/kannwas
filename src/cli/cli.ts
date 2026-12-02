@@ -6,6 +6,7 @@ import {
   upCommand,
 } from '../components/daemon'
 import { initCommand } from '../components/definition'
+import { doctorCommand } from '../components/doctor'
 import { runParser } from './parser'
 
 export const runCli = async () => {
@@ -21,6 +22,11 @@ export const runCli = async () => {
             projectDir,
             ticketExternalId: args.ticket,
           }),
+      },
+      doctor: {
+        args: [],
+        handler: async ({ optionalArgs }) => await doctorCommand({ optionalArgs, projectDir }),
+        optionalArgs: ['area'],
       },
       down: {
         args: [],

@@ -19,6 +19,12 @@ export type { Config, ResolvedConfig } from './config-schema.types'
 export { hashDefinition } from './hash-service'
 export type { HashDefinitionInput } from './hash-service.types'
 export { initProject } from './init-project-use-case'
+export { inspectProject } from './inspect-project-use-case'
+export type {
+  InspectProjectResult,
+  UnadoptedProject,
+} from './inspect-project-use-case.types'
+export { ProjectState } from './inspect-project-use-case.types'
 export { inspectStore } from './inspect-store-use-case'
 export type { InspectStoreResult } from './inspect-store-use-case.types'
 export { StoreState } from './inspect-store-use-case.types'

@@ -1,3 +1,5 @@
+import type { OpenStoreOptions } from '../../../db'
+import type { FilePath } from '../../../shared/utils'
 import { resolveAgentsDir } from '../../../shared/utils'
 import { isAgentsDirBlocked } from './agent-file-client'
 import { ConfigState } from './config.types'
@@ -8,7 +10,14 @@ import { StoreState } from './inspect-store-use-case.types'
 import { listInstanceFiles } from './instance-file-client'
 import { inspectConfig } from './load-config-use-case'
 
-export const inspectProject = async (projectDir: string): Promise<InspectProjectResult> => {
+/**
+ * The state of a project: its config, its store and the folders around them. It never writes, and
+ * with a read-only store it leaves the store file as it is too.
+ */
+export const inspectProject = async (
+  projectDir: FilePath,
+  storeOptions?: OpenStoreOptions
+): Promise<InspectProjectResult> => {
   const configInspection = await inspectConfig(projectDir)
   const hasConfig = configInspection.state === ConfigState.Loaded
   const isConfigMissing = configInspection.state === ConfigState.Missing
@@ -17,7 +26,7 @@ export const inspectProject = async (projectDir: string): Promise<InspectProject
     return configInspection
   }
 
-  const inspectStoreResult = await inspectStore(projectDir)
+  const inspectStoreResult = await inspectStore(projectDir, storeOptions)
 
   if (
     inspectStoreResult.state === StoreState.Locked ||

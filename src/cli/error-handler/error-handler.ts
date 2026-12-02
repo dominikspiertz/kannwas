@@ -1,6 +1,5 @@
 import { log } from '@clack/prompts'
-import { AppError } from '../../shared/errors'
-import { CliExitCode } from '../parser/parser.types'
+import { AppError, CliExitCode } from '../../shared/errors'
 
 /**
  * The one place a command's error is judged: operational errors are told to the person,

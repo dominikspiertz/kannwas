@@ -1,7 +1,6 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import * as ClackPrompts from '@clack/prompts'
-import { AppError } from '../../shared/errors'
-import { CliExitCode } from '../parser/parser.types'
+import { AppError, CliExitCode } from '../../shared/errors'
 import { handleCliError } from './error-handler'
 
 describe('error-handler', () => {

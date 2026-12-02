@@ -94,6 +94,18 @@ describe('inspect-project-use-case', () => {
       expect(inspectionResult).toMatchObject({ state: ConfigState.Loaded })
     })
 
+    it('reads the store while another connection holds the write lock when it is read-only', async () => {
+      await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
+      adoptExistingConfig()
+      const writer = openStore(projectDir)
+      writer.run('BEGIN IMMEDIATE')
+
+      const inspectionResult = await inspectProject(projectDir, { readOnly: true })
+      closeStore(writer)
+
+      expect(inspectionResult).toMatchObject({ state: ConfigState.Loaded })
+    })
+
     it('finds a config without a store unadopted', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
 
