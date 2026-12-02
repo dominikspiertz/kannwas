@@ -28,7 +28,7 @@ export const judgeVersionRun = (
   { exitCode, stderr, stdout }: RanTool
 ): InspectBoardToolResult => {
   if (exitCode !== 0) {
-    const reason = stderr || 'no output'
+    const reason = stderr.trim() || 'no output'
 
     return {
       message: `"--version" exited with code ${exitCode}: ${reason}`,
@@ -40,7 +40,7 @@ export const judgeVersionRun = (
 
   if (!isVersionReadable) {
     return {
-      message: `"--version" printed "${stdout}" instead of a version number`,
+      message: `"--version" printed "${stdout.trim()}" instead of a version number`,
       state: BoardToolState.Broken,
     }
   }

@@ -99,6 +99,38 @@ describe('tool-service', () => {
       })
     })
 
+    it('judges a failing exit broken without the line break the tool ended with', () => {
+      const ranToolVersion: RanTool = {
+        exitCode: failureExitCode,
+        hasRun: true,
+        stderr: 'cannot start\n',
+        stdout: '',
+      }
+
+      const result = judgeVersionRun(tool, toolPath, ranToolVersion)
+
+      expect(result).toEqual({
+        message: '"--version" exited with code 3: cannot start',
+        state: BoardToolState.Broken,
+      })
+    })
+
+    it('judges output that is not a version broken without the line break it ended with', () => {
+      const ranToolVersion: RanTool = {
+        exitCode: 0,
+        hasRun: true,
+        stderr: '',
+        stdout: 'hello there\n',
+      }
+
+      const result = judgeVersionRun(tool, toolPath, ranToolVersion)
+
+      expect(result).toEqual({
+        message: '"--version" printed "hello there" instead of a version number',
+        state: BoardToolState.Broken,
+      })
+    })
+
     it('judges output that is not a version broken and echoes it in full', () => {
       const ranToolVersion: RanTool = {
         exitCode: 0,
