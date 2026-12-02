@@ -3,6 +3,7 @@ import { CliExitCode } from '../../../../shared/errors'
 import { DoctorError } from '../../domain/doctor.errors'
 import { createTestCheckedResult } from '../../domain/doctor.fixtures'
 import { CheckState, DoctorArea } from '../../domain/doctor.types'
+import { formatDoctorReport } from '../../domain/format-doctor-report-service'
 import * as RunDoctorUseCase from '../../domain/run-doctor-use-case'
 import { doctorCommand } from './doctor-command'
 
@@ -18,7 +19,7 @@ describe('doctor-command', () => {
       const runDoctor = spyOn(RunDoctorUseCase, 'runDoctor')
       runDoctor.mockResolvedValueOnce([])
 
-      await doctorCommand({ optionalArgs: { area: DoctorArea.Project }, projectDir })
+      await doctorCommand({ optionalArgs: { area: DoctorArea.Project }, options: {}, projectDir })
 
       expect(runDoctor).toHaveBeenNthCalledWith(1, { area: DoctorArea.Project, projectDir })
     })
@@ -27,14 +28,36 @@ describe('doctor-command', () => {
       const runDoctor = spyOn(RunDoctorUseCase, 'runDoctor')
       runDoctor.mockResolvedValueOnce([])
 
-      await doctorCommand({ optionalArgs: {}, projectDir })
+      await doctorCommand({ optionalArgs: {}, options: {}, projectDir })
 
       expect(runDoctor).toHaveBeenNthCalledWith(1, { area: undefined, projectDir })
     })
 
     it('refuses an area there is none of', async () => {
-      const checkNonsense = doctorCommand({ optionalArgs: { area: 'nonsense' }, projectDir })
+      const checkNonsense = doctorCommand({
+        optionalArgs: { area: 'nonsense' },
+        options: {},
+        projectDir,
+      })
       await expect(checkNonsense).rejects.toThrow(DoctorError)
+    })
+
+    it('prints the results as JSON with --json', async () => {
+      const checkedResults = [createTestCheckedResult()]
+      spyOn(RunDoctorUseCase, 'runDoctor').mockResolvedValueOnce(checkedResults)
+
+      await doctorCommand({ optionalArgs: {}, options: { json: true }, projectDir })
+
+      expect(console.info).toHaveBeenNthCalledWith(1, JSON.stringify(checkedResults, undefined, 2))
+    })
+
+    it('prints the report as text without --json', async () => {
+      const checkedResults = [createTestCheckedResult()]
+      spyOn(RunDoctorUseCase, 'runDoctor').mockResolvedValueOnce(checkedResults)
+
+      await doctorCommand({ optionalArgs: {}, options: {}, projectDir })
+
+      expect(console.info).toHaveBeenNthCalledWith(1, formatDoctorReport(checkedResults))
     })
 
     it('fails when a check failed', async () => {
@@ -42,7 +65,7 @@ describe('doctor-command', () => {
         createTestCheckedResult({ state: CheckState.Failed }),
       ])
 
-      const exitCode = await doctorCommand({ optionalArgs: {}, projectDir })
+      const exitCode = await doctorCommand({ optionalArgs: {}, options: {}, projectDir })
 
       expect(exitCode).toBe(CliExitCode.Failure)
     })
@@ -52,7 +75,7 @@ describe('doctor-command', () => {
         createTestCheckedResult({ state: CheckState.Warning }),
       ])
 
-      const exitCode = await doctorCommand({ optionalArgs: {}, projectDir })
+      const exitCode = await doctorCommand({ optionalArgs: {}, options: {}, projectDir })
 
       expect(exitCode).toBe(CliExitCode.Success)
     })

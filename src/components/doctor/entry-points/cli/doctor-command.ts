@@ -4,9 +4,9 @@ import { CheckState } from '../../domain/doctor.types'
 import { formatDoctorReport } from '../../domain/format-doctor-report-service'
 import { runDoctor } from '../../domain/run-doctor-use-case'
 import type { DoctorCommandInput } from './doctor-command.types'
-import { doctorArgsSchema } from './doctor-command-schema'
+import { doctorArgsSchema, doctorOptionsSchema } from './doctor-command-schema'
 
-export const doctorCommand = async ({ optionalArgs, projectDir }: DoctorCommandInput) => {
+export const doctorCommand = async ({ optionalArgs, options, projectDir }: DoctorCommandInput) => {
   const { data, success } = doctorArgsSchema.safeParse(optionalArgs)
 
   if (!success) {
@@ -14,9 +14,14 @@ export const doctorCommand = async ({ optionalArgs, projectDir }: DoctorCommandI
   }
 
   const { area } = data
+  const { json: shouldPrintJson } = doctorOptionsSchema.parse(options)
   const checkedResults = await runDoctor({ area, projectDir })
 
-  console.info(formatDoctorReport(checkedResults))
+  console.info(
+    shouldPrintJson
+      ? JSON.stringify(checkedResults, undefined, 2)
+      : formatDoctorReport(checkedResults)
+  )
 
   const hasFailedCheck = checkedResults.some(({ state }) => state === CheckState.Failed)
 

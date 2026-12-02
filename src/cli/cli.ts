@@ -25,7 +25,9 @@ export const runCli = async () => {
       },
       doctor: {
         args: [],
-        handler: async ({ optionalArgs }) => await doctorCommand({ optionalArgs, projectDir }),
+        flags: [{ description: 'Print the results as JSON', flag: '--json' }],
+        handler: async ({ optionalArgs, options }) =>
+          await doctorCommand({ optionalArgs, options, projectDir }),
         optionalArgs: ['area'],
       },
       down: {
