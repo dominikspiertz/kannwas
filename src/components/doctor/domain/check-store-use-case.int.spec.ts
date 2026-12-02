@@ -25,7 +25,6 @@ describe('check-store-use-case', () => {
   describe('checkStore', () => {
     it('skips a project that has no store', async () => {
       const checkResult = await checkStore({ projectDir })
-
       expect(checkResult.state).toBe(CheckState.Skipped)
     })
 

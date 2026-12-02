@@ -9,10 +9,11 @@ import { CheckState, DoctorArea } from './doctor.types'
 import { runDoctor } from './run-doctor-use-case'
 
 describe('run-doctor-use-case', () => {
+  let now: number
   let projectDir: FilePath
 
   beforeEach(() => {
-    freezeClock()
+    now = freezeClock()
     projectDir = createTempDir()
   })
 
@@ -22,20 +23,23 @@ describe('run-doctor-use-case', () => {
   })
 
   describe('runDoctor', () => {
-    it('checks the project of a directory with nothing in it as failed', async () => {
+    it('checks a directory with nothing in it as failed and skips what depends on it', async () => {
       const checkedResults = await runDoctor({ projectDir })
 
-      expect(checkedResults).toEqual([
-        expect.objectContaining({
-          area: DoctorArea.Project,
-          id: 'project',
-          state: CheckState.Failed,
-        }),
-        expect.objectContaining({
-          area: DoctorArea.Project,
-          id: 'store',
-          state: CheckState.Skipped,
-        }),
+      expect(checkedResults).toMatchObject([
+        { id: 'project', state: CheckState.Failed },
+        { id: 'store', state: CheckState.Skipped },
+        { id: 'agent-files', state: CheckState.Skipped },
+        { id: 'harnesses', state: CheckState.Skipped },
+      ])
+    })
+
+    it('runs only the checks of the area it is given', async () => {
+      const checkedResults = await runDoctor({ area: DoctorArea.Agents, projectDir })
+
+      expect(checkedResults).toMatchObject([
+        { id: 'agent-files', state: CheckState.Skipped },
+        { id: 'harnesses', state: CheckState.Skipped },
       ])
     })
 
@@ -43,13 +47,13 @@ describe('run-doctor-use-case', () => {
       const board = createTestBoard({
         source: { state: BoardSourceState.Found, statuses: ['To Do', 'Done'] },
       })
-      await initProject({ chooseBoard: async () => board, now: Date.now(), projectDir })
+      await initProject({ chooseBoard: async () => board, now, projectDir })
 
       const checkedResults = await runDoctor({ area: DoctorArea.Project, projectDir })
 
-      expect(checkedResults).toEqual([
-        expect.objectContaining({ id: 'project', state: CheckState.Ok }),
-        expect.objectContaining({ id: 'store', state: CheckState.Ok }),
+      expect(checkedResults).toMatchObject([
+        { id: 'project', state: CheckState.Ok },
+        { id: 'store', state: CheckState.Ok },
       ])
     })
   })

@@ -10,7 +10,6 @@ describe('describe-store-service', () => {
   describe('describeUnusableStore', () => {
     it('skips a store that does not exist yet', () => {
       const checkResult = describeUnusableStore({ state: StoreState.Missing, storeLocation })
-
       expect(checkResult).toEqual({ state: CheckState.Skipped, summary: 'There is no store yet.' })
     })
 
@@ -42,7 +41,6 @@ describe('describe-store-service', () => {
   describe('describeIntegrity', () => {
     it('is ok when SQLite found nothing wrong', () => {
       const checkResult = describeIntegrity([])
-
       expect(checkResult.state).toBe(CheckState.Ok)
     })
 
@@ -51,11 +49,20 @@ describe('describe-store-service', () => {
 
       const checkResult = describeIntegrity([findingLines.join('\n')])
 
-      expect(checkResult).toEqual({
-        fix: 'Restore .kannwas/project.db from a backup.\na\nb\nc\nd\ne',
-        state: CheckState.Failed,
-        summary: 'The store is damaged.',
-      })
+      expect(checkResult).toMatchInlineSnapshot(`
+        {
+          "fix": 
+        "Restore .kannwas/project.db from a backup.
+        a
+        b
+        c
+        d
+        e"
+        ,
+          "state": "failed",
+          "summary": "The store is damaged.",
+        }
+      `)
     })
   })
 })

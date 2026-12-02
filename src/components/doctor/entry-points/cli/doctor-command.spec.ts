@@ -34,7 +34,6 @@ describe('doctor-command', () => {
 
     it('refuses an area there is none of', async () => {
       const checkNonsense = doctorCommand({ optionalArgs: { area: 'nonsense' }, projectDir })
-
       await expect(checkNonsense).rejects.toThrow(DoctorError)
     })
 
