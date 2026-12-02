@@ -226,9 +226,10 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   (`isDaemonRunning`, `hasStageAgent`, `shouldPrintJson`). A switch that tells a callee how to work is
   named for the setting, without a prefix: a key of an `options` object and a flag or config key whose
   name an outside format or library sets (`openDb(path, { readOnly: true })`, `json`, `force`). The
-  test: does `true` describe a thing, or instruct the callee? A switch bound to a variable in a body
-  takes the prefix (`const { json: shouldPrintJson } = …`). Name a function with a verb and its object:
-  `writeKannwasFile`.
+  test: does `true` describe a thing, or instruct the callee? A switch taken from the input of a
+  function or from the output of its schema keeps its name (`({ json, projectDir })`); a boolean the
+  body derives or binds from something else takes the prefix (`const shouldPrintJson = …`). Name a
+  function with a verb and its object: `writeKannwasFile`.
 - Spell words out, except the ones people say: `db`, `id`, `ms`, `pid`, `ttl`, `config`, `repo`,
   `env`, `msg`, `req`, `res`, `tmp`, `cb`, `url`, `uuid`, `json`, `yaml`, `cli`, `api`, `http`, `sql`,
   and `Dir` ending a compound name (`projectDir`).
