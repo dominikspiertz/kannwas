@@ -36,7 +36,6 @@ describe('event-service', () => {
       'stores %s',
       (_description, agentEvent, kind) => {
         const eventPayload = createEventPayload(agentEvent)
-
         expect(eventPayload).toEqual({ kind, payload: JSON.stringify(agentEvent) })
       }
     )

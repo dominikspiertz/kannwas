@@ -82,6 +82,7 @@ describe('route-ticket-on-board-use-case', () => {
       const isRouted = await routeTicketOnBoard(
         createInput({}, { ...boardTicket, status: 'To Do' })
       )
+
       expect(isRouted).toBe(false)
     })
 

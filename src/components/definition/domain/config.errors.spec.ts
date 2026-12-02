@@ -33,7 +33,6 @@ describe('config.errors', () => {
       ],
     ])('explains %s', (_, unusableConfig, message) => {
       const error = new InvalidConfigError(unusableConfig)
-
       expect(error.message).toBe(message)
     })
 

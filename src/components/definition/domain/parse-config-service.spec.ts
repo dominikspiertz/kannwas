@@ -30,7 +30,6 @@ describe('parse-config-service', () => {
       ['only comments', '# nothing here\n'],
     ])('reports a file with %s as empty', (_, text) => {
       const result = parseConfig(text)
-
       expect(result).toEqual({ state: ConfigState.Empty })
     })
 
@@ -45,7 +44,6 @@ describe('parse-config-service', () => {
       ['a version that is not an integer', 'version: one\n'],
     ])('reports %s as invalid', (_, text) => {
       const result = parseConfig(text)
-
       expect(result.state).toBe(ConfigState.Invalid)
     })
 
@@ -95,6 +93,7 @@ describe('parse-config-service', () => {
   describe('parseConfigFile', () => {
     it('names the file of a config that does not parse', () => {
       const result = parseConfigFile({ path: '/project/.kannwas/config.yaml', text: 'stages: [\n' })
+
       expect(result).toMatchObject({
         path: '/project/.kannwas/config.yaml',
         state: ConfigState.Invalid,

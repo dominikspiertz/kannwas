@@ -6,19 +6,16 @@ describe('doctor-command-schema', () => {
   describe('doctorCommandSchema', () => {
     it('accepts an area doctor has', () => {
       const { data } = doctorCommandSchema.safeParse({ area: DoctorArea.Board })
-
       expect(data).toEqual({ area: DoctorArea.Board, json: false })
     })
 
     it('accepts no area', () => {
       const { data } = doctorCommandSchema.safeParse({})
-
       expect(data).toEqual({ json: false })
     })
 
     it('takes the JSON flag as given', () => {
       const { data } = doctorCommandSchema.safeParse({ json: true })
-
       expect(data).toEqual({ json: true })
     })
 

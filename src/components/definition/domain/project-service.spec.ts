@@ -10,7 +10,6 @@ describe('project-service', () => {
       ['a half initialized project', ProjectState.HalfInitialized],
     ])('accepts %s', (_, state) => {
       const canInitialize = canInitializeProject({ state })
-
       expect(canInitialize).toBe(true)
     })
 

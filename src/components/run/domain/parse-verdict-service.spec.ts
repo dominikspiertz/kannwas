@@ -17,7 +17,6 @@ describe('parse-verdict-service', () => {
   describe('parseVerdict', () => {
     it('reads the verdict with the route of the ticket', () => {
       const message = fence(JSON.stringify({ ...verdictBlock, route_to: 'style' }))
-
       expect(parseVerdict(message)).toMatchObject({ verdict: { routeTo: 'style' } })
     })
 

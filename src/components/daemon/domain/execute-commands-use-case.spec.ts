@@ -60,7 +60,6 @@ describe('execute-commands-use-case', () => {
 
     it('does nothing when no command waits', () => {
       const executeCommandsResult = execute()
-
       expect(executeCommandsResult).toEqual([])
     })
 

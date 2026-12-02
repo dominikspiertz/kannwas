@@ -125,7 +125,6 @@ describe('init.errors', () => {
       ['a newer config version', { state: ConfigState.Future, version: 99 }, 'format version 99'],
     ] as const)('names %s', (_, inspectionResult, expectedText) => {
       const { message } = new InitError({ inspectionResult, problem: InitProblem.Refused })
-
       expect(message).toContain(expectedText)
     })
 

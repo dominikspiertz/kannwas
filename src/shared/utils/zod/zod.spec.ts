@@ -70,7 +70,6 @@ describe('zod', () => {
       ['hours', '2h'],
     ])('accepts %s', (_, text) => {
       const { success: isDuration } = durationSchema.safeParse(text)
-
       expect(isDuration).toBe(true)
     })
 
@@ -81,7 +80,6 @@ describe('zod', () => {
       ['words', 'soon', 'not a positive duration'],
     ])('refuses %s', (_, text, message) => {
       const { error: durationError } = durationSchema.safeParse(text)
-
       expect(durationError?.issues[0]?.message).toContain(message)
     })
   })

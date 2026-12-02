@@ -96,7 +96,6 @@ describe('run-service', () => {
       ],
     ])('leaves the ticket of %s in the right status', (_, outcome, stopReason, status) => {
       const classified = classifyTicketStatus({ outcome, stopReason })
-
       expect(classified).toBe(status)
     })
   })
@@ -119,7 +118,6 @@ describe('run-service', () => {
       ['no message', null, 'error: '],
     ])('masks what varies in %s', (_, error, key) => {
       const failureKey = createFailureKey(createTestRun({ error, stopReason: RunStopReason.Error }))
-
       expect(failureKey).toBe(key)
     })
 

@@ -68,7 +68,6 @@ describe('sweep-leases-use-case', () => {
 
     it('says the session stopped at the last heartbeat and the run closed now', () => {
       sweepLeases(db, { now, runs: new Map() })
-
       expect(findRunById(db, runId)).toMatchObject({ closedAt: now, stoppedAt: lastHeartbeat })
     })
 
@@ -147,7 +146,6 @@ describe('sweep-leases-use-case', () => {
 
     it('closes the run of a lease that has not expired as stranded', () => {
       sweepAbandonedLeases(db)
-
       expect(findRunById(db, runId)).toMatchObject({ stopReason: RunStopReason.Stranded })
     })
 

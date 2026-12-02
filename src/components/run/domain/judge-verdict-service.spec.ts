@@ -46,19 +46,16 @@ describe('judge-verdict-service', () => {
 
       it('goes where the agent routes it, over a stage', () => {
         const judgment = judge(createVerdict({ routeTo: 'doing' }))
-
         expect(judgment.stage).toEqual({ id: 'doing', label: 'Doing' })
       })
 
       it('waits for a person after the last stage', () => {
         const judgment = judge(createVerdict(), { stageId: 'style' })
-
         expect(judgment.ticketStatus).toBe(TicketStatus.AwaitingHuman)
       })
 
       it('does not count a rework', () => {
         const judgment = judge(createVerdict(), { reworkCount: 1 })
-
         expect(judgment.reworkCount).toBe(1)
       })
     })
@@ -77,13 +74,11 @@ describe('judge-verdict-service', () => {
 
       it('goes where the agent routes it', () => {
         const judgment = judge({ ...rework, routeTo: 'style' })
-
         expect(judgment.stage?.id).toBe('style')
       })
 
       it('waits for a person when there is no stage before', () => {
         const judgment = judge(rework, { stageId: 'doing' })
-
         expect(judgment.ticketStatus).toBe(TicketStatus.AwaitingHuman)
       })
 
@@ -98,19 +93,16 @@ describe('judge-verdict-service', () => {
 
       it('still goes back at the last rework the cap allows', () => {
         const judgment = judge(rework, { reworkCount: maxReworks - 1 })
-
         expect(judgment.stage?.id).toBe('doing')
       })
 
       it('keeps the ticket in its stage past the cap', () => {
         const judgment = judge(rework, { reworkCount: maxReworks })
-
         expect(judgment.stage).toBeUndefined()
       })
 
       it('says why a person decides', () => {
         const judgment = judge(rework, { reworkCount: maxReworks })
-
         expect(judgment.reason).toContain(`more than ${maxReworks} times`)
       })
     })
@@ -120,7 +112,6 @@ describe('judge-verdict-service', () => {
       ['a question', VerdictKind.Question, TicketStatus.AwaitingHuman],
     ])('holds %s in its stage', (_description, kind, ticketStatus) => {
       const judgment = judge(createVerdict({ verdict: kind }))
-
       expect(judgment).toMatchObject({ outcome: RunOutcome.Halted, ticketStatus })
     })
 

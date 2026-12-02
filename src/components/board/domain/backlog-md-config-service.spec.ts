@@ -18,6 +18,7 @@ describe('backlog-md-config-service', () => {
       ['a file that is not a mapping', '- a\n- b\n', 'config: Invalid input'],
     ])('refuses %s', (_, configText, expectedMessage) => {
       const result = parseBacklogMdConfig(configText)
+
       expect(result).toEqual({
         message: expect.stringContaining(expectedMessage),
         state: BacklogMdConfigState.Invalid,

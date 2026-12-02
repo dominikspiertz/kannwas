@@ -41,7 +41,6 @@ describe('run.errors', () => {
       ],
     ] as const)('says what is wrong with %j', (failure, message) => {
       const error = new RunStartError(failure)
-
       expect(error.message).toBe(message)
     })
 
