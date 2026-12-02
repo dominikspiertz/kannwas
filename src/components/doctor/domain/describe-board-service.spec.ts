@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'bun:test'
+import { describeBoardNotFound } from './describe-board-service'
+import { CheckState } from './doctor.types'
+import { ConfiguredBoardState } from './find-configured-board-use-case.types'
+
+describe('describe-board-service', () => {
+  describe('describeBoardNotFound', () => {
+    it('skips while the config does not load', () => {
+      const checkResult = describeBoardNotFound({ state: ConfiguredBoardState.ConfigUnusable })
+      expect(checkResult).toMatchObject({ state: CheckState.Skipped })
+    })
+
+    it('fails and names a board that Kannwas cannot drive', () => {
+      const checkResult = describeBoardNotFound({
+        boardName: 'jira',
+        state: ConfiguredBoardState.Unknown,
+      })
+
+      expect(checkResult).toEqual({
+        state: CheckState.Failed,
+        summary: 'The config names the board "jira", which Kannwas cannot drive.',
+      })
+    })
+  })
+})

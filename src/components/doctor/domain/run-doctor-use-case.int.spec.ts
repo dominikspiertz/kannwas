@@ -31,6 +31,8 @@ describe('run-doctor-use-case', () => {
         { id: 'store', state: CheckState.Skipped },
         { id: 'agent-files', state: CheckState.Skipped },
         { id: 'harnesses', state: CheckState.Skipped },
+        { id: 'board-tool', state: CheckState.Skipped },
+        { id: 'board-source', state: CheckState.Skipped },
       ])
     })
 
@@ -40,6 +42,15 @@ describe('run-doctor-use-case', () => {
       expect(checkedResults).toMatchObject([
         { id: 'agent-files', state: CheckState.Skipped },
         { id: 'harnesses', state: CheckState.Skipped },
+      ])
+    })
+
+    it('runs only the board checks for the area board', async () => {
+      const checkedResults = await runDoctor({ area: DoctorArea.Board, projectDir })
+
+      expect(checkedResults).toMatchObject([
+        { id: 'board-tool', state: CheckState.Skipped },
+        { id: 'board-source', state: CheckState.Skipped },
       ])
     })
 

@@ -1,4 +1,6 @@
 import { checkAgentFiles } from './check-agent-files-use-case'
+import { checkBoardSource } from './check-board-source-use-case'
+import { checkBoardTool } from './check-board-tool-use-case'
 import { checkHarnesses } from './check-harnesses-use-case'
 import { checkProject } from './check-project-use-case'
 import { checkStore } from './check-store-use-case'
@@ -13,4 +15,6 @@ export const checks: Check[] = [
   { area: DoctorArea.Project, id: 'store', run: checkStore },
   { area: DoctorArea.Agents, id: 'agent-files', run: checkAgentFiles },
   { area: DoctorArea.Agents, id: 'harnesses', run: checkHarnesses },
+  { area: DoctorArea.Board, id: 'board-tool', run: checkBoardTool },
+  { area: DoctorArea.Board, id: 'board-source', run: checkBoardSource },
 ]
