@@ -1,5 +1,7 @@
+import { Database } from 'bun:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import type { FilePath } from '../../../shared/utils'
+import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import {
   checkStoreIntegrity,
@@ -13,12 +15,15 @@ import {
 
 describe('store', () => {
   let projectDir: FilePath
+  let now: number
 
   beforeEach(() => {
+    now = freezeClock()
     projectDir = createTempDir()
   })
 
   afterEach(async () => {
+    restoreClock()
     await destroyTempDir(projectDir)
   })
 
@@ -50,7 +55,7 @@ describe('store', () => {
       await Bun.write(`${projectDir}/.kannwas/keep`, '')
       const store = openStore(projectDir)
 
-      migrateStore(store)
+      await migrateStore(store)
       const tableNames = store.$client
         .query<{ name: string }, []>("select name from sqlite_master where type = 'table'")
         .all()
@@ -58,6 +63,73 @@ describe('store', () => {
       closeStore(store)
 
       expect(tableNames).toContain('definition')
+    })
+
+    it('takes no backup of a store that has no migration yet', async () => {
+      await Bun.write(`${projectDir}/.kannwas/keep`, '')
+      const store = openStore(projectDir)
+
+      await migrateStore(store)
+      closeStore(store)
+      const hasBackup = await Bun.file(
+        `${projectDir}/.kannwas/backups/project.db.${now}.bak`
+      ).exists()
+
+      expect(hasBackup).toBe(false)
+    })
+
+    it('takes no backup when no migration is pending', async () => {
+      await Bun.write(`${projectDir}/.kannwas/keep`, '')
+      const store = openStore(projectDir)
+      await migrateStore(store)
+
+      await migrateStore(store)
+      closeStore(store)
+      const hasBackup = await Bun.file(
+        `${projectDir}/.kannwas/backups/project.db.${now}.bak`
+      ).exists()
+
+      expect(hasBackup).toBe(false)
+    })
+
+    describe('with a migration pending on a store that holds data', () => {
+      let store: Awaited<ReturnType<typeof openStore>>
+
+      beforeEach(async () => {
+        await Bun.write(`${projectDir}/.kannwas/keep`, '')
+        store = openStore(projectDir)
+        await migrateStore(store)
+        // The store looks as if it was migrated before the newest migration existed.
+        store.$client.run('UPDATE __drizzle_migrations SET created_at = 0')
+      })
+
+      afterEach(() => {
+        closeStore(store)
+      })
+
+      it('takes a backup before it applies the migration', async () => {
+        // Applying the migration again fails on the tables it made, which the backup outlives.
+        await Promise.allSettled([migrateStore(store)])
+        const hasBackup = await Bun.file(
+          `${projectDir}/.kannwas/backups/project.db.${now}.bak`
+        ).exists()
+
+        expect(hasBackup).toBe(true)
+      })
+
+      it('takes a backup that holds the tables of the store', async () => {
+        await Promise.allSettled([migrateStore(store)])
+        const backup = new Database(`${projectDir}/.kannwas/backups/project.db.${now}.bak`, {
+          readonly: true,
+        })
+        const tableNames = backup
+          .query<{ name: string }, []>("select name from sqlite_master where type = 'table'")
+          .all()
+          .map(({ name }) => name)
+        backup.close()
+
+        expect(tableNames).toContain('definition')
+      })
     })
   })
 
@@ -106,6 +178,7 @@ describe('store', () => {
       await expect(removal).rejects.toThrow(expect.objectContaining({ code: 'ENOTDIR' }))
     })
   })
+
   describe('checkStoreIntegrity', () => {
     const bytesPerPage = 4096
     const damagedPageNumbers = [2, 3, 4]
@@ -115,7 +188,7 @@ describe('store', () => {
     const createMigratedStore = async () => {
       await Bun.write(`${projectDir}/.kannwas/keep`, '')
       const store = openStore(projectDir)
-      migrateStore(store)
+      await migrateStore(store)
       // leave every page in the store file, where the damage below lands
       store.$client.run('PRAGMA wal_checkpoint')
 

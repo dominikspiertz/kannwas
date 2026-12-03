@@ -1,1 +1,1 @@
-export { migrate } from './migrate'
+export { migrate, shouldBackupBeforeMigrate } from './migrate'

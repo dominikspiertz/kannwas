@@ -14,9 +14,9 @@ describe('open-store-use-case', () => {
 
     const openProjectStore = async () => openStore(projectDir, await inspectStore(projectDir))
 
-    const createStoreFile = () => {
+    const createStoreFile = async () => {
       const store = Db.openStore(projectDir)
-      Db.migrateStore(store)
+      await Db.migrateStore(store)
 
       return store
     }
@@ -31,7 +31,7 @@ describe('open-store-use-case', () => {
     })
 
     it('opens a store that was migrated', async () => {
-      Db.closeStore(createStoreFile())
+      Db.closeStore(await createStoreFile())
 
       const store = await openProjectStore()
 
@@ -70,7 +70,7 @@ describe('open-store-use-case', () => {
     })
 
     it('refuses a store another process holds', async () => {
-      const holder = createStoreFile()
+      const holder = await createStoreFile()
       holder.$client.run('BEGIN EXCLUSIVE')
 
       const openHeld = openProjectStore()

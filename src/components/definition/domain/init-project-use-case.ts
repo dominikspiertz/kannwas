@@ -28,11 +28,17 @@ import { canInitializeProject } from './project-service'
 import { createStages } from './stage-service'
 import { readSystemPromptFile } from './system-prompt-file-client'
 
-const setupStore = ({ configText, now, projectDir, agentFiles, systemPrompt }: SetupStoreInput) => {
+const setupStore = async ({
+  configText,
+  now,
+  projectDir,
+  agentFiles,
+  systemPrompt,
+}: SetupStoreInput) => {
   const store = openStore(projectDir)
 
   try {
-    migrateStore(store)
+    await migrateStore(store)
     const adoptConfigResult = adoptConfig(store, { agentFiles, configText, now, systemPrompt })
 
     // The config was just rendered and names no agent, so a refusal is a defect, not a user error.
@@ -117,7 +123,7 @@ export const initProject = async ({
   const { written } = await writeInitFiles({ configText, instanceEntries, projectDir })
 
   try {
-    setupStore({ agentFiles, configText, now, projectDir, systemPrompt })
+    await setupStore({ agentFiles, configText, now, projectDir, systemPrompt })
   } catch (error) {
     await abortInit({ cause: error, instanceEntries, projectDir, written })
   }

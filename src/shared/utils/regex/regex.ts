@@ -24,6 +24,11 @@ export const threeDashLinePattern = /^---$/gmu
 export const trailingStopPattern = /\.$/u
 
 /**
+ * The last part of a path: the file or folder it names.
+ */
+export const lastPathSegmentPattern = /[^/]+$/u
+
+/**
  * A parenthesised part at the end of a text, from its first opening parenthesis on.
  */
 export const trailingParenthesesPattern = /\(.*\)$/u

@@ -198,7 +198,7 @@ describe('init-project-use-case', () => {
     it('initializes when a store exists but holds no definition yet', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
       const store = openStore(projectDir)
-      migrateStore(store)
+      await migrateStore(store)
       closeStore(store)
 
       const initialization = await initProject({ chooseBoard, now, projectDir })
@@ -326,7 +326,7 @@ describe('init-project-use-case', () => {
     it('keeps a store that existed before when the setup fails', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
       const store = openStore(projectDir)
-      migrateStore(store)
+      await migrateStore(store)
       closeStore(store)
       spyOn(Db, 'openStore').mockImplementationOnce(() => {
         throw new Error('disk full')

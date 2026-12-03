@@ -96,11 +96,11 @@ const loadDaemonSettings = async (projectDir: RunDaemonInput['projectDir']) => {
 
 // Brings the store up to date, takes the lock of the project, and closes what a dead daemon left.
 // The answer is the daemon that holds the lock when it is another one.
-const bootstrapDaemon = (
+const bootstrapDaemon = async (
   store: Store,
   { onNotice, pid, projectDir, ttl }: BootstrapDaemonInput
-): Daemon | undefined => {
-  migrateStore(store)
+): Promise<Daemon | undefined> => {
+  await migrateStore(store)
 
   const { daemon, state } = acquireDaemonLock(store, { now: Date.now(), pid, ttl })
 
@@ -138,7 +138,7 @@ export const runDaemon = async ({
   let nextTickAt = Date.now()
 
   try {
-    const runningDaemon = bootstrapDaemon(store, { onNotice, pid, projectDir, ttl })
+    const runningDaemon = await bootstrapDaemon(store, { onNotice, pid, projectDir, ttl })
 
     if (runningDaemon) {
       return { daemon: runningDaemon, state: RunDaemonState.AlreadyRunning }

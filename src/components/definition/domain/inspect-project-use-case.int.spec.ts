@@ -20,10 +20,10 @@ describe('inspect-project-use-case', () => {
     let projectDir: FilePath
     let now: number
 
-    const adoptExistingConfig = () => {
+    const adoptExistingConfig = async () => {
       const store = openStore(projectDir)
 
-      migrateStore(store)
+      await migrateStore(store)
       adoptConfig(store, { agentFiles: [], configText, now, systemPrompt: testSystemPrompt })
       closeStore(store)
     }
@@ -54,7 +54,7 @@ describe('inspect-project-use-case', () => {
     it('finds a store without a definition half initialized', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
       const store = openStore(projectDir)
-      migrateStore(store)
+      await migrateStore(store)
       closeStore(store)
 
       const inspectionResult = await inspectProject(projectDir)
@@ -64,7 +64,7 @@ describe('inspect-project-use-case', () => {
 
     it('finds a missing config with an adopted definition in the store damaged', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
-      adoptExistingConfig()
+      await adoptExistingConfig()
 
       const inspectionResult = await inspectProject(projectDir)
 
@@ -87,7 +87,7 @@ describe('inspect-project-use-case', () => {
 
     it('finds a config with an adopted definition in the store loaded', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
-      adoptExistingConfig()
+      await adoptExistingConfig()
 
       const inspectionResult = await inspectProject(projectDir)
 
@@ -96,7 +96,7 @@ describe('inspect-project-use-case', () => {
 
     it('reads the store while another connection holds the write lock when it is read-only', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
-      adoptExistingConfig()
+      await adoptExistingConfig()
       const writer = openStore(projectDir)
       writer.run('BEGIN IMMEDIATE')
 
@@ -117,7 +117,7 @@ describe('inspect-project-use-case', () => {
     it('finds a config with a store that holds no definition unadopted', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, configText)
       const store = openStore(projectDir)
-      migrateStore(store)
+      await migrateStore(store)
       closeStore(store)
 
       const inspectionResult = await inspectProject(projectDir)

@@ -16,9 +16,9 @@ describe('inspect-store-use-case', () => {
     let projectDir: FilePath
     let now: number
 
-    const createMigratedStore = () => {
+    const createMigratedStore = async () => {
       const store = openStore(projectDir)
-      migrateStore(store)
+      await migrateStore(store)
 
       return store
     }
@@ -48,7 +48,7 @@ describe('inspect-store-use-case', () => {
     })
 
     it('calls a migrated store without a definition ready', async () => {
-      closeStore(createMigratedStore())
+      closeStore(await createMigratedStore())
 
       const inspection = await inspectStore(projectDir)
 
@@ -56,7 +56,7 @@ describe('inspect-store-use-case', () => {
     })
 
     it('hands over the definition a ready store holds', async () => {
-      const store = createMigratedStore()
+      const store = await createMigratedStore()
       const configText = renderConfigFile({
         board: { adapter: createTestConfig().board.adapter },
         stages: createTestConfig().stages,
@@ -81,7 +81,7 @@ describe('inspect-store-use-case', () => {
     })
 
     it('calls a store another connection holds locked', async () => {
-      const holder = createMigratedStore()
+      const holder = await createMigratedStore()
       holder.$client.run('BEGIN EXCLUSIVE')
 
       const inspection = await inspectStore(projectDir)
