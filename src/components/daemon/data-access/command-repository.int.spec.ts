@@ -21,51 +21,57 @@ describe('command-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('creates a command that is then dequeued', () => {
-    const payload = createTestCommand()
+  describe('createCommand', () => {
+    it('creates a command that is then dequeued', () => {
+      const payload = createTestCommand()
 
-    createCommand(db, payload)
-    const dequeued = dequeueNextCommand(db, now)
+      createCommand(db, payload)
+      const dequeued = dequeueNextCommand(db, now)
 
-    expect(dequeued).toEqual({ ...payload, consumedAt: now })
+      expect(dequeued).toEqual({ ...payload, consumedAt: now })
+    })
   })
 
-  it('dequeues the oldest unconsumed command first', () => {
-    const older = createTestCommand({ createdAt: now - 2 * msBetweenCommands })
-    const newer = createTestCommand({ createdAt: now - msBetweenCommands })
+  describe('dequeueNextCommand', () => {
+    it('dequeues the oldest unconsumed command first', () => {
+      const older = createTestCommand({ createdAt: now - 2 * msBetweenCommands })
+      const newer = createTestCommand({ createdAt: now - msBetweenCommands })
 
-    createCommand(db, newer)
-    createCommand(db, older)
-    const dequeued = dequeueNextCommand(db, now)
+      createCommand(db, newer)
+      createCommand(db, older)
+      const dequeued = dequeueNextCommand(db, now)
 
-    expect(dequeued).toEqual({ ...older, consumedAt: now })
+      expect(dequeued).toEqual({ ...older, consumedAt: now })
+    })
+
+    it('never dequeues the same command twice', () => {
+      const payload = createTestCommand()
+      const firstClaim = now
+      const secondClaim = advanceClock(msBetweenCommands)
+
+      createCommand(db, payload)
+      dequeueNextCommand(db, firstClaim)
+      const second = dequeueNextCommand(db, secondClaim)
+
+      expect(second).toBeUndefined()
+    })
+
+    it('dequeues nothing when the queue is empty', () => {
+      const dequeued = dequeueNextCommand(db, now)
+      expect(dequeued).toBeUndefined()
+    })
   })
 
-  it('never dequeues the same command twice', () => {
-    const payload = createTestCommand()
-    const firstClaim = now
-    const secondClaim = advanceClock(msBetweenCommands)
+  describe('recordCommandError', () => {
+    it('records an error on a command after it fails', () => {
+      const payload = createTestCommand()
+      const error = 'board adapter unreachable'
 
-    createCommand(db, payload)
-    dequeueNextCommand(db, firstClaim)
-    const second = dequeueNextCommand(db, secondClaim)
+      createCommand(db, payload)
+      dequeueNextCommand(db, now)
+      const recorded = recordCommandError(db, payload.id, error)
 
-    expect(second).toBeUndefined()
-  })
-
-  it('records an error on a command after it fails', () => {
-    const payload = createTestCommand()
-    const error = 'board adapter unreachable'
-
-    createCommand(db, payload)
-    dequeueNextCommand(db, now)
-    const recorded = recordCommandError(db, payload.id, error)
-
-    expect(recorded).toEqual({ ...payload, consumedAt: now, error })
-  })
-
-  it('dequeues nothing when the queue is empty', () => {
-    const dequeued = dequeueNextCommand(db, now)
-    expect(dequeued).toBeUndefined()
+      expect(recorded).toEqual({ ...payload, consumedAt: now, error })
+    })
   })
 })

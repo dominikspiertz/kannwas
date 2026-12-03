@@ -13,36 +13,38 @@ describe('migrations', () => {
     migrate(drizzle(db))
   })
 
-  it('creates every table with the STRICT option', () => {
-    const result = db
-      .query(`
-        SELECT name
-        FROM pragma_table_list
-        WHERE type = 'table'
-          AND strict = 0
-          AND name NOT LIKE 'sqlite_%'
-          AND name != '__drizzle_migrations'
-      `)
-      .all()
+  describe('migrate', () => {
+    it('creates every table with the STRICT option', () => {
+      const result = db
+        .query(`
+          SELECT name
+          FROM pragma_table_list
+          WHERE type = 'table'
+            AND strict = 0
+            AND name NOT LIKE 'sqlite_%'
+            AND name != '__drizzle_migrations'
+        `)
+        .all()
 
-    expect(result).toEqual([])
-  })
+      expect(result).toEqual([])
+    })
 
-  it('passes an integrity check', () => {
-    const result = db.query<{ integrity_check: string }, []>('PRAGMA integrity_check').get()
-    expect(result?.integrity_check).toBe('ok')
-  })
+    it('passes an integrity check', () => {
+      const result = db.query<{ integrity_check: string }, []>('PRAGMA integrity_check').get()
+      expect(result?.integrity_check).toBe('ok')
+    })
 
-  it('drops the redundant rowid b-tree on lease and event', () => {
-    const result = db
-      .query(`
-        SELECT name
-        FROM pragma_table_list
-        WHERE wr = 1
-        ORDER BY name
-      `)
-      .all()
+    it('drops the redundant rowid b-tree on lease and event', () => {
+      const result = db
+        .query(`
+          SELECT name
+          FROM pragma_table_list
+          WHERE wr = 1
+          ORDER BY name
+        `)
+        .all()
 
-    expect(result).toEqual([{ name: 'event' }, { name: 'lease' }])
+      expect(result).toEqual([{ name: 'event' }, { name: 'lease' }])
+    })
   })
 })

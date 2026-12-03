@@ -5,30 +5,23 @@ import { createTestDefinition } from './definition.fixtures'
 import { adoptDefinition, findCurrentDefinition } from './definition-repository'
 
 describe('definition-repository', () => {
+  const msBetweenAdoptions = 1000
+
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
+  let now: number
 
   beforeEach(() => {
     ;({ db, tempDir } = createDb())
+    now = freezeClock()
   })
 
   afterEach(async () => {
+    restoreClock()
     await destroyDb({ db, tempDir })
   })
 
-  describe('adopt and current', () => {
-    const msBetweenAdoptions = 1000
-
-    let now: number
-
-    beforeEach(() => {
-      now = freezeClock()
-    })
-
-    afterEach(() => {
-      restoreClock()
-    })
-
+  describe('adoptDefinition', () => {
     it('adopts a new definition, which is then the current one', () => {
       const payload = createTestDefinition({ adoptedAt: now, firstSeenAt: now })
 
@@ -70,7 +63,9 @@ describe('definition-repository', () => {
 
       expect(current).toEqual({ ...first, adoptedAt: rollbackAdoptedAt })
     })
+  })
 
+  describe('findCurrentDefinition', () => {
     it('finds no current definition before anything was adopted', () => {
       const current = findCurrentDefinition(db)
       expect(current).toBeUndefined()

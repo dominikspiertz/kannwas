@@ -17,26 +17,30 @@ describe('board-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('saves board state that is then read back', () => {
-    const payload = createTestBoardState()
+  describe('saveBoardState', () => {
+    it('saves board state that is then read back', () => {
+      const payload = createTestBoardState()
 
-    saveBoardState(db, payload)
-    const found = getBoardState(db)
+      saveBoardState(db, payload)
+      const found = getBoardState(db)
 
-    expect(found).toEqual(payload)
+      expect(found).toEqual(payload)
+    })
+
+    it('replaces the previous state rather than keeping a second row', () => {
+      saveBoardState(db, createTestBoardState())
+      saveBoardState(db, createTestBoardState())
+
+      const [result] = db.select({ count: count() }).from(board).all()
+
+      expect(result?.count).toBe(1)
+    })
   })
 
-  it('replaces the previous state rather than keeping a second row', () => {
-    saveBoardState(db, createTestBoardState())
-    saveBoardState(db, createTestBoardState())
-
-    const [result] = db.select({ count: count() }).from(board).all()
-
-    expect(result?.count).toBe(1)
-  })
-
-  it('returns nothing when no board state has ever been saved', () => {
-    const found = getBoardState(db)
-    expect(found).toBeUndefined()
+  describe('getBoardState', () => {
+    it('returns nothing when no board state has ever been saved', () => {
+      const found = getBoardState(db)
+      expect(found).toBeUndefined()
+    })
   })
 })

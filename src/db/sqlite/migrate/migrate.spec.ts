@@ -12,14 +12,16 @@ describe('migrate', () => {
     spyOn(Migrator, 'migrate').mockImplementation(migrateFn)
   })
 
-  it('calls drizzle migrate with the resolved migrations folder', async () => {
-    const { migrate } = await import('./migrate')
-    const db = drizzle(new Database(':memory:'))
+  describe('migrate', () => {
+    it('calls drizzle migrate with the resolved migrations folder', async () => {
+      const { migrate } = await import('./migrate')
+      const db = drizzle(new Database(':memory:'))
 
-    migrate(db)
+      migrate(db)
 
-    expect(migrateFn).toHaveBeenNthCalledWith(1, db, {
-      migrationsFolder: `${import.meta.dir}/../migrations`,
+      expect(migrateFn).toHaveBeenNthCalledWith(1, db, {
+        migrationsFolder: `${import.meta.dir}/../migrations`,
+      })
     })
   })
 })

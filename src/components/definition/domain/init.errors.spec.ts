@@ -97,9 +97,7 @@ describe('init.errors', () => {
 
       expect(error.cause).toBe(cause)
     })
-  })
 
-  describe('InitError for a refusal', () => {
     it.each([
       [
         'a file in place of the agents folder',
@@ -123,7 +121,7 @@ describe('init.errors', () => {
       ],
       ['an empty config', { state: ConfigState.Empty }, 'The config file is empty.'],
       ['a newer config version', { state: ConfigState.Future, version: 99 }, 'format version 99'],
-    ] as const)('names %s', (_, inspectionResult, expectedText) => {
+    ] as const)('names %s in a refusal', (_, inspectionResult, expectedText) => {
       const { message } = new InitError({ inspectionResult, problem: InitProblem.Refused })
       expect(message).toContain(expectedText)
     })

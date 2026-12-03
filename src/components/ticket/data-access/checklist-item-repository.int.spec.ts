@@ -31,45 +31,52 @@ describe('checklist-item-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('creates a checklist item that is then found by its ticket', () => {
-    const checklistItem = createTestChecklistItem({ ticketId: ticket.id })
+  describe('createChecklistItem', () => {
+    it('creates a checklist item that is then found by its ticket', () => {
+      const checklistItem = createTestChecklistItem({ ticketId: ticket.id })
 
-    createChecklistItem(db, checklistItem)
-    const found = findChecklistItemsByTicketId(db, ticket.id)
+      createChecklistItem(db, checklistItem)
+      const found = findChecklistItemsByTicketId(db, ticket.id)
 
-    expect(found).toEqual([checklistItem])
+      expect(found).toEqual([checklistItem])
+    })
   })
 
-  it('orders checklist items by ordinal rather than insertion order', () => {
-    const second = createTestChecklistItem({ ordinal: 2, ticketId: ticket.id })
-    const first = createTestChecklistItem({ ordinal: 1, ticketId: ticket.id })
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findChecklistItemsByTicketId', () => {
+    it('orders checklist items by ordinal rather than insertion order', () => {
+      const second = createTestChecklistItem({ ordinal: 2, ticketId: ticket.id })
+      const first = createTestChecklistItem({ ordinal: 1, ticketId: ticket.id })
 
-    createChecklistItem(db, second)
-    createChecklistItem(db, first)
-    const found = findChecklistItemsByTicketId(db, ticket.id)
+      createChecklistItem(db, second)
+      createChecklistItem(db, first)
+      const found = findChecklistItemsByTicketId(db, ticket.id)
 
-    expect(found).toEqual([first, second])
+      expect(found).toEqual([first, second])
+    })
+
+    it('finds no checklist items for a ticket that has none', () => {
+      const found = findChecklistItemsByTicketId(db, 'missing')
+      expect(found).toEqual([])
+    })
   })
 
-  it('satisfies a checklist item, recording which run ticked it', () => {
-    const checklistItem = createTestChecklistItem({ ticketId: ticket.id })
+  describe('satisfyChecklistItem', () => {
+    it('satisfies a checklist item, recording which run ticked it', () => {
+      const checklistItem = createTestChecklistItem({ ticketId: ticket.id })
 
-    createChecklistItem(db, checklistItem)
-    const definitionPayload = createTestDefinition()
-    adoptDefinition(db, definitionPayload)
-    const run = createRun(
-      db,
-      createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
-    )
+      createChecklistItem(db, checklistItem)
+      const definitionPayload = createTestDefinition()
+      adoptDefinition(db, definitionPayload)
+      const run = createRun(
+        db,
+        createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
+      )
 
-    const update = { satisfiedAt: now, satisfiedByRun: run.id }
-    const satisfied = satisfyChecklistItem(db, checklistItem.id, update)
+      const update = { satisfiedAt: now, satisfiedByRun: run.id }
+      const satisfied = satisfyChecklistItem(db, checklistItem.id, update)
 
-    expect(satisfied).toEqual({ ...checklistItem, ...update })
-  })
-
-  it('finds no checklist items for a ticket that has none', () => {
-    const found = findChecklistItemsByTicketId(db, 'missing')
-    expect(found).toEqual([])
+      expect(satisfied).toEqual({ ...checklistItem, ...update })
+    })
   })
 })

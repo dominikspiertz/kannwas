@@ -33,44 +33,52 @@ describe('event-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('creates an event that is then found by its run', () => {
-    const payload = createTestEvent({ runId })
+  describe('createEvent', () => {
+    it('creates an event that is then found by its run', () => {
+      const payload = createTestEvent({ runId })
 
-    createEvent(db, payload)
-    const found = findEventsByRunId(db, runId)
+      createEvent(db, payload)
+      const found = findEventsByRunId(db, runId)
 
-    expect(found).toEqual([payload])
+      expect(found).toEqual([payload])
+    })
   })
 
-  it('orders events by sequence rather than insertion order', () => {
-    const second = createTestEvent({ runId, seq: 2 })
-    const first = createTestEvent({ runId, seq: 1 })
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findEventsByRunId', () => {
+    it('orders events by sequence rather than insertion order', () => {
+      const second = createTestEvent({ runId, seq: 2 })
+      const first = createTestEvent({ runId, seq: 1 })
 
-    createEvent(db, second)
-    createEvent(db, first)
-    const found = findEventsByRunId(db, runId)
+      createEvent(db, second)
+      createEvent(db, first)
+      const found = findEventsByRunId(db, runId)
 
-    expect(found).toEqual([first, second])
+      expect(found).toEqual([first, second])
+    })
+
+    it('finds no events for a run that never had one', () => {
+      const found = findEventsByRunId(db, 'missing')
+      expect(found).toEqual([])
+    })
   })
 
-  it('finds an event of a run by its kind', () => {
-    const payload = createTestEvent({ kind: EventKind.ToolDenied, runId })
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findEventByRunIdAndKind', () => {
+    it('finds an event of a run by its kind', () => {
+      const payload = createTestEvent({ kind: EventKind.ToolDenied, runId })
 
-    createEvent(db, payload)
-    const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
+      createEvent(db, payload)
+      const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
 
-    expect(found).toEqual(payload)
-  })
+      expect(found).toEqual(payload)
+    })
 
-  it('finds no event of a kind the run never had', () => {
-    createEvent(db, createTestEvent({ kind: EventKind.Message, runId }))
-    const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
+    it('finds no event of a kind the run never had', () => {
+      createEvent(db, createTestEvent({ kind: EventKind.Message, runId }))
+      const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
 
-    expect(found).toBeUndefined()
-  })
-
-  it('finds no events for a run that never had one', () => {
-    const found = findEventsByRunId(db, 'missing')
-    expect(found).toEqual([])
+      expect(found).toBeUndefined()
+    })
   })
 })

@@ -44,129 +44,144 @@ describe('lease-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('claims a lease for a run', () => {
-    const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
+  describe('claimLease', () => {
+    it('claims a lease for a run', () => {
+      const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
 
-    const claimed = claimLease(db, payload)
+      const claimed = claimLease(db, payload)
 
-    expect(claimed).toEqual(payload)
-  })
-
-  it('refuses a second lease on the same ticket', () => {
-    const first = createTestLease({ runId: run.id, ticketId: run.ticketId })
-
-    claimLease(db, first)
-    const definitionPayload = createTestDefinition()
-    adoptDefinition(db, definitionPayload)
-    const secondTicket = createTicket(db, createTestTicket())
-    const secondRun = createRun(
-      db,
-      createTestRun({ definitionHash: definitionPayload.hash, ticketId: secondTicket.id })
-    )
-
-    const second = createTestLease({ runId: secondRun.id, ticketId: run.ticketId })
-    const claimSecond = () => claimLease(db, second)
-
-    expect(claimSecond).toThrow('UNIQUE constraint failed: lease.ticket_id')
-  })
-
-  it('finds the lease a ticket holds', () => {
-    const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
-
-    claimLease(db, payload)
-    const found = findLeaseByTicketId(db, run.ticketId)
-
-    expect(found).toEqual(payload)
-  })
-
-  it('finds nothing for a ticket with no lease', () => {
-    const found = findLeaseByTicketId(db, run.ticketId)
-    expect(found).toBeUndefined()
-  })
-
-  it('releases a lease, removing it', () => {
-    const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
-
-    claimLease(db, payload)
-    const released = releaseLease(db, run.id)
-
-    expect(released).toEqual(payload)
-  })
-
-  it('renews the heartbeat and expiry', () => {
-    const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
-    const update = { expiresAt: now + msLeaseTtl, lastHeartbeat: now }
-
-    claimLease(db, payload)
-    const renewed = renewLease(db, run.id, update)
-
-    expect(renewed).toEqual({ ...payload, ...update })
-  })
-
-  it('removes only the lease that is past its expiry', () => {
-    const stale = createTestLease({
-      expiresAt: now - msLeaseTtl,
-      runId: run.id,
-      ticketId: run.ticketId,
+      expect(claimed).toEqual(payload)
     })
 
-    const definitionPayload = createTestDefinition()
-    adoptDefinition(db, definitionPayload)
-    const liveTicket = createTicket(db, createTestTicket())
-    const liveRun = createRun(
-      db,
-      createTestRun({ definitionHash: definitionPayload.hash, ticketId: liveTicket.id })
-    )
+    it('refuses a second lease on the same ticket', () => {
+      const first = createTestLease({ runId: run.id, ticketId: run.ticketId })
 
-    const live = createTestLease({
-      expiresAt: now + msLeaseTtl,
-      runId: liveRun.id,
-      ticketId: liveRun.ticketId,
+      claimLease(db, first)
+      const definitionPayload = createTestDefinition()
+      adoptDefinition(db, definitionPayload)
+      const secondTicket = createTicket(db, createTestTicket())
+      const secondRun = createRun(
+        db,
+        createTestRun({ definitionHash: definitionPayload.hash, ticketId: secondTicket.id })
+      )
+
+      const second = createTestLease({ runId: secondRun.id, ticketId: run.ticketId })
+      const claimSecond = () => claimLease(db, second)
+
+      expect(claimSecond).toThrow('UNIQUE constraint failed: lease.ticket_id')
     })
-    claimLease(db, stale)
-    claimLease(db, live)
-    const expired = removeExpiredLeases(db, now)
-
-    expect(expired).toEqual([stale])
   })
 
-  it('finds the leases past their expiry', () => {
-    const stale = createTestLease({
-      expiresAt: now - msLeaseTtl,
-      runId: run.id,
-      ticketId: run.ticketId,
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findLeaseByTicketId', () => {
+    it('finds the lease a ticket holds', () => {
+      const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
+
+      claimLease(db, payload)
+      const found = findLeaseByTicketId(db, run.ticketId)
+
+      expect(found).toEqual(payload)
     })
-    claimLease(db, stale)
 
-    const expired = findExpiredLeases(db, now)
-
-    expect(expired).toEqual([stale])
+    it('finds nothing for a ticket with no lease', () => {
+      const found = findLeaseByTicketId(db, run.ticketId)
+      expect(found).toBeUndefined()
+    })
   })
 
-  it('leaves the leases past their expiry in place', () => {
-    const stale = createTestLease({
-      expiresAt: now - msLeaseTtl,
-      runId: run.id,
-      ticketId: run.ticketId,
+  describe('releaseLease', () => {
+    it('releases a lease, removing it', () => {
+      const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
+
+      claimLease(db, payload)
+      const released = releaseLease(db, run.id)
+
+      expect(released).toEqual(payload)
     })
-    claimLease(db, stale)
-
-    findExpiredLeases(db, now)
-    const found = findLeaseByTicketId(db, run.ticketId)
-
-    expect(found).toEqual(stale)
   })
 
-  it('finds every lease, expired or not', () => {
-    const live = createTestLease({
-      expiresAt: now + msLeaseTtl,
-      runId: run.id,
-      ticketId: run.ticketId,
+  describe('renewLease', () => {
+    it('renews the heartbeat and expiry', () => {
+      const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
+      const update = { expiresAt: now + msLeaseTtl, lastHeartbeat: now }
+
+      claimLease(db, payload)
+      const renewed = renewLease(db, run.id, update)
+
+      expect(renewed).toEqual({ ...payload, ...update })
     })
-    claimLease(db, live)
+  })
 
-    const leases = findLeases(db)
+  describe('removeExpiredLeases', () => {
+    it('removes only the lease that is past its expiry', () => {
+      const stale = createTestLease({
+        expiresAt: now - msLeaseTtl,
+        runId: run.id,
+        ticketId: run.ticketId,
+      })
 
-    expect(leases).toEqual([live])
+      const definitionPayload = createTestDefinition()
+      adoptDefinition(db, definitionPayload)
+      const liveTicket = createTicket(db, createTestTicket())
+      const liveRun = createRun(
+        db,
+        createTestRun({ definitionHash: definitionPayload.hash, ticketId: liveTicket.id })
+      )
+
+      const live = createTestLease({
+        expiresAt: now + msLeaseTtl,
+        runId: liveRun.id,
+        ticketId: liveRun.ticketId,
+      })
+      claimLease(db, stale)
+      claimLease(db, live)
+      const expired = removeExpiredLeases(db, now)
+
+      expect(expired).toEqual([stale])
+    })
+  })
+
+  describe('findExpiredLeases', () => {
+    it('finds the leases past their expiry', () => {
+      const stale = createTestLease({
+        expiresAt: now - msLeaseTtl,
+        runId: run.id,
+        ticketId: run.ticketId,
+      })
+      claimLease(db, stale)
+
+      const expired = findExpiredLeases(db, now)
+
+      expect(expired).toEqual([stale])
+    })
+
+    it('leaves the leases past their expiry in place', () => {
+      const stale = createTestLease({
+        expiresAt: now - msLeaseTtl,
+        runId: run.id,
+        ticketId: run.ticketId,
+      })
+      claimLease(db, stale)
+
+      findExpiredLeases(db, now)
+      const found = findLeaseByTicketId(db, run.ticketId)
+
+      expect(found).toEqual(stale)
+    })
+  })
+
+  describe('findLeases', () => {
+    it('finds every lease, expired or not', () => {
+      const live = createTestLease({
+        expiresAt: now + msLeaseTtl,
+        runId: run.id,
+        ticketId: run.ticketId,
+      })
+      claimLease(db, live)
+
+      const leases = findLeases(db)
+
+      expect(leases).toEqual([live])
+    })
   })
 })

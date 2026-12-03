@@ -21,74 +21,87 @@ describe('ticket-repository', () => {
     await destroyDb({ db, tempDir })
   })
 
-  it('creates a ticket that is then found by its id', () => {
-    const payload = createTestTicket()
+  describe('createTicket', () => {
+    it('creates a ticket that is then found by its id', () => {
+      const payload = createTestTicket()
 
-    createTicket(db, payload)
-    const found = findTicketById(db, payload.id)
+      createTicket(db, payload)
+      const found = findTicketById(db, payload.id)
 
-    expect(found).toEqual(payload)
+      expect(found).toEqual(payload)
+    })
   })
 
-  it('finds no ticket for an id that was never created', () => {
-    const found = findTicketById(db, 'missing')
-    expect(found).toBeUndefined()
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findTicketById', () => {
+    it('finds no ticket for an id that was never created', () => {
+      const found = findTicketById(db, 'missing')
+      expect(found).toBeUndefined()
+    })
   })
 
-  it('finds a ticket by the id its board gave it', () => {
-    const payload = createTestTicket()
-    createTicket(db, payload)
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findTicketByExternalId', () => {
+    it('finds a ticket by the id its board gave it', () => {
+      const payload = createTestTicket()
+      createTicket(db, payload)
 
-    const found = findTicketByExternalId(db, payload.externalId)
+      const found = findTicketByExternalId(db, payload.externalId)
 
-    expect(found).toEqual(payload)
+      expect(found).toEqual(payload)
+    })
+
+    it('finds no ticket for an external id that was never linked', () => {
+      const found = findTicketByExternalId(db, 'TASK-0')
+      expect(found).toBeUndefined()
+    })
+
+    it('finds a ticket by an id that differs from the one its board gave it only in case', () => {
+      const payload = createTestTicket({ externalId: 'TASK-7' })
+      createTicket(db, payload)
+
+      const found = findTicketByExternalId(db, 'task-7')
+
+      expect(found).toEqual(payload)
+    })
+
+    it('finds no ticket for an id that is only part of one', () => {
+      createTicket(db, createTestTicket({ externalId: 'TASK-7' }))
+
+      const found = findTicketByExternalId(db, '7')
+
+      expect(found).toBeUndefined()
+    })
   })
 
-  it('finds no ticket for an external id that was never linked', () => {
-    const found = findTicketByExternalId(db, 'TASK-0')
-    expect(found).toBeUndefined()
+  describe('updateTicket', () => {
+    it('updates only the columns it is given', () => {
+      const payload = createTestTicket({ stageId: 'doing' })
+      createTicket(db, payload)
+
+      const updated = updateTicket(db, payload.id, { stageId: 'test' })
+
+      expect(updated).toEqual({ ...payload, stageId: 'test' })
+    })
+
+    it('returns nothing for a ticket that was never created', () => {
+      const updated = updateTicket(db, 'missing', { stageId: 'test' })
+      expect(updated).toBeUndefined()
+    })
   })
 
-  it('finds a ticket by an id that differs from the one its board gave it only in case', () => {
-    const payload = createTestTicket({ externalId: 'TASK-7' })
-    createTicket(db, payload)
+  // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+  describe('findTicketsByStageIds', () => {
+    it('finds the tickets that stand in the given stages, oldest first', () => {
+      const newer = createTestTicket({ createdAt: 2000, stageId: 'doing' })
+      const older = createTestTicket({ createdAt: 1000, stageId: 'review' })
+      createTicket(db, newer)
+      createTicket(db, older)
+      createTicket(db, createTestTicket({ stageId: 'done' }))
 
-    const found = findTicketByExternalId(db, 'task-7')
+      const found = findTicketsByStageIds(db, ['doing', 'review'])
 
-    expect(found).toEqual(payload)
-  })
-
-  it('finds no ticket for an id that is only part of one', () => {
-    createTicket(db, createTestTicket({ externalId: 'TASK-7' }))
-
-    const found = findTicketByExternalId(db, '7')
-
-    expect(found).toBeUndefined()
-  })
-
-  it('updates only the columns it is given', () => {
-    const payload = createTestTicket({ stageId: 'doing' })
-    createTicket(db, payload)
-
-    const updated = updateTicket(db, payload.id, { stageId: 'test' })
-
-    expect(updated).toEqual({ ...payload, stageId: 'test' })
-  })
-
-  it('returns nothing for a ticket that was never created', () => {
-    const updated = updateTicket(db, 'missing', { stageId: 'test' })
-    expect(updated).toBeUndefined()
-  })
-
-  it('finds the tickets that stand in the given stages, oldest first', () => {
-    const newer = createTestTicket({ createdAt: 2000, stageId: 'doing' })
-    const older = createTestTicket({ createdAt: 1000, stageId: 'review' })
-    createTicket(db, newer)
-    createTicket(db, older)
-    createTicket(db, createTestTicket({ stageId: 'done' }))
-
-    const found = findTicketsByStageIds(db, ['doing', 'review'])
-
-    expect(found).toEqual([older, newer])
+      expect(found).toEqual([older, newer])
+    })
   })
 })
