@@ -2,7 +2,13 @@ telemetry = false
 
 [test]
 coverage = true
-coveragePathIgnorePatterns = ["src/db/sqlite/schema/**", "src/**/*.fixtures.ts"]
+# paths.ts and migrate.ts choose a path by whether the process is a compiled binary, a branch `bun test` cannot take
+coveragePathIgnorePatterns = [
+  "src/db/sqlite/schema/**",
+  "src/**/*.fixtures.ts",
+  "src/shared/utils/paths/paths.ts",
+  "src/db/sqlite/migrate/migrate.ts",
+]
 coverageReporter = ["text", "lcov"]
 coverageThreshold = { lines = 0.99, functions = 0.99 }
 preload = ["./src/setup-tests.ts"]
