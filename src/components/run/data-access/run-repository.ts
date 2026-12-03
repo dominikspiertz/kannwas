@@ -1,7 +1,8 @@
-import { and, count, desc, eq, isNull } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, isNull } from 'drizzle-orm'
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import type { Run } from '../../../db/sqlite'
 import { RunOutcome, run } from '../../../db/sqlite'
+import type { RunFilter } from './run-repository.types'
 
 export const createRun = (db: BunSQLiteDatabase, payload: typeof run.$inferInsert) =>
   db.insert(run).values(payload).returning().get()
@@ -75,3 +76,31 @@ export const countRunsByTicketIdAndStageId = (
     .from(run)
     .where(and(eq(run.ticketId, ticketId), eq(run.stageId, stageId)))
     .get()
+
+export const findRunMeasures = (
+  db: BunSQLiteDatabase,
+  { agent, definitionHash, stageId, startedFrom, ticketId }: RunFilter
+) =>
+  db
+    .select({
+      agent: run.agent,
+      closedAt: run.closedAt,
+      id: run.id,
+      outcome: run.outcome,
+      stageId: run.stageId,
+      startedAt: run.startedAt,
+      stoppedAt: run.stoppedAt,
+      stopReason: run.stopReason,
+    })
+    .from(run)
+    .where(
+      and(
+        agent ? eq(run.agent, agent) : undefined,
+        definitionHash ? eq(run.definitionHash, definitionHash) : undefined,
+        stageId ? eq(run.stageId, stageId) : undefined,
+        startedFrom ? gte(run.startedAt, startedFrom) : undefined,
+        ticketId ? eq(run.ticketId, ticketId) : undefined
+      )
+    )
+    .orderBy(asc(run.startedAt), asc(run.id))
+    .all()

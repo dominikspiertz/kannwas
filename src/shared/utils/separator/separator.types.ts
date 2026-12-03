@@ -5,10 +5,12 @@
 export const Separator = {
   BlankLine: '\n\n',
   Comma: ', ',
+  Dash: '-',
   Middot: ' · ',
   Newline: '\n',
   Semicolon: '; ',
   Space: ' ',
+  TwoSpaces: '  ',
 } as const
 
 export type Separator = (typeof Separator)[keyof typeof Separator]

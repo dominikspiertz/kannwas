@@ -1,22 +1,5 @@
-import prettyMs from 'pretty-ms'
+import { formatColumns, formatDuration, Separator } from '../../../shared/utils'
 import type { TicketDetails, TicketDetailsRun } from './ticket-details.types'
-
-const formatDuration = (ms: number) => prettyMs(ms, { secondsDecimalDigits: 0 })
-
-/**
- * Indented lines with every column as wide as its widest cell. Only the last column holds free
- * text; the others hold labels, kinds and durations, whose length is their width.
- */
-const formatColumns = (rows: string[][]) =>
-  rows.map(row => {
-    const cells = row.map((cell, index) =>
-      index === row.length - 1
-        ? cell
-        : cell.padEnd(Math.max(...rows.map(otherRow => otherRow[index]?.length ?? 0)))
-    )
-
-    return `  ${cells.join('  ')}`
-  })
 
 const formatTicketLines = ({
   externalId,
@@ -72,5 +55,7 @@ export const formatTicketDetails = (ticketDetails: TicketDetails) => {
   const { run, condition } = ticketDetails
   const runLines = run ? [...formatRunLines(run), '', ...formatEventLines(run)] : ['No run yet.']
 
-  return [...formatTicketLines(ticketDetails), '', condition, '', ...runLines].join('\n')
+  return [...formatTicketLines(ticketDetails), '', condition, '', ...runLines].join(
+    Separator.Newline
+  )
 }

@@ -15,5 +15,7 @@ export {
   findLatestRunByTicketId,
   findOpenRunsByTicketId,
   findRunById,
+  findRunMeasures,
   stopRun,
 } from './run-repository'
+export type { RunFilter, RunMeasure } from './run-repository.types'

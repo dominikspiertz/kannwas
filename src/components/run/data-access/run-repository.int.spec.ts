@@ -16,6 +16,7 @@ import {
   findLatestRunByTicketId,
   findOpenRunsByTicketId,
   findRunById,
+  findRunMeasures,
   stopRun,
 } from './run-repository'
 
@@ -207,6 +208,93 @@ describe('run-repository', () => {
       const found = findLatestRunByTicketId(db, ticket.id)
 
       expect(found).toBeUndefined()
+    })
+  })
+
+  describe('findRunMeasures', () => {
+    it('finds every run for no filter, oldest first', () => {
+      const oldestFirstRuns = [secondOffsetMs, firstOffsetMs].map(offsetMs =>
+        createTestRun({ definitionHash, startedAt: now - offsetMs, ticketId: ticket.id })
+      )
+
+      for (const run of oldestFirstRuns.toReversed()) {
+        createRun(db, run)
+      }
+      const found = findRunMeasures(db, {})
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual(oldestFirstRuns.map(({ id }) => id))
+    })
+
+    it('finds only the runs of the ticket', () => {
+      const otherTicket = createTicket(db, createTestTicket())
+      const run = createTestRun({ definitionHash, ticketId: ticket.id })
+      createRun(db, run)
+      createRun(db, createTestRun({ definitionHash, ticketId: otherTicket.id }))
+
+      const found = findRunMeasures(db, { ticketId: ticket.id })
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual([run.id])
+    })
+
+    it('finds only the runs of the stage and the agent', () => {
+      const run = createTestRun({
+        agent: 'coder',
+        definitionHash,
+        stageId: 'doing',
+        ticketId: ticket.id,
+      })
+
+      createRun(db, run)
+
+      createRun(
+        db,
+        createTestRun({ agent: 'coder', definitionHash, stageId: 'test', ticketId: ticket.id })
+      )
+
+      createRun(
+        db,
+        createTestRun({ agent: 'tester', definitionHash, stageId: 'doing', ticketId: ticket.id })
+      )
+
+      const found = findRunMeasures(db, { agent: 'coder', stageId: 'doing' })
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual([run.id])
+    })
+
+    it('finds only the runs that started at or after the time', () => {
+      const run = createTestRun({
+        definitionHash,
+        startedAt: now - firstOffsetMs,
+        ticketId: ticket.id,
+      })
+
+      createRun(db, run)
+
+      createRun(
+        db,
+        createTestRun({ definitionHash, startedAt: now - thirdOffsetMs, ticketId: ticket.id })
+      )
+
+      const found = findRunMeasures(db, { startedFrom: now - secondOffsetMs })
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual([run.id])
+    })
+
+    it('finds only the runs of the definition', () => {
+      const otherDefinition = createTestDefinition()
+      adoptDefinition(db, otherDefinition)
+      const run = createTestRun({ definitionHash: otherDefinition.hash, ticketId: ticket.id })
+      createRun(db, run)
+      createRun(db, createTestRun({ definitionHash, ticketId: ticket.id }))
+
+      const found = findRunMeasures(db, { definitionHash: otherDefinition.hash })
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual([run.id])
     })
   })
 })

@@ -4,6 +4,8 @@ import {
   runCommand,
   showCommand,
   showCommandSchema,
+  statsCommand,
+  statsCommandSchema,
   ticketCommandSchema,
   upCommand,
 } from '../components/daemon'
@@ -51,6 +53,26 @@ export const runCli = async () => {
         handler: async ({ json, ticket }) =>
           await showCommand({ json, projectDir, ticketExternalId: ticket }),
         schema: showCommandSchema,
+      }),
+      stats: defineCommand({
+        args: [],
+        flags: [
+          { description: 'Print the counts as JSON', flag: '--json' },
+          {
+            description: 'Only runs of this ticket, by its id on the board',
+            flag: '--ticket <ticket>',
+          },
+          { description: 'Only runs in this stage', flag: '--stage <stage>' },
+          { description: 'Only runs of this agent', flag: '--agent <agent>' },
+          { description: 'Only runs under this definition hash', flag: '--definition <hash>' },
+          {
+            description: 'Only runs that started within this long, such as 12h or 30d. Default: 7d',
+            flag: '--since <duration>',
+          },
+          { description: 'Runs of all time, without the 7d window', flag: '--all' },
+        ],
+        handler: async values => await statsCommand({ ...values, projectDir }),
+        schema: statsCommandSchema,
       }),
       up: defineCommand({
         args: [],

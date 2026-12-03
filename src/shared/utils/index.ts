@@ -1,6 +1,7 @@
 export * from './app'
 export * from './error'
 export * from './file'
+export * from './format'
 export * from './ids'
 export * from './paths'
 export * from './process'
