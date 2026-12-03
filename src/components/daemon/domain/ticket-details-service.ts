@@ -1,6 +1,6 @@
 import type { Event, Run } from '../../../db'
 import { EventKind } from '../../../db'
-import { whitespacePattern } from '../../../shared/utils'
+import { Separator, whitespacePattern } from '../../../shared/utils'
 import type { TicketDetailsEvent, TicketDetailsRun } from './ticket-details.types'
 import { eventPayloadSchema } from './ticket-details-schema'
 
@@ -37,7 +37,7 @@ export const summarizeRun = (
   { agent, attempt, closedAt, error, id, outcome, stageId, startedAt, stopReason }: Run,
   now: number
 ): Omit<TicketDetailsRun, 'events'> => {
-  const [firstErrorLine] = (error ?? '').split('\n')
+  const [firstErrorLine] = (error ?? '').split(Separator.Newline)
 
   return {
     ...(firstErrorLine ? { firstErrorLine } : {}),

@@ -1,3 +1,4 @@
+import { Separator } from '../../../shared/utils'
 import type { InspectProjectResult } from '../../definition'
 import { ConfigState, InvalidConfigError, ProjectState } from '../../definition'
 import type { CheckResult } from './doctor.types'
@@ -49,7 +50,7 @@ export const describeProject = (inspectionResult: InspectProjectResult): CheckRe
       }
     case ConfigState.Invalid:
       return {
-        fix: describeConfigProblems(inspectionResult).join('\n'),
+        fix: describeConfigProblems(inspectionResult).join(Separator.Newline),
         state: CheckState.Failed,
         summary: 'The config file has problems.',
       }

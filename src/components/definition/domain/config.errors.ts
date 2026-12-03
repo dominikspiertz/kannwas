@@ -1,4 +1,5 @@
 import { AppError } from '../../../shared/errors'
+import { Separator } from '../../../shared/utils'
 import type { UnusableConfig } from './config.types'
 import { ConfigState } from './config.types'
 import { configVersion } from './config-schema'
@@ -11,7 +12,7 @@ export class InvalidConfigError extends AppError {
       case ConfigState.Missing:
         return 'There is no Kannwas config in this project. Run "kannwas init" to create one.'
       case ConfigState.Ambiguous:
-        return `Both config.yaml and config.yml exist, so Kannwas cannot tell which one to use. Remove one of them: ${unusableConfig.paths.join(', ')}`
+        return `Both config.yaml and config.yml exist, so Kannwas cannot tell which one to use. Remove one of them: ${unusableConfig.paths.join(Separator.Comma)}`
       case ConfigState.Unreadable:
         return `Kannwas cannot read the config file ${unusableConfig.path}: ${unusableConfig.message}`
       case ConfigState.Empty:
@@ -26,7 +27,7 @@ export class InvalidConfigError extends AppError {
           ? `config file ${unusableConfig.path}`
           : 'config file'
 
-        return `The ${configFile} has problems:\n${problems.join('\n')}`
+        return `The ${configFile} has problems:\n${problems.join(Separator.Newline)}`
       }
       default:
         return unusableConfig satisfies never

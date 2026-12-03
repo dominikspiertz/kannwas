@@ -1,3 +1,4 @@
+import { Separator } from '../../../shared/utils'
 import type { InspectStoreResult, ReadyStore } from '../../definition'
 import { StoreState } from '../../definition'
 import type { CheckResult } from './doctor.types'
@@ -42,10 +43,12 @@ export const describeIntegrity = (findings: string[]): CheckResult => {
     return { state: CheckState.Ok, summary: 'The store passes the integrity check of SQLite.' }
   }
 
-  const findingLines = findings.flatMap(finding => finding.split('\n')).filter(line => line !== '')
+  const findingLines = findings
+    .flatMap(finding => finding.split(Separator.Newline))
+    .filter(line => line !== '')
 
   return {
-    fix: [restoreHint, ...findingLines.slice(0, maxFindingLines)].join('\n'),
+    fix: [restoreHint, ...findingLines.slice(0, maxFindingLines)].join(Separator.Newline),
     state: CheckState.Failed,
     summary: 'The store is damaged.',
   }

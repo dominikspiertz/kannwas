@@ -1,4 +1,5 @@
 import { AppError } from '../../../shared/errors'
+import { Separator } from '../../../shared/utils'
 import { InvalidConfigError } from './config.errors'
 import type { InitErrorInput, RefusedInit, StoreFailedInit } from './init.types'
 import { InitProblem } from './init.types'
@@ -40,7 +41,7 @@ export class InitError extends AppError {
       return `${failure} Nothing was changed. Fix the problem and run "kannwas init" again.`
     }
 
-    return `${failure} It could not undo its changes either: ${rollbackCause.message}. Remove these entries Kannwas created and run "kannwas init" again: ${createdEntries.join(', ')}.`
+    return `${failure} It could not undo its changes either: ${rollbackCause.message}. Remove these entries Kannwas created and run "kannwas init" again: ${createdEntries.join(Separator.Comma)}.`
   }
 
   static describe(input: InitErrorInput) {

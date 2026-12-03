@@ -1,3 +1,4 @@
+import { Separator } from '../../../shared/utils'
 import type { Board, InspectSourceResult } from '../../board'
 import { BoardProblem, BoardSourceState, BoardUnavailableError } from '../../board'
 import type { CheckResult } from './doctor.types'
@@ -14,7 +15,7 @@ export const describeBoardSource = (
     case BoardSourceState.Found:
       return {
         state: CheckState.Ok,
-        summary: `${boardName} is found with the statuses ${inspectSourceResult.statuses.join(', ')}.`,
+        summary: `${boardName} is found with the statuses ${inspectSourceResult.statuses.join(Separator.Comma)}.`,
       }
     case BoardSourceState.Missing:
       return {

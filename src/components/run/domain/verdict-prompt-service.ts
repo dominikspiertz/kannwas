@@ -1,3 +1,4 @@
+import { Separator } from '../../../shared/utils'
 import { VerdictKind } from './verdict.types'
 import type { CreateVerdictPromptInput } from './verdict-prompt-service.types'
 
@@ -28,7 +29,7 @@ export const createVerdictPrompt = ({ stageId, stages }: CreateVerdictPromptInpu
   const otherStageIds = stages
     .filter(({ id }) => id !== stageId)
     .map(({ id }) => `\`${id}\``)
-    .join(', ')
+    .join(Separator.Comma)
 
   return [
     `Your work on the stage \`${stageId}\` is over. Now reply with ONLY the block below, filled in. Write nothing before or after it and use no tool.`,
@@ -38,7 +39,7 @@ export const createVerdictPrompt = ({ stageId, stages }: CreateVerdictPromptInpu
       ...Object.entries(verdictDescriptions).map(
         ([kind, description]) => `- \`${kind}\`: ${description}`
       ),
-    ].join('\n'),
+    ].join(Separator.Newline),
     `Only to send the ticket somewhere other than the default, add \`"route_to"\` with one of these stage ids: ${otherStageIds}. Otherwise leave it out.`,
-  ].join('\n\n')
+  ].join(Separator.BlankLine)
 }

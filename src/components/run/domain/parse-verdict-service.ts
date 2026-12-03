@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { Separator } from '../../../shared/utils'
 import type { ParseVerdictResult } from './parse-verdict-service.types'
 import { VerdictState } from './verdict.types'
 import { verdictTextSchema } from './verdict-schema'
@@ -49,7 +50,7 @@ export const parseVerdict = (message: string): ParseVerdictResult => {
       ({ message: issueMessage, path }) => `${z.core.toDotPath(path) || 'block'}: ${issueMessage}`
     )
 
-    return { message: issues.join('; '), state: VerdictState.Invalid }
+    return { message: issues.join(Separator.Semicolon), state: VerdictState.Invalid }
   }
 
   return { state: VerdictState.Found, verdict }

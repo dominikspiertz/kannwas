@@ -1,4 +1,5 @@
 import { AppError } from '../../../shared/errors'
+import { Separator } from '../../../shared/utils'
 import type { ConfigRefusedDefinition, RefusedAdoption } from './adopt-definition-use-case.types'
 import { AdoptionState } from './adopt-definition-use-case.types'
 import { InvalidConfigError } from './config.errors'
@@ -12,13 +13,13 @@ export class AdoptionRefusedError extends AppError {
   static describeAgentProblem(agentFileProblem: AgentFileProblem) {
     switch (agentFileProblem.problem) {
       case AgentProblem.Duplicate:
-        return `agent ${agentFileProblem.agent} is in several files (${agentFileProblem.fileNames.join(', ')})`
+        return `agent ${agentFileProblem.agent} is in several files (${agentFileProblem.fileNames.join(Separator.Comma)})`
       case AgentProblem.Invalid: {
         const issues = agentFileProblem.issues.map(({ message, path }) =>
           path ? `${path}: ${message}` : message
         )
 
-        return `${agentFileProblem.fileName} is not a valid agent file (${issues.join('; ')})`
+        return `${agentFileProblem.fileName} is not a valid agent file (${issues.join(Separator.Semicolon)})`
       }
       case AgentProblem.Missing:
         return `agent ${agentFileProblem.agent} has no file with that id`
@@ -44,7 +45,7 @@ export class AdoptionRefusedError extends AppError {
       case AdoptionState.AgentsRefused: {
         const problems = refusedAdoption.problems.map(AdoptionRefusedError.describeAgentProblem)
 
-        return `The agent files cannot be used: ${problems.join(', ')}.`
+        return `The agent files cannot be used: ${problems.join(Separator.Comma)}.`
       }
       case AdoptionState.ConfigRefused:
         return AdoptionRefusedError.describeConfigRefusal(refusedAdoption)

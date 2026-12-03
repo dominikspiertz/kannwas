@@ -1,3 +1,4 @@
+import { Separator } from '../../../shared/utils'
 import type { HarnessLookup } from './describe-harnesses-service.types'
 import type { CheckResult } from './doctor.types'
 import { CheckState } from './doctor.types'
@@ -27,7 +28,7 @@ export const describeHarnesses = (harnessLookups: HarnessLookup[]): CheckResult 
 
     return {
       state: CheckState.Ok,
-      summary: `Every harness is installed (${providerIds.join(', ')}).`,
+      summary: `Every harness is installed (${providerIds.join(Separator.Comma)}).`,
     }
   }
 
@@ -37,7 +38,7 @@ export const describeHarnesses = (harnessLookups: HarnessLookup[]): CheckResult 
         ({ missingExecutable, providerId }) =>
           `Install "${missingExecutable}" and put it on your PATH, for the agents on ${providerId}.`
       )
-      .join('\n'),
+      .join(Separator.Newline),
     state: CheckState.Failed,
     summary: 'A harness executable is not installed.',
   }

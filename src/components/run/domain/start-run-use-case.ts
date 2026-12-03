@@ -1,6 +1,6 @@
 import type { Run, Store } from '../../../db'
 import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
-import { convertDurationToMs, convertToError, createId } from '../../../shared/utils'
+import { convertDurationToMs, convertToError, createId, Separator } from '../../../shared/utils'
 import type { AgentEvent } from '../../agent'
 import { runAgent } from '../../agent'
 import { findStageAgent, StageAgentState } from '../../definition'
@@ -216,7 +216,7 @@ export const startRun = async (
     projectDir,
     // The work, then the fixed request for the verdict, in the same session.
     prompts: [
-      [systemPrompt, agentPrompt, prompt].filter(Boolean).join('\n\n'),
+      [systemPrompt, agentPrompt, prompt].filter(Boolean).join(Separator.BlankLine),
       createVerdictPrompt({ stageId: ticket.stageId, stages: config.stages }),
     ],
     run,

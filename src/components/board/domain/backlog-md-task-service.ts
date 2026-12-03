@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { Separator } from '../../../shared/utils'
 import { backlogMdTaskListTextSchema } from './backlog-md-schema'
 import type { ParseBacklogMdTaskListResult } from './backlog-md-task-service.types'
 import { BacklogMdTaskListState } from './backlog-md-task-service.types'
@@ -15,7 +16,7 @@ export const parseBacklogMdTaskList = (output: string): ParseBacklogMdTaskListRe
       ({ message, path }) => `${z.core.toDotPath(path) || 'output'}: ${message}`
     )
 
-    return { message: issues.join('; '), state: BacklogMdTaskListState.Invalid }
+    return { message: issues.join(Separator.Semicolon), state: BacklogMdTaskListState.Invalid }
   }
 
   return {

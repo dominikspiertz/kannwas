@@ -2,6 +2,7 @@ import { log } from '@clack/prompts'
 import type { CAC } from 'cac'
 import { cac } from 'cac'
 import { CliExitCode } from '../../shared/errors'
+import { Separator } from '../../shared/utils'
 import { handleCliError } from '../error-handler'
 import { CommandInputError } from './parser.errors'
 import type { CommandDefinition, CommandSchema, RunParserInput } from './parser.types'
@@ -17,7 +18,7 @@ const refuseTypo = (cli: CAC, message: string) => {
 const findFlagTypo = ({ matchedCommand, options }: CAC) => {
   for (const { name, rawName } of matchedCommand?.options ?? []) {
     // the flag as it is typed, without the value it takes: `--runs` of `--runs <n>`
-    const [flag = rawName] = rawName.split(' ')
+    const [flag = rawName] = rawName.split(Separator.Space)
 
     if (Array.isArray(options[name])) {
       return `Option \`${flag}\` is given more than once`
@@ -60,7 +61,7 @@ export const defineCommand =
       name,
       ...args.map(argName => `<${argName}>`),
       ...optionalArgs.map(argName => `[${argName}]`),
-    ].join(' ')
+    ].join(Separator.Space)
     const command = cli.command(usage)
 
     for (const { description, flag } of flags) {

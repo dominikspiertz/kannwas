@@ -1,5 +1,5 @@
 import { YAML } from 'bun'
-import { trailingSpacesPattern } from '../../../shared/utils'
+import { Separator, trailingSpacesPattern } from '../../../shared/utils'
 import { ConfigState } from './config.types'
 import type { ConfigFile } from './config-file-client.types'
 import type { RenderConfigFileInput } from './config-file-service.types'
@@ -35,6 +35,6 @@ export const renderConfigFile = ({ board, stages }: RenderConfigFileInput) =>
     YAML.stringify({ board }, null, 2),
     YAML.stringify({ stages }, null, 2),
   ]
-    .join('\n\n')
+    .join(Separator.BlankLine)
     .replace(trailingSpacesPattern, '')
-    .concat('\n')
+    .concat(Separator.Newline)

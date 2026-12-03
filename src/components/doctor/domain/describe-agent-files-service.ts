@@ -1,3 +1,4 @@
+import { Separator } from '../../../shared/utils'
 import type { InspectAgentsResult, ResolvedAgents } from '../../definition'
 import { AdoptionRefusedError, AgentsState } from '../../definition'
 import type { CheckResult } from './doctor.types'
@@ -33,7 +34,9 @@ export const describeAgentFiles = (inspectAgentsResult: InspectAgentsResult): Ch
       return describeResolvedAgents(inspectAgentsResult)
     case AgentsState.Unresolved:
       return {
-        fix: inspectAgentsResult.problems.map(AdoptionRefusedError.describeAgentProblem).join('\n'),
+        fix: inspectAgentsResult.problems
+          .map(AdoptionRefusedError.describeAgentProblem)
+          .join(Separator.Newline),
         state: CheckState.Failed,
         summary: 'The agent files cannot be used.',
       }

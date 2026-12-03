@@ -1,3 +1,4 @@
+import { Separator } from '../../../shared/utils'
 import type { CheckedResult } from './doctor.types'
 import { CheckState } from './doctor.types'
 
@@ -18,7 +19,7 @@ const formatTotals = (checkedResults: CheckedResult[]) =>
     }))
     .filter(({ count }) => count > 0)
     .map(({ count, state }) => `${count} ${state}`)
-    .join(' · ')
+    .join(Separator.Middot)
 
 /**
  * One line per check, with the fix under a warning or a failure, and the totals last.
@@ -28,8 +29,12 @@ export const formatDoctorReport = (checkedResults: CheckedResult[]) => {
 
   const resultLines = checkedResults.flatMap(({ fix, id, state, summary }) => [
     `${symbols[state]} ${id.padEnd(idWidth)}  ${summary}`,
-    ...(fix ? fix.split('\n').map(fixLine => `  ${' '.repeat(idWidth)}  ${fixLine}`) : []),
+    ...(fix
+      ? fix
+          .split(Separator.Newline)
+          .map(fixLine => `  ${Separator.Space.repeat(idWidth)}  ${fixLine}`)
+      : []),
   ])
 
-  return [...resultLines, '', formatTotals(checkedResults)].join('\n')
+  return [...resultLines, '', formatTotals(checkedResults)].join(Separator.Newline)
 }

@@ -1,4 +1,5 @@
 import type { Run } from '../../../db'
+import { Separator } from '../../../shared/utils'
 import type { VerdictJudgment } from '../../run'
 
 export const defaultAuthor = 'kannwas'
@@ -24,5 +25,5 @@ export const createBoardComment = (
 
   return [`Kannwas, stage ${stageId}: ${verdictName}, ${destination}.`, verdict?.report, reason]
     .filter(Boolean)
-    .join('\n\n')
+    .join(Separator.BlankLine)
 }

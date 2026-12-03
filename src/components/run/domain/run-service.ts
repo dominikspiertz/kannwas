@@ -1,6 +1,6 @@
 import type { Run } from '../../../db'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
-import { numberPattern, pathPattern, uuidPattern } from '../../../shared/utils'
+import { numberPattern, pathPattern, Separator, uuidPattern } from '../../../shared/utils'
 import { AgentRunError } from '../../agent'
 import { BoardUnavailableError } from '../../board'
 import { RunStartError } from './run.errors'
@@ -97,7 +97,7 @@ export const classifyRunFailure = (error: Error): RunStopReason => {
  * told apart by themselves.
  */
 export const createFailureKey = ({ error, stopReason }: Pick<Run, 'error' | 'stopReason'>) => {
-  const [firstLine = ''] = (error ?? '').split('\n')
+  const [firstLine = ''] = (error ?? '').split(Separator.Newline)
 
   return `${stopReason}: ${maskVariableParts(firstLine).trim().toLowerCase()}`
 }

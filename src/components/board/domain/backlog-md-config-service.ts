@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { Separator } from '../../../shared/utils'
 import type { ParseBacklogMdConfigResult } from './backlog-md-config-service.types'
 import { BacklogMdConfigState } from './backlog-md-config-service.types'
 import { backlogMdConfigTextSchema } from './backlog-md-schema'
@@ -15,7 +16,7 @@ export const parseBacklogMdConfig = (configText: string): ParseBacklogMdConfigRe
       ({ message, path }) => `${z.core.toDotPath(path) || 'config'}: ${message}`
     )
 
-    return { message: issues.join('; '), state: BacklogMdConfigState.Invalid }
+    return { message: issues.join(Separator.Semicolon), state: BacklogMdConfigState.Invalid }
   }
 
   return { state: BacklogMdConfigState.Loaded, statuses: backlogMdConfig.statuses }
