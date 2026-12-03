@@ -252,9 +252,12 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   the default a `beforeEach` sets.
 - Prefer **component tests**: drive a component through its `index.ts` against a real in-memory
   SQLite, with a fake client returned by a spy on the component's registry.
-- A test that runs its target for real, with nothing mocked, is named `*.int.spec.ts` — a reader
-  knows from the filename alone where mocking is expected and where it isn't. Naming only: it runs
-  in the same `bun test` as everything else, no separate command, no gate.
+- A test that runs its target with its real collaborators is named `*.int.spec.ts`. It mocks only
+  what the case cannot run for real or would make too complicated: a network call, a process, a
+  prompt, a failure it has to inject, the clock. It never mocks a collaborator of Kannwas it could
+  simply use; the question is what the test is about. A reader knows from the filename alone where
+  mocking is the exception. Naming only: it runs in the same `bun test` as everything else, no
+  separate command, no gate.
 - Fakes are real implementations of a contract, built in the component's `domain/*.fixtures.ts` (`createTestBoard`), not mocks. Entity builders live
   in `<component>/data-access/*.fixtures.ts` and build entity data, never values shaped for one test.
 - The top-level `describe` is the file under test (`'lease'`); a nested `describe` per exported
