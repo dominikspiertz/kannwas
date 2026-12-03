@@ -68,7 +68,8 @@ export const listInstanceFiles = async (projectDir: WriteInstanceFilesInput['pro
 /**
  * The paths of what init created in the instance directory, to remove in this order: the files it
  * wrote, the last one (the config marker) first, then every other entry the list taken before does
- * not hold. A new folder stands for the files in it, and a new instance directory for everything.
+ * not hold, by name, so the order does not depend on how the file system lists a directory. A new
+ * folder stands for the files in it, and a new instance directory for everything.
  * An entry another process creates after the list was taken is named too: nothing else writes
  * there before a config exists.
  */
@@ -88,6 +89,7 @@ export const findCreatedInstanceEntries = async ({
 
   const newEntries = currentEntries
     .filter(entry => !instanceEntries.includes(entry))
+    .toSorted()
     .map(entry => `${instanceDir}/${entry}`)
   const writtenFiles = written
     .toReversed()
