@@ -1,3 +1,2 @@
 include:
-  - component: $CI_SERVER_FQDN/platform/ci-components/bun@main
-  - component: $CI_SERVER_FQDN/platform/ci-components/release@8f762845372e6a28121ae3b35c2e747a986bb7b7
+  - component: $CI_SERVER_FQDN/platform/ci-components/bun@27b817332fc4d237ced2748c1ef6d5b932b91166
