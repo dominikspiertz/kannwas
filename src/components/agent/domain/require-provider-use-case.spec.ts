@@ -7,7 +7,9 @@ import { requireProvider } from './require-provider-use-case'
 describe('require-provider-use-case', () => {
   describe('requireProvider', () => {
     it('hands back the harness once its executable is installed', () => {
-      spyOn(Bun, 'which').mockReturnValueOnce('/usr/bin/claude-agent-acp')
+      spyOn(Bun, 'which')
+        .mockReturnValueOnce('/usr/bin/claude-agent-acp')
+        .mockReturnValueOnce('/usr/bin/claude')
 
       const provider = requireProvider(AgentProviderId.ClaudeCode)
 
@@ -29,7 +31,7 @@ describe('require-provider-use-case', () => {
       )
     })
 
-    it('names a executable that is not installed', () => {
+    it('names an executable that is not installed', () => {
       spyOn(Bun, 'which').mockReturnValueOnce(null)
 
       const requireMissing = () => requireProvider(AgentProviderId.Opencode)
