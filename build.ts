@@ -31,7 +31,6 @@ for (const compile of compilations) {
     compile: { ...compile, assets: ['src/db/sqlite/migrations', 'src/assets'] },
     entrypoints: ['./src/main.ts'],
     minify: true,
-    sourcemap: 'linked',
   })
 }
 
