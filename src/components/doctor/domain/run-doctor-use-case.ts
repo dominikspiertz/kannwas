@@ -1,11 +1,23 @@
+import { convertToError } from '../../../shared/utils'
 import type { Check, CheckedResult } from './doctor.types'
+import { CheckState } from './doctor.types'
 import { checks } from './registry-service'
 import type { RunDoctorInput } from './run-doctor-use-case.types'
 
 const runCheck = async ({ area, id, run }: Check, projectDir: RunDoctorInput['projectDir']) => {
-  const checkResult = await run({ projectDir })
+  try {
+    const checkResult = await run({ projectDir })
 
-  return { ...checkResult, area, id }
+    return { ...checkResult, area, id }
+  } catch (error) {
+    // A check that throws found a problem it did not expect: the report names it, and the others still run.
+    return {
+      area,
+      id,
+      state: CheckState.Failed,
+      summary: `The check could not run: ${convertToError(error).message}`,
+    }
+  }
 }
 
 /**

@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import type { FilePath } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { BoardSourceState } from '../../board'
 import { createTestBoard } from '../../board/domain/board.fixtures'
 import { initProject } from '../../definition'
+import * as AgentFileClient from '../../definition/domain/agent-file-client'
 import { CheckState, DoctorArea } from './doctor.types'
 import { runDoctor } from './run-doctor-use-case'
 
@@ -51,6 +52,28 @@ describe('run-doctor-use-case', () => {
       expect(checkedResults).toMatchObject([
         { id: 'board-tool', state: CheckState.Skipped },
         { id: 'board-source', state: CheckState.Skipped },
+      ])
+    })
+
+    it('reports a check that throws as failed and still runs the rest', async () => {
+      const board = createTestBoard({
+        source: { state: BoardSourceState.Found, statuses: ['To Do', 'Done'] },
+      })
+      await initProject({ chooseBoard: async () => board, now, projectDir })
+      // A file that cannot be read is no state a test can build for every user, root included.
+      spyOn(AgentFileClient, 'readAgentFiles').mockRejectedValueOnce(
+        new Error('EACCES: permission denied')
+      )
+
+      const checkedResults = await runDoctor({ area: DoctorArea.Agents, projectDir })
+
+      expect(checkedResults).toMatchObject([
+        {
+          id: 'agent-files',
+          state: CheckState.Failed,
+          summary: 'The check could not run: EACCES: permission denied',
+        },
+        { id: 'harnesses' },
       ])
     })
 
