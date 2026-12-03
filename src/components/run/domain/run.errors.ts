@@ -1,5 +1,6 @@
 import type { Run } from '../../../db'
 import { AppError } from '../../../shared/errors'
+import { appCommandName } from '../../../shared/utils'
 import type { StageAgentFailure } from '../../definition'
 import { StageAgentState } from '../../definition'
 import type { RunStartFailure } from './run.types'
@@ -11,7 +12,7 @@ export class RunStartError extends AppError {
   static describeStageAgent(stageAgent: StageAgentFailure, stageId: Run['stageId']) {
     switch (stageAgent.state) {
       case StageAgentState.AgentFileMissing:
-        return `The definition holds no readable agent file for "${stageAgent.agentId}". Run kannwas init again, or restore the file.`
+        return `The definition holds no readable agent file for "${stageAgent.agentId}". Run ${appCommandName} init again, or restore the file.`
       case StageAgentState.StageHasNoAgent:
         return `Stage "${stageId}" has no agent, so nothing runs there.`
       case StageAgentState.StageUnknown:

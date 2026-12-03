@@ -6,6 +6,7 @@ import type {
   ToolCallId,
 } from '@agentclientprotocol/sdk'
 import { client, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
+import { appCommandName, appName } from '../../../shared/utils'
 import type {
   PromptSessionInput,
   RunAcpSessionInput,
@@ -78,7 +79,7 @@ const talkToHarness = async (
 
   await context.request(methods.agent.initialize, {
     clientCapabilities: {},
-    clientInfo: { name: 'kannwas', title: 'Kannwas' },
+    clientInfo: { name: appCommandName, title: appName },
     protocolVersion: PROTOCOL_VERSION,
   })
 
@@ -180,7 +181,7 @@ export const runAcpSession = async ({
   })
 
   try {
-    const talkToHarnessResult = await client({ name: 'kannwas' })
+    const talkToHarnessResult = await client({ name: appCommandName })
       .onNotification(methods.client.session.update, ({ params: { update } }) => {
         if (update.sessionUpdate === 'agent_message_chunk' && update.content.type === 'text') {
           message += update.content.text

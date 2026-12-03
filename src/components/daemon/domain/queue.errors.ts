@@ -1,4 +1,5 @@
 import { AppError } from '../../../shared/errors'
+import { appName } from '../../../shared/utils'
 import type { UnavailableQueue } from './queue.types'
 import { QueueProblem } from './queue.types'
 import { describeNoAgent, describeNoRun, describeRunInProgress } from './ticket-condition-service'
@@ -17,7 +18,7 @@ export class CommandQueueError extends AppError {
       case QueueProblem.NoDaemon:
         return `No daemon runs for this project, so no run works on a ticket. Nothing to ${unavailableQueue.verb}.`
       case QueueProblem.UnknownTicket:
-        return `Kannwas knows no ticket ${unavailableQueue.ticketExternalId}. It knows a ticket once the daemon has seen it on the board.`
+        return `${appName} knows no ticket ${unavailableQueue.ticketExternalId}. It knows a ticket once the daemon has seen it on the board.`
       default:
         return unavailableQueue satisfies never
     }

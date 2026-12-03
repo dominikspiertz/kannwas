@@ -1,4 +1,5 @@
 import { confirm, isCancel, log, outro, select } from '@clack/prompts'
+import { appName } from '../../../../shared/utils'
 import type { InspectedBoard } from '../../../board'
 import { BoardSourceState, inspectBoards } from '../../../board'
 import { initProject } from '../../domain/init-project-use-case'
@@ -35,7 +36,7 @@ const chooseBoard = async ({ projectDir }: Pick<InitCommandInput, 'projectDir'>)
   }
 
   const isConfirmed = await confirm({
-    message: `Create a Kannwas project in ${projectDir} on ${chosenBoard.name}?`,
+    message: `Create a ${appName} project in ${projectDir} on ${chosenBoard.name}?`,
   })
 
   if (isCancel(isConfirmed) || !isConfirmed) {
@@ -56,7 +57,7 @@ export const initCommand = async (input: InitCommandInput) => {
       outro('Nothing was changed.')
       break
     case InitState.Initialized:
-      log.success(`Initialized Kannwas in ${input.projectDir}.`)
+      log.success(`Initialized ${appName} in ${input.projectDir}.`)
       break
     default:
       return initResult satisfies never

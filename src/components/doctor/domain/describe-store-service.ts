@@ -1,10 +1,10 @@
-import { Separator } from '../../../shared/utils'
+import { appCommandName, appName, Separator } from '../../../shared/utils'
 import type { InspectStoreResult, ReadyStore } from '../../definition'
 import { StoreState } from '../../definition'
 import type { CheckResult } from './doctor.types'
 import { CheckState } from './doctor.types'
 
-const restoreHint = 'Restore .kannwas/project.db from a backup.'
+const restoreHint = `Restore .${appCommandName}/project.db from a backup.`
 
 // SQLite lists up to a hundred lines of findings; the first ones say what kind of damage it is.
 const maxFindingLines = 5
@@ -28,7 +28,7 @@ export const describeUnusableStore = (
       return {
         fix: restoreHint,
         state: CheckState.Failed,
-        summary: `Kannwas cannot read its store: ${inspectStoreResult.cause.message}.`,
+        summary: `${appName} cannot read its store: ${inspectStoreResult.cause.message}.`,
       }
     default:
       return inspectStoreResult satisfies never

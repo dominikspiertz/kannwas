@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { durationSchema } from '../../../shared/utils'
+import { appName, durationSchema } from '../../../shared/utils'
 import { AgentProviderId } from '../../agent'
 import { AgentWorkspace } from './agent.types'
 
@@ -12,7 +12,7 @@ export const agentSchema = z.strictObject({
     .min(1)
     .optional()
     .describe(
-      'The display name. It signs the reports of the agent on the board; Kannwas signs them when it is absent.'
+      `The display name. It signs the reports of the agent on the board; ${appName} signs them when it is absent.`
     ),
   provider: z.enum(AgentProviderId).describe('The harness that runs this agent.'),
   timeout: durationSchema.optional().describe('Overrides policy.runs.timeout.'),

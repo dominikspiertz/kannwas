@@ -1,7 +1,7 @@
 import type { Run, Ticket } from '../../../db'
 import { CommandVerb } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
-import { trailingStopPattern } from '../../../shared/utils'
+import { appCommandName, trailingStopPattern } from '../../../shared/utils'
 import type { AdoptConfigResult } from '../../definition'
 import { AdoptionRefusedError, AdoptionState } from '../../definition'
 import type { ExecutedCommand } from './execute-commands-use-case.types'
@@ -141,5 +141,5 @@ export const createTickErrorNotices = (
  */
 export const createReleaseErrorNotice = (error: Error): Notice => ({
   level: NoticeLevel.Warn,
-  message: `Could not release the lock: ${error.message.replace(trailingStopPattern, '')}. The next "kannwas up" takes it over.`,
+  message: `Could not release the lock: ${error.message.replace(trailingStopPattern, '')}. The next "${appCommandName} up" takes it over.`,
 })

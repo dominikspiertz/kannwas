@@ -1,5 +1,10 @@
 import { Glob } from 'bun'
-import { assetsDir, resolveInstanceDir, writeFileAtomic } from '../../../shared/utils'
+import {
+  appCommandName,
+  assetsDir,
+  resolveInstanceDir,
+  writeFileAtomic,
+} from '../../../shared/utils'
 import type {
   FindCreatedInstanceEntriesInput,
   ScanInstanceDirInput,
@@ -105,7 +110,7 @@ export const writeInstanceFiles = async ({ configText, projectDir }: WriteInstan
 
   // config.yaml goes last: its presence is the marker that init finished
   const instanceFiles: Parameters<typeof writeFileAtomic>[] = [
-    [`${instanceDir}/schema/kannwas.schema.json`, renderSchemaFile()],
+    [`${instanceDir}/schema/${appCommandName}.schema.json`, renderSchemaFile()],
     [`${instanceDir}/.gitignore`, await Bun.file(`${assetsDir}/.gitignore`).text()],
     [`${instanceDir}/config.yaml`, configText],
   ]

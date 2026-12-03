@@ -1,5 +1,5 @@
 import { AppError } from '../../../shared/errors'
-import { Separator } from '../../../shared/utils'
+import { appCommandName, Separator } from '../../../shared/utils'
 import type { ConfigRefusedDefinition, RefusedAdoption } from './adopt-definition-use-case.types'
 import { AdoptionState } from './adopt-definition-use-case.types'
 import { InvalidConfigError } from './config.errors'
@@ -34,7 +34,7 @@ export class AdoptionRefusedError extends AppError {
    */
   static describeConfigRefusal({ unusableConfig }: ConfigRefusedDefinition) {
     if (unusableConfig.state === ConfigState.Missing) {
-      return 'The config file is gone. Restore config.yaml from version control, or move .kannwas/project.db aside and run "kannwas init" to start over.'
+      return `The config file is gone. Restore config.yaml from version control, or move .${appCommandName}/project.db aside and run "${appCommandName} init" to start over.`
     }
 
     return InvalidConfigError.describe(unusableConfig)

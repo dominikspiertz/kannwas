@@ -1,5 +1,5 @@
 import type { FilePath } from '../../../shared/utils'
-import { threeDashLinePattern } from '../../../shared/utils'
+import { appCommandName, threeDashLinePattern } from '../../../shared/utils'
 import { readBacklogMdConfigFile } from './backlog-md-config-client'
 import { parseBacklogMdConfig } from './backlog-md-config-service'
 import { BacklogMdConfigState } from './backlog-md-config-service.types'
@@ -15,7 +15,7 @@ const inspectSource: Board['inspectSource'] = async projectDir => {
 
   if (!configFile) {
     return {
-      hint: 'Run "backlog init" first, or run kannwas from the directory that holds it.',
+      hint: `Run "backlog init" first, or run ${appCommandName} from the directory that holds it.`,
       state: BoardSourceState.Missing,
     }
   }

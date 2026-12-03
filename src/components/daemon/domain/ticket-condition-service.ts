@@ -1,4 +1,5 @@
 import type { Ticket } from '../../../db'
+import { appCommandName } from '../../../shared/utils'
 import { DispatchState } from './dispatch-service.types'
 import type { DescribeConditionInput } from './ticket-condition-service.types'
 
@@ -17,7 +18,7 @@ export const describeStall = (ticket: Pick<Ticket, 'failureCount'>) =>
 export const describeNextStart = (isDaemonRunning: boolean) =>
   isDaemonRunning
     ? 'It starts within a tick, when a run is free.'
-    : 'No daemon runs: it starts when "kannwas up" does.'
+    : `No daemon runs: it starts when "${appCommandName} up" does.`
 
 export const describeRunInProgress = () => 'A run works on it already.'
 
@@ -38,15 +39,15 @@ export const describeCondition = ({
 }: DescribeConditionInput) => {
   const noAgent = `${describeNoAgent(ticket)}, so nothing runs on it until it moves on the board to a stage with one.`
 
-  const restart = `"kannwas run ${ticket.externalId}" starts the agent of its stage again.`
+  const restart = `"${appCommandName} run ${ticket.externalId}" starts the agent of its stage again.`
 
-  const nextTick = isDaemonRunning ? 'on the next tick' : 'when "kannwas up" starts'
+  const nextTick = isDaemonRunning ? 'on the next tick' : `when "${appCommandName} up" starts`
 
   switch (dispatchState) {
     case DispatchState.Leased:
       return isDaemonRunning
         ? 'A run works on it.'
-        : 'A run holds it, but no daemon runs: that run closes as stranded when "kannwas up" starts.'
+        : `A run holds it, but no daemon runs: that run closes as stranded when "${appCommandName} up" starts.`
     // in a stage without an agent, clearing the ticket alone starts nothing
     case DispatchState.Stalled:
       return hasStageAgent

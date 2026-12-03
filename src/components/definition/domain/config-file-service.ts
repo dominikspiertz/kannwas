@@ -1,5 +1,5 @@
 import { YAML } from 'bun'
-import { Separator, trailingSpacesPattern } from '../../../shared/utils'
+import { appCommandName, Separator, trailingSpacesPattern } from '../../../shared/utils'
 import { ConfigState } from './config.types'
 import type { ConfigFile } from './config-file-client.types'
 import type { RenderConfigFileInput } from './config-file-service.types'
@@ -30,7 +30,7 @@ export const chooseConfigFile = (configFiles: ConfigFile[]) => {
 
 export const renderConfigFile = ({ board, stages }: RenderConfigFileInput) =>
   [
-    '# yaml-language-server: $schema=./schema/kannwas.schema.json',
+    `# yaml-language-server: $schema=./schema/${appCommandName}.schema.json`,
     YAML.stringify({ version: configVersion }, null, 2),
     YAML.stringify({ board }, null, 2),
     YAML.stringify({ stages }, null, 2),

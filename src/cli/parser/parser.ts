@@ -2,7 +2,7 @@ import { log } from '@clack/prompts'
 import type { CAC } from 'cac'
 import { cac } from 'cac'
 import { CliExitCode } from '../../shared/errors'
-import { Separator } from '../../shared/utils'
+import { appCommandName, Separator } from '../../shared/utils'
 import { handleCliError } from '../error-handler'
 import { CommandInputError } from './parser.errors'
 import type { CommandDefinition, CommandSchema, RunParserInput } from './parser.types'
@@ -97,7 +97,7 @@ export const defineCommand =
   }
 
 export async function runParser({ argv, commands }: RunParserInput): Promise<number> {
-  const cli = cac('kannwas')
+  const cli = cac(appCommandName)
 
   for (const [name, registerCommand] of Object.entries(commands)) {
     registerCommand(cli, name)
