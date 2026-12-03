@@ -55,15 +55,16 @@ describe('run-doctor-use-case', () => {
       ])
     })
 
-    it('reports a check that throws as failed and still runs the rest', async () => {
+    it('reports every check that throws as failed', async () => {
       const board = createTestBoard({
         source: { state: BoardSourceState.Found, statuses: ['To Do', 'Done'] },
       })
       await initProject({ chooseBoard: async () => board, now, projectDir })
       // A file that cannot be read is no state a test can build for every user, root included.
-      spyOn(AgentFileClient, 'readAgentFiles').mockRejectedValueOnce(
-        new Error('EACCES: permission denied')
-      )
+      // Both checks of the area read the agent files.
+      spyOn(AgentFileClient, 'readAgentFiles')
+        .mockRejectedValueOnce(new Error('EACCES: permission denied'))
+        .mockRejectedValueOnce(new Error('EACCES: permission denied'))
 
       const checkedResults = await runDoctor({ area: DoctorArea.Agents, projectDir })
 
@@ -73,7 +74,11 @@ describe('run-doctor-use-case', () => {
           state: CheckState.Failed,
           summary: 'The check could not run: EACCES: permission denied',
         },
-        { id: 'harnesses' },
+        {
+          id: 'harnesses',
+          state: CheckState.Failed,
+          summary: 'The check could not run: EACCES: permission denied',
+        },
       ])
     })
 
