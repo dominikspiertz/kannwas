@@ -215,7 +215,7 @@ describe('start-run-use-case', () => {
     it('stores a turn nobody stopped as interrupted', async () => {
       runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
 
-      await startForTicket().catch(() => undefined)
+      await Promise.allSettled([startForTicket()])
       const stopReasons = findStopReasons()
 
       expect(stopReasons).toEqual([RunStopReason.Interrupted])
@@ -617,7 +617,7 @@ describe('start-run-use-case', () => {
         endWithVerdict({ verdict: 'pass' })
         const failure = new Error('board down')
 
-        await startForTicket({ onJudgment: () => Promise.reject(failure) }).catch(() => undefined)
+        await Promise.allSettled([startForTicket({ onJudgment: () => Promise.reject(failure) })])
         const storedTicket = findTicketById(db, ticketId)
 
         expect(storedTicket).toMatchObject({
@@ -635,7 +635,7 @@ describe('start-run-use-case', () => {
           tool: { executable: 'backlog', minimumVersion: '1.0.0' },
         })
 
-        await startForTicket({ onJudgment: () => Promise.reject(boardDown) }).catch(() => undefined)
+        await Promise.allSettled([startForTicket({ onJudgment: () => Promise.reject(boardDown) })])
         const stopReasons = findStopReasons()
 
         expect(stopReasons).toEqual([RunStopReason.BoardUnavailable])
@@ -655,7 +655,7 @@ describe('start-run-use-case', () => {
       })
 
       it('closes the run as failed with the message of the failure', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const runRows = findRunRows()
 
         expect(runRows).toEqual([
@@ -664,14 +664,14 @@ describe('start-run-use-case', () => {
       })
 
       it('leaves the ticket errored', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const storedTicket = findTicketById(db, ticketId)
 
         expect(storedTicket?.status).toBe(TicketStatus.Errored)
       })
 
       it('stores a failure the code has no name for as a plain error', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const stopReasons = findStopReasons()
 
         expect(stopReasons).toEqual([RunStopReason.Error])
@@ -680,21 +680,21 @@ describe('start-run-use-case', () => {
       it('counts the failure on the ticket', async () => {
         updateTicket(db, ticketId, { failureCount: 1 })
 
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const storedTicket = findTicketById(db, ticketId)
 
         expect(storedTicket?.failureCount).toBe(2)
       })
 
       it('releases the lease', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const remainingLease = findLeaseByTicketId(db, ticketId)
 
         expect(remainingLease).toBeUndefined()
       })
 
       it('leaves no run open', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const openRuns = findOpenRunsByTicketId(db, ticketId)
 
         expect(openRuns).toEqual([])
@@ -713,12 +713,12 @@ describe('start-run-use-case', () => {
       })
 
       it('stops the agent', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         expect(lostSignal?.aborted).toBe(true)
       })
 
       it('closes the run as failed and says the lease was lost', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const runRows = findRunRows()
 
         expect(runRows).toEqual([
@@ -731,14 +731,14 @@ describe('start-run-use-case', () => {
       })
 
       it('stores the failure as a lost lease', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const stopReasons = findStopReasons()
 
         expect(stopReasons).toEqual([RunStopReason.LeaseLost])
       })
 
       it('stores nothing the agent said after the loss', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const storedEvents = db.$client.query('select id from event').all()
 
         expect(storedEvents).toEqual([])
@@ -759,7 +759,7 @@ describe('start-run-use-case', () => {
       })
 
       it('leaves no new run behind', async () => {
-        await startForTicket().catch(() => undefined)
+        await Promise.allSettled([startForTicket()])
         const runRows = findRunRows()
 
         // The one row is the run that holds the ticket, left as it was.

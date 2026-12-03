@@ -50,7 +50,7 @@ describe('open-store-use-case', () => {
     })
 
     it('creates no store file when it refuses a missing one', async () => {
-      await openProjectStore().catch(() => undefined)
+      await Promise.allSettled([openProjectStore()])
 
       const hasStore = await Bun.file(`${resolveInstanceDir(projectDir)}/project.db`).exists()
 
