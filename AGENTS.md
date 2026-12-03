@@ -71,7 +71,7 @@ src/
   db/                  the neutral door to the store: `export *` of the engine below
   db/sqlite/           the engine: schema, connection, migrations — all dialect-specific
   cli/                 the shape of the command line: the parser, and cli.ts, which maps each component's commands to names and exports `runCli`; error-handler/ is the one place a command's error is judged
-  shared/              errors/, utils/ (paths, ids, file, error, regex, zod, testing) — knows nothing about components
+  shared/              errors/, utils/ (app, error, file, format, ids, paths, process, regex, separator, zod, testing) — knows nothing about components
   assets/              static files shipped in the binary
   main.ts              runs the command line (`runCli`); the daemon starts from `kannwas up`
 ```
@@ -84,7 +84,7 @@ Name a file for its role. A dash gives the role in the app, a dot names a compan
 | `parse-config-service.ts` | pure logic a flow calls |
 | `config-file-client.ts` | I/O that is not the database |
 | `config-schema.ts` | the shape of valid data and every rule a schema can state |
-| `run-repository.ts` | queries over one table |
+| `run-repository.ts` | queries over one entity; a list that needs a field of another table, such as the ticket's id on the board, may join it |
 | `config-schema.types.ts`, `lease-service.types.ts` | types of one file, named after it |
 | `config.types.ts`, `config.errors.ts`, `config.fixtures.ts` | types, errors and fixtures of the whole concept, named after it |
 | `parse-config-service.spec.ts`, `*.int.spec.ts` | the spec of the file beside it |
@@ -143,7 +143,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Import by name. A star import (`import * as x`) is for a module a spec spies on, `biome.json` allows it
   in specs only; elsewhere give a clashing name an alias (`openStore as openDbStore`).
 - Write TypeScript `strict`, without semicolons, with single quotes, as `const` arrows. Use a
-  `function` declaration for an assertion function (`asserts x is T`).
+  `function` declaration for an assertion function (`asserts x is T`) and for a function with type
+  parameters.
 - Destructure parameters, results and objects. Spread what the body does not name. Write the spread
   first in an object literal, so a named key overrides it; Biome has no rule for this, review it.
   The one exception is an object whose key order is the output (`createStages` feeds `config.yaml`).
