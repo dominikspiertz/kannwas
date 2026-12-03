@@ -77,24 +77,23 @@ describe('stop-daemon-use-case', () => {
     })
 
     it('signals the process that holds the lock', async () => {
-      holdLock()
-      const terminateProcess = spyOn(Utils, 'terminateProcess').mockImplementationOnce(pid => {
-        withStore(projectDir, store => releaseDaemon(store, pid))
-
-        return true
+      const daemonProcess = Bun.spawn(['sleep', '60'])
+      holdLock({ pid: daemonProcess.pid })
+      spyOn(Bun, 'sleep').mockImplementationOnce(async () => {
+        await daemonProcess.exited
       })
 
       await stopDaemon({ projectDir })
+      const { signalCode } = daemonProcess
 
-      expect(terminateProcess).toHaveBeenCalledWith(process.pid)
+      expect(signalCode).toBe('SIGTERM')
     })
 
     it('reports a daemon that ended on request', async () => {
-      const daemon = holdLock()
-      spyOn(Utils, 'terminateProcess').mockImplementationOnce(pid => {
-        withStore(projectDir, store => releaseDaemon(store, pid))
-
-        return true
+      const daemonProcess = Bun.spawn(['sleep', '60'])
+      const daemon = holdLock({ pid: daemonProcess.pid })
+      spyOn(Bun, 'sleep').mockImplementationOnce(async () => {
+        await daemonProcess.exited
       })
 
       const stopDaemonResult = await stopDaemon({ projectDir })
@@ -103,15 +102,13 @@ describe('stop-daemon-use-case', () => {
     })
 
     it('waits until the daemon frees the lock', async () => {
-      holdLock()
-      spyOn(Utils, 'terminateProcess').mockImplementationOnce(pid => {
-        spyOn(Bun, 'sleep').mockImplementationOnce(() => {
-          withStore(projectDir, store => releaseDaemon(store, pid))
+      const daemonProcess = Bun.spawn(['sleep', '60'])
+      holdLock({ pid: daemonProcess.pid })
+      // The daemon frees its lock on the signal; a stand-in process cannot, so the wait does it.
+      spyOn(Bun, 'sleep').mockImplementationOnce(() => {
+        withStore(projectDir, store => releaseDaemon(store, daemonProcess.pid))
 
-          return Promise.resolve()
-        })
-
-        return true
+        return Promise.resolve()
       })
 
       await stopDaemon({ projectDir })

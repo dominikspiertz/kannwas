@@ -41,10 +41,12 @@ describe('parser', () => {
 
     it('fails when the command ends with an operational error', async () => {
       spyOn(ClackPrompts.log, 'error').mockReturnValueOnce()
-      const failingInit = spyOn({ run: async () => undefined }, 'run')
-      failingInit.mockRejectedValueOnce(new AppError('not-ready', 'The board is not ready.'))
       const commands = {
-        init: defineCommand({ args: [], handler: failingInit, schema: emptyCommandSchema }),
+        init: defineCommand({
+          args: [],
+          handler: () => Promise.reject(new AppError('not-ready', 'The board is not ready.')),
+          schema: emptyCommandSchema,
+        }),
       }
 
       const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
@@ -53,10 +55,12 @@ describe('parser', () => {
     })
 
     it('does not hide an error that is a bug', async () => {
-      const brokenInit = spyOn({ run: async () => undefined }, 'run')
-      brokenInit.mockRejectedValueOnce(new TypeError('undefined is not a function'))
       const commands = {
-        init: defineCommand({ args: [], handler: brokenInit, schema: emptyCommandSchema }),
+        init: defineCommand({
+          args: [],
+          handler: () => Promise.reject(new TypeError('undefined is not a function')),
+          schema: emptyCommandSchema,
+        }),
       }
 
       const runBrokenCommand = runParser({ argv: [...argvPrefix, 'init'], commands })

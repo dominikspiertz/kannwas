@@ -61,7 +61,7 @@ describe('run-daemon-use-case', () => {
 
   const createBoard = () => createTestBoard({ source: { state: BoardSourceState.Found, statuses } })
 
-  const useBoard = (board: ReturnType<typeof createBoard> | undefined) =>
+  const useBoard = (board: ReturnType<typeof createBoard>) =>
     // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
     spyOn(Board, 'findBoardByName').mockReturnValueOnce(board)
 
@@ -726,8 +726,7 @@ describe('run-daemon-use-case', () => {
     })
 
     it('refuses a config that names a board nobody drives', async () => {
-      useBoard(undefined)
-
+      // The config names the test board, which the real registry does not know.
       const daemon = runDaemon({ onNotice, projectDir, signal: controller.signal })
 
       await expect(daemon).rejects.toThrow(BoardUnavailableError)

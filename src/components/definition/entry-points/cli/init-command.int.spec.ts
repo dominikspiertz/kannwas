@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import * as ClackPrompts from '@clack/prompts'
 import * as Db from '../../../../db'
+import { locateStore } from '../../../../db'
 import type { FilePath } from '../../../../shared/utils'
 import { resolveAgentsDir, resolveInstanceDir } from '../../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../../shared/utils/testing/clock'
@@ -101,7 +102,7 @@ describe('init-command', () => {
     })
 
     it('writes nothing after the board choice is cancelled', async () => {
-      spyOn(ClackPrompts, 'isCancel').mockReturnValueOnce(true)
+      spyOn(ClackPrompts, 'select').mockResolvedValueOnce(ClackPrompts.CANCEL_SYMBOL)
 
       await initCommand({ now, projectDir })
 
@@ -132,7 +133,7 @@ describe('init-command', () => {
     })
 
     it('writes nothing after a cancel', async () => {
-      spyOn(ClackPrompts, 'isCancel').mockReturnValueOnce(false).mockReturnValueOnce(true)
+      spyOn(ClackPrompts, 'confirm').mockResolvedValueOnce(ClackPrompts.CANCEL_SYMBOL)
 
       await initCommand({ now, projectDir })
 
@@ -197,9 +198,7 @@ describe('init-command', () => {
     })
 
     it('lets the error of a store that cannot be set up reach the error handler', async () => {
-      spyOn(Db, 'openStore').mockImplementationOnce(() => {
-        throw new Error('disk full')
-      })
+      await Bun.$`mkdir -p ${locateStore(projectDir)}-wal`
 
       const initializeWithFullDisk = initCommand({ now, projectDir })
 

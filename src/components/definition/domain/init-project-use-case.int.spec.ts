@@ -303,9 +303,7 @@ describe('init-project-use-case', () => {
 
     it('removes the config marker again when a half-initialized project fails', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
-      spyOn(Db, 'openStore').mockImplementationOnce(() => {
-        throw new Error('disk full')
-      })
+      await runSetupCommands(['mkdir -p .kannwas/project.db-wal'])
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
@@ -316,9 +314,7 @@ describe('init-project-use-case', () => {
 
     it('keeps the files that were there before when a half-initialized project fails', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
-      spyOn(Db, 'openStore').mockImplementationOnce(() => {
-        throw new Error('disk full')
-      })
+      await runSetupCommands(['mkdir -p .kannwas/project.db-wal'])
 
       await Promise.allSettled([initProject({ chooseBoard, now, projectDir })])
 
@@ -407,9 +403,7 @@ describe('init-project-use-case', () => {
     })
 
     it('tells that the undo failed too when the files cannot be removed', async () => {
-      spyOn(Db, 'openStore').mockImplementationOnce(() => {
-        throw new Error('disk full')
-      })
+      await runSetupCommands(['mkdir -p .kannwas/project.db-wal'])
       spyOn(InstanceFileClient, 'removeInstanceEntries').mockRejectedValueOnce(
         new Error('permission denied')
       )
@@ -425,9 +419,7 @@ describe('init-project-use-case', () => {
 
     it('names the entries it created, and not the files of the person, when the undo fails', async () => {
       await Bun.write(`${resolveInstanceDir(projectDir)}/.gitignore`, 'kept\n')
-      spyOn(Db, 'openStore').mockImplementationOnce(() => {
-        throw new Error('disk full')
-      })
+      await runSetupCommands(['mkdir -p .kannwas/project.db-wal'])
       spyOn(InstanceFileClient, 'removeInstanceEntries').mockRejectedValueOnce(
         new Error('permission denied')
       )
@@ -437,7 +429,7 @@ describe('init-project-use-case', () => {
       await expect(initializeAgain).rejects.toThrow(
         expect.objectContaining({
           message: expect.stringContaining(
-            `run "kannwas init" again: ${resolveInstanceDir(projectDir)}/config.yaml, ${resolveInstanceDir(projectDir)}/schema.`
+            `run "kannwas init" again: ${resolveInstanceDir(projectDir)}/config.yaml, ${locateStore(projectDir)}, ${resolveInstanceDir(projectDir)}/schema.`
           ),
         })
       )

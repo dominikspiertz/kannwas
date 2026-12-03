@@ -3,7 +3,6 @@ import { isProcessAlive, terminateProcess } from './process'
 
 describe('process', () => {
   const foreignProcess = Object.assign(new Error('operation not permitted'), { code: 'EPERM' })
-  const missingProcess = Object.assign(new Error('no such process'), { code: 'ESRCH' })
 
   const startEndedProcess = async () => {
     const child = Bun.spawn(['true'])
@@ -38,28 +37,28 @@ describe('process', () => {
   })
 
   describe('terminateProcess', () => {
-    it('sends the stop signal to a process', () => {
-      const kill = spyOn(process, 'kill').mockReturnValueOnce(true)
+    it('sends the stop signal to a process', async () => {
+      const runningProcess = Bun.spawn(['sleep', '60'])
 
-      terminateProcess(process.pid)
+      terminateProcess(runningProcess.pid)
+      await runningProcess.exited
+      const { signalCode } = runningProcess
 
-      expect(kill).toHaveBeenCalledWith(process.pid, 'SIGTERM')
+      expect(signalCode).toBe('SIGTERM')
     })
 
     it('reports a signal that went out', () => {
-      spyOn(process, 'kill').mockReturnValueOnce(true)
+      const runningProcess = Bun.spawn(['sleep', '60'])
 
-      const isSent = terminateProcess(process.pid)
+      const isSent = terminateProcess(runningProcess.pid)
 
       expect(isSent).toBe(true)
     })
 
-    it('treats a process that is already gone as stopped', () => {
-      spyOn(process, 'kill').mockImplementationOnce(() => {
-        throw missingProcess
-      })
+    it('treats a process that is already gone as stopped', async () => {
+      const endedPid = await startEndedProcess()
 
-      const isSent = terminateProcess(process.pid)
+      const isSent = terminateProcess(endedPid)
 
       expect(isSent).toBe(true)
     })
