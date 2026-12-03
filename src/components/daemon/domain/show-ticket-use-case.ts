@@ -14,10 +14,10 @@ import { DaemonProblem } from './daemon.types'
 import { judgeDispatch } from './dispatch-service'
 import { openStore } from './open-store-use-case'
 import type { CreateTicketConditionInput, ShowTicketInput } from './show-ticket-use-case.types'
+import { summarizeEvents, summarizeRun } from './stats-service'
 import { describeCondition } from './ticket-condition-service'
 import { TicketDetailsError } from './ticket-details.errors'
 import type { TicketDetails } from './ticket-details.types'
-import { summarizeEvents, summarizeRun } from './ticket-details-service'
 
 /**
  * The dispatch state of one ticket and the sentence that explains it. It reads what it needs for
@@ -45,12 +45,12 @@ const createTicketCondition = (
   return { condition, dispatchState }
 }
 
-const summarizeLatestRun = (store: Store, ticket: Ticket, now: number) => {
+const summarizeLatestRun = (store: Store, ticket: Ticket) => {
   const run = findLatestRunByTicketId(store, ticket.id)
 
   return (
     run && {
-      ...summarizeRun(run, now),
+      ...summarizeRun(run),
       events: summarizeEvents(findEventsByRunId(store, run.id)),
     }
   )
@@ -73,7 +73,7 @@ const createTicketDetails = (
   }
 
   const { externalId, failureCount, reworkCount, stageId, status } = ticket
-  const run = summarizeLatestRun(store, ticket, now)
+  const run = summarizeLatestRun(store, ticket)
 
   return {
     ...createTicketCondition(store, ticket, { config: definition.config, now }),

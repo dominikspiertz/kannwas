@@ -1,4 +1,4 @@
-import { formatTicketDetails } from '../../domain/format-ticket-details-service'
+import { formatTicketDetails } from '../../domain/format-service'
 import { showTicket } from '../../domain/show-ticket-use-case'
 import type { ShowCommandInput } from './show-command.types'
 

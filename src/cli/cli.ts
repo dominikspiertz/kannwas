@@ -57,21 +57,20 @@ export const runCli = async () => {
       stats: defineCommand({
         args: [],
         flags: [
-          { description: 'Print the counts as JSON', flag: '--json' },
-          {
-            description: 'Only runs of this ticket, by its id on the board',
-            flag: '--ticket <ticket>',
-          },
-          { description: 'Only runs in this stage', flag: '--stage <stage>' },
-          { description: 'Only runs of this agent', flag: '--agent <agent>' },
-          { description: 'Only runs under this definition hash', flag: '--definition <hash>' },
-          {
-            description: 'Only runs that started within this long, such as 12h or 30d. Default: 7d',
-            flag: '--since <duration>',
-          },
-          { description: 'Runs of all time, without the 7d window', flag: '--all' },
+          { description: 'Print the result as JSON', flag: '--json' },
+          { description: 'Only this ticket, by its id on the board', flag: '--ticket <ticket>' },
+          { description: 'Only this stage', flag: '--stage <stage>' },
+          { description: 'Only this agent', flag: '--agent <agent>' },
+          { description: 'Only this definition hash', flag: '--definition <hash>' },
+          { description: 'Window back from now, e.g. 12h or 30d (7d)', flag: '--since <duration>' },
+          { description: 'No time window', flag: '--all' },
+          { description: 'View runs: only this outcome', flag: '--outcome <outcome>' },
+          { description: 'View events: only this run, by its id', flag: '--run <run>' },
+          { description: 'View events: tool_call, tool_denied or report', flag: '--kind <kind>' },
+          { description: 'Views runs, events: at most this many (50)', flag: '--limit <count>' },
         ],
         handler: async values => await statsCommand({ ...values, projectDir }),
+        optionalArgs: ['view'],
         schema: statsCommandSchema,
       }),
       up: defineCommand({

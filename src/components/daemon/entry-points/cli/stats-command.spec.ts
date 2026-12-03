@@ -1,12 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
+import { EventKind, RunOutcome } from '../../../../db'
 import { freezeClock, restoreClock } from '../../../../shared/utils/testing/clock'
+import * as ShowStatsEventsUseCase from '../../domain/show-stats-events-use-case'
+import * as ShowStatsRunsUseCase from '../../domain/show-stats-runs-use-case'
 import * as ShowStatsUseCase from '../../domain/show-stats-use-case'
 import { createTestStatsReport } from '../../domain/stats.fixtures'
+import { StatsView } from '../../domain/stats.types'
 import { statsCommand } from './stats-command'
 
 const projectDir = '/project'
 const sinceMs = 3_600_000
 const weekMs = 604_800_000
+const defaultLimit = 50
+const listLimit = 10
 
 describe('stats-command', () => {
   let now: number
@@ -80,6 +86,62 @@ describe('stats-command', () => {
       await statsCommand({ all: false, json: false, projectDir })
 
       expect(console.info).toHaveBeenNthCalledWith(1, expect.stringContaining('Rework rate'))
+    })
+
+    it('lists the runs for the view runs, at most the default limit of the newest', async () => {
+      const showStatsRuns = spyOn(ShowStatsRunsUseCase, 'showStatsRuns')
+      showStatsRuns.mockResolvedValueOnce({ isTruncated: false, limit: defaultLimit, rows: [] })
+
+      await statsCommand({
+        all: false,
+        json: false,
+        outcome: RunOutcome.Reworked,
+        projectDir,
+        view: StatsView.Runs,
+      })
+
+      expect(showStatsRuns).toHaveBeenNthCalledWith(1, {
+        definitionHash: undefined,
+        limit: defaultLimit,
+        now,
+        outcome: RunOutcome.Reworked,
+        projectDir,
+        sinceMs: weekMs,
+      })
+    })
+
+    it('lists the events for the view events, with the run and the kind', async () => {
+      const showStatsEvents = spyOn(ShowStatsEventsUseCase, 'showStatsEvents')
+      showStatsEvents.mockResolvedValueOnce({ isTruncated: false, limit: listLimit, rows: [] })
+
+      await statsCommand({
+        all: false,
+        json: false,
+        kind: EventKind.ToolCall,
+        limit: listLimit,
+        projectDir,
+        run: 'run-1',
+        view: StatsView.Events,
+      })
+
+      expect(showStatsEvents).toHaveBeenNthCalledWith(1, {
+        definitionHash: undefined,
+        kind: EventKind.ToolCall,
+        limit: listLimit,
+        now,
+        projectDir,
+        runId: 'run-1',
+        sinceMs: weekMs,
+      })
+    })
+
+    it('prints the runs report as JSON for the view runs', async () => {
+      const report = { isTruncated: false, limit: defaultLimit, rows: [], sinceMs: weekMs }
+      spyOn(ShowStatsRunsUseCase, 'showStatsRuns').mockResolvedValueOnce(report)
+
+      await statsCommand({ all: false, json: true, projectDir, view: StatsView.Runs })
+
+      expect(console.info).toHaveBeenNthCalledWith(1, JSON.stringify(report, undefined, 2))
     })
   })
 })

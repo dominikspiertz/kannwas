@@ -5,26 +5,37 @@ import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createRun } from '../../run'
 import { createTestRun } from '../../run/data-access/run.fixtures'
+import type { Ticket } from '../../ticket'
 import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestEvent } from './event.fixtures'
-import { createEvent, findEventByRunIdAndKind, findEventsByRunId } from './event-repository'
+import {
+  createEvent,
+  findEventByRunIdAndKind,
+  findEventsByRunId,
+  findLatestEvents,
+} from './event-repository'
 
 describe('event-repository', () => {
   let db: ReturnType<typeof createDb>['db']
   let tempDir: ReturnType<typeof createDb>['tempDir']
   let runId: string
+  let ticket: Ticket
+  let definitionHash: string
+
+  const firstOffset = 1000
+  const secondOffset = 2000
+  const thirdOffset = 3000
+  const manyRows = 10
 
   beforeEach(() => {
     ;({ db, tempDir } = createDb())
 
     const definitionPayload = createTestDefinition()
     adoptDefinition(db, definitionPayload)
-    const ticket = createTicket(db, createTestTicket())
-    const run = createRun(
-      db,
-      createTestRun({ definitionHash: definitionPayload.hash, ticketId: ticket.id })
-    )
+    ticket = createTicket(db, createTestTicket())
+    definitionHash = definitionPayload.hash
+    const run = createRun(db, createTestRun({ definitionHash, ticketId: ticket.id }))
 
     runId = run.id
   })
@@ -79,6 +90,79 @@ describe('event-repository', () => {
       const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
 
       expect(found).toBeUndefined()
+    })
+  })
+
+  describe('findLatestEvents', () => {
+    it('finds the newest events first, with the stage, agent and ticket of their run', () => {
+      createEvent(db, createTestEvent({ at: firstOffset, runId }))
+      createEvent(db, createTestEvent({ at: secondOffset, runId }))
+
+      const found = findLatestEvents(db, {}, manyRows)
+      const times = found.map(({ at }) => at)
+
+      expect(times).toEqual([secondOffset, firstOffset])
+    })
+
+    it('names the ticket as the board names it', () => {
+      createEvent(db, createTestEvent({ runId }))
+
+      const [listing] = findLatestEvents(db, {}, 1)
+
+      expect(listing).toMatchObject({ runId, ticketExternalId: ticket.externalId })
+    })
+
+    it('finds only the events of the ticket', () => {
+      const otherTicket = createTicket(db, createTestTicket())
+      const otherRun = createRun(db, createTestRun({ definitionHash, ticketId: otherTicket.id }))
+      createEvent(db, createTestEvent({ runId }))
+      createEvent(db, createTestEvent({ runId: otherRun.id }))
+
+      const found = findLatestEvents(db, { ticketId: otherTicket.id }, manyRows)
+      const runIds = found.map(({ runId: foundRunId }) => foundRunId)
+
+      expect(runIds).toEqual([otherRun.id])
+    })
+
+    it('finds only the events of the run', () => {
+      const otherRun = createRun(db, createTestRun({ definitionHash, ticketId: ticket.id }))
+      createEvent(db, createTestEvent({ runId }))
+      createEvent(db, createTestEvent({ runId: otherRun.id }))
+
+      const found = findLatestEvents(db, { runId }, manyRows)
+      const runIds = found.map(({ runId: foundRunId }) => foundRunId)
+
+      expect(runIds).toEqual([runId])
+    })
+
+    it('finds only the events of the kind', () => {
+      createEvent(db, createTestEvent({ kind: EventKind.ToolCall, runId }))
+      createEvent(db, createTestEvent({ kind: EventKind.ToolDenied, runId }))
+
+      const found = findLatestEvents(db, { kinds: [EventKind.ToolDenied] }, manyRows)
+      const kinds = found.map(({ kind }) => kind)
+
+      expect(kinds).toEqual([EventKind.ToolDenied])
+    })
+
+    it('finds only the events at or after the time', () => {
+      createEvent(db, createTestEvent({ at: firstOffset, runId }))
+      createEvent(db, createTestEvent({ at: thirdOffset, runId }))
+
+      const found = findLatestEvents(db, { happenedFrom: secondOffset }, manyRows)
+      const times = found.map(({ at }) => at)
+
+      expect(times).toEqual([thirdOffset])
+    })
+
+    it('finds at most the limit', () => {
+      createEvent(db, createTestEvent({ at: firstOffset, runId }))
+      createEvent(db, createTestEvent({ at: secondOffset, runId }))
+
+      const found = findLatestEvents(db, {}, 1)
+      const times = found.map(({ at }) => at)
+
+      expect(times).toEqual([secondOffset])
     })
   })
 })

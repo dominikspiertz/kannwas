@@ -1,22 +1,11 @@
 import type { Store } from '../../../db'
 import { closeStore } from '../../../db'
-import { findRunMeasures } from '../../run'
-import { findTicketByExternalId } from '../../ticket'
+import { findRuns } from '../../run'
 import { openStore } from './open-store-use-case'
+import { requireTicketId } from './require-ticket-id-use-case'
 import type { ShowStatsInput } from './show-stats-use-case.types'
-import { StatsError } from './stats.errors'
 import type { StatsReport } from './stats.types'
-import { calculateStatsRows } from './stats-service'
-
-const requireTicketId = (store: Store, ticketExternalId: string) => {
-  const ticket = findTicketByExternalId(store, ticketExternalId)
-
-  if (!ticket) {
-    throw new StatsError(ticketExternalId)
-  }
-
-  return ticket.id
-}
+import { calculateStatsRows, calculateWindowStart } from './stats-service'
 
 const createStatsReport = (
   store: Store,
@@ -30,11 +19,11 @@ const createStatsReport = (
   }: Omit<ShowStatsInput, 'projectDir'>
 ): StatsReport => {
   const ticketId = ticketExternalId ? requireTicketId(store, ticketExternalId) : undefined
-  const runMeasures = findRunMeasures(store, {
+  const runMeasures = findRuns(store, {
     agent,
     definitionHash,
     stageId,
-    startedFrom: sinceMs ? now - sinceMs : undefined,
+    startedFrom: calculateWindowStart({ now, sinceMs }),
     ticketId,
   })
 

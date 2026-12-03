@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'bun:test'
+import { RunOutcome } from '../../../../db'
+import { StatsEventKind, StatsView } from '../../domain/stats.types'
 import { statsCommandSchema } from './stats-command-schema'
 
 const sevenDaysMs = 604_800_000
 const sevenDays = 7
+const listLimit = 25
 
 describe('stats-command-schema', () => {
   describe('statsCommandSchema', () => {
@@ -48,6 +51,97 @@ describe('stats-command-schema', () => {
       const message = error?.issues[0]?.message
 
       expect(message).toBe('"7" has no unit. Write 15m, 2h or 30s.')
+    })
+
+    it('accepts a view stats has', () => {
+      const { data } = statsCommandSchema.safeParse({ view: StatsView.Runs })
+      const view = data?.view
+
+      expect(view).toBe(StatsView.Runs)
+    })
+
+    it('names the views stats has when the view is none of them', () => {
+      const { error } = statsCommandSchema.safeParse({ view: 'nonsense' })
+      const message = error?.issues[0]?.message
+
+      expect(message).toBe('Stats has no view "nonsense". The views are: events, runs.')
+    })
+
+    it('accepts an outcome for the view runs', () => {
+      const { success } = statsCommandSchema.safeParse({
+        outcome: RunOutcome.Reworked,
+        view: StatsView.Runs,
+      })
+
+      expect(success).toBe(true)
+    })
+
+    it('refuses an outcome without the view runs', () => {
+      const { error } = statsCommandSchema.safeParse({ outcome: RunOutcome.Reworked })
+      const message = error?.issues[0]?.message
+
+      expect(message).toBe('--outcome applies to the view runs only.')
+    })
+
+    it('accepts a kind and a run for the view events', () => {
+      const { success } = statsCommandSchema.safeParse({
+        kind: StatsEventKind.ToolCall,
+        run: 'run-1',
+        view: StatsView.Events,
+      })
+
+      expect(success).toBe(true)
+    })
+
+    it('refuses a kind or a run without the view events', () => {
+      const { error } = statsCommandSchema.safeParse({
+        kind: StatsEventKind.ToolCall,
+        view: StatsView.Runs,
+      })
+      const message = error?.issues[0]?.message
+
+      expect(message).toBe('--kind and --run apply to the view events only.')
+    })
+
+    it('refuses a kind of event that has no line a person can read', () => {
+      const { success } = statsCommandSchema.safeParse({ kind: 'message', view: StatsView.Events })
+      expect(success).toBe(false)
+    })
+
+    it('takes a limit for a view that lists rows', () => {
+      const { data } = statsCommandSchema.safeParse({ limit: listLimit, view: StatsView.Events })
+      const limit = data?.limit
+
+      expect(limit).toBe(listLimit)
+    })
+
+    it('refuses a limit without a view', () => {
+      const { error } = statsCommandSchema.safeParse({ limit: listLimit })
+      const message = error?.issues[0]?.message
+
+      expect(message).toBe('--limit applies to the views runs and events only.')
+    })
+
+    it('refuses a limit that is not a positive whole number', () => {
+      const { success } = statsCommandSchema.safeParse({ limit: 0, view: StatsView.Runs })
+      expect(success).toBe(false)
+    })
+
+    it('refuses a run without the view events', () => {
+      const { error } = statsCommandSchema.safeParse({ run: 'run-1', view: StatsView.Runs })
+      const message = error?.issues[0]?.message
+
+      expect(message).toBe('--kind and --run apply to the view events only.')
+    })
+
+    it('refuses an outcome for the view events', () => {
+      const { error } = statsCommandSchema.safeParse({
+        outcome: RunOutcome.Reworked,
+        view: StatsView.Events,
+      })
+      const message = error?.issues[0]?.message
+
+      expect(message).toBe('--outcome applies to the view runs only.')
     })
   })
 })

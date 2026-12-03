@@ -14,9 +14,10 @@ import {
   createRun,
   findLatestFailedRunPairByTicketIdAndStageId,
   findLatestRunByTicketId,
+  findLatestRuns,
   findOpenRunsByTicketId,
   findRunById,
-  findRunMeasures,
+  findRuns,
   stopRun,
 } from './run-repository'
 
@@ -24,6 +25,7 @@ const firstOffsetMs = 1000
 const secondOffsetMs = 2000
 const thirdOffsetMs = 3000
 const fourthOffsetMs = 4000
+const manyRows = 10
 
 describe('run-repository', () => {
   let db: ReturnType<typeof createDb>['db']
@@ -211,7 +213,7 @@ describe('run-repository', () => {
     })
   })
 
-  describe('findRunMeasures', () => {
+  describe('findRuns', () => {
     it('finds every run for no filter, oldest first', () => {
       const oldestFirstRuns = [secondOffsetMs, firstOffsetMs].map(offsetMs =>
         createTestRun({ definitionHash, startedAt: now - offsetMs, ticketId: ticket.id })
@@ -220,7 +222,8 @@ describe('run-repository', () => {
       for (const run of oldestFirstRuns.toReversed()) {
         createRun(db, run)
       }
-      const found = findRunMeasures(db, {})
+
+      const found = findRuns(db, {})
       const foundIds = found.map(({ id }) => id)
 
       expect(foundIds).toEqual(oldestFirstRuns.map(({ id }) => id))
@@ -232,7 +235,7 @@ describe('run-repository', () => {
       createRun(db, run)
       createRun(db, createTestRun({ definitionHash, ticketId: otherTicket.id }))
 
-      const found = findRunMeasures(db, { ticketId: ticket.id })
+      const found = findRuns(db, { ticketId: ticket.id })
       const foundIds = found.map(({ id }) => id)
 
       expect(foundIds).toEqual([run.id])
@@ -258,7 +261,7 @@ describe('run-repository', () => {
         createTestRun({ agent: 'tester', definitionHash, stageId: 'doing', ticketId: ticket.id })
       )
 
-      const found = findRunMeasures(db, { agent: 'coder', stageId: 'doing' })
+      const found = findRuns(db, { agent: 'coder', stageId: 'doing' })
       const foundIds = found.map(({ id }) => id)
 
       expect(foundIds).toEqual([run.id])
@@ -278,7 +281,7 @@ describe('run-repository', () => {
         createTestRun({ definitionHash, startedAt: now - thirdOffsetMs, ticketId: ticket.id })
       )
 
-      const found = findRunMeasures(db, { startedFrom: now - secondOffsetMs })
+      const found = findRuns(db, { startedFrom: now - secondOffsetMs })
       const foundIds = found.map(({ id }) => id)
 
       expect(foundIds).toEqual([run.id])
@@ -291,7 +294,82 @@ describe('run-repository', () => {
       createRun(db, run)
       createRun(db, createTestRun({ definitionHash, ticketId: ticket.id }))
 
-      const found = findRunMeasures(db, { definitionHash: otherDefinition.hash })
+      const found = findRuns(db, { definitionHash: otherDefinition.hash })
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual([run.id])
+    })
+
+    it('finds only the runs with the outcome', () => {
+      const run = createTestRun({
+        definitionHash,
+        outcome: RunOutcome.Reworked,
+        ticketId: ticket.id,
+      })
+
+      createRun(db, run)
+
+      createRun(
+        db,
+        createTestRun({ definitionHash, outcome: RunOutcome.Failed, ticketId: ticket.id })
+      )
+
+      const found = findRuns(db, { outcome: RunOutcome.Reworked })
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual([run.id])
+    })
+  })
+
+  describe('findLatestRuns', () => {
+    it('finds the newest runs first', () => {
+      const newestFirstRuns = [firstOffsetMs, secondOffsetMs].map(offsetMs =>
+        createTestRun({ definitionHash, startedAt: now - offsetMs, ticketId: ticket.id })
+      )
+
+      for (const run of newestFirstRuns.toReversed()) {
+        createRun(db, run)
+      }
+
+      const found = findLatestRuns(db, {}, manyRows)
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual(newestFirstRuns.map(({ id }) => id))
+    })
+
+    it('names the ticket as the board names it', () => {
+      createRun(db, createTestRun({ definitionHash, ticketId: ticket.id }))
+
+      const [listing] = findLatestRuns(db, {}, 1)
+
+      expect(listing).toMatchObject({ ticketExternalId: ticket.externalId })
+    })
+
+    it('finds at most the limit', () => {
+      createRun(db, createTestRun({ definitionHash, ticketId: ticket.id }))
+      createRun(db, createTestRun({ definitionHash, ticketId: ticket.id }))
+
+      const found = findLatestRuns(db, {}, 1)
+      const foundCount = found.length
+
+      expect(foundCount).toBe(1)
+    })
+
+    it('finds only the runs with the outcome', () => {
+      const run = createTestRun({
+        definitionHash,
+        outcome: RunOutcome.Reworked,
+        ticketId: ticket.id,
+      })
+
+      createRun(db, run)
+
+      createRun(
+        db,
+        createTestRun({ definitionHash, outcome: RunOutcome.Failed, ticketId: ticket.id })
+      )
+
+      const found = findLatestRuns(db, { outcome: RunOutcome.Reworked }, manyRows)
       const foundIds = found.map(({ id }) => id)
 
       expect(foundIds).toEqual([run.id])

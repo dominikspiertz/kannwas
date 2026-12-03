@@ -15,9 +15,9 @@ export interface TicketDetailsRun
     'agent' | 'attempt' | 'id' | 'outcome' | 'stageId' | 'startedAt' | 'stopReason'
   > {
   /**
-   * From the start to the close, or to now while the run is open.
+   * The agent time, from the start to the stop. Absent while the run has not stopped.
    */
-  durationMs: number
+  durationMs?: number
   /**
    * The tool calls, the refused tools and the judgment, oldest first.
    */

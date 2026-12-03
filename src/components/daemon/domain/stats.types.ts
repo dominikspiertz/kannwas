@@ -1,4 +1,7 @@
 import type { Run, RunOutcome, RunStopReason } from '../../../db'
+import { EventKind } from '../../../db'
+import type { EventListing } from '../../event'
+import type { RunListing } from '../../run'
 import type { ShowStatsInput } from './show-stats-use-case.types'
 
 /**
@@ -36,3 +39,62 @@ export interface StatsRow extends Pick<Run, 'agent' | 'stageId'> {
 export interface StatsReport extends Pick<ShowStatsInput, 'sinceMs'> {
   rows: StatsRow[]
 }
+
+/**
+ * The views of `kannwas stats` besides the table of counts.
+ */
+export const StatsView = {
+  Events: 'events',
+  Runs: 'runs',
+} as const
+
+export type StatsView = (typeof StatsView)[keyof typeof StatsView]
+
+/**
+ * The kinds of event the events view lists: the ones that have a line a person can read.
+ */
+export const StatsEventKind = {
+  Report: EventKind.Report,
+  ToolCall: EventKind.ToolCall,
+  ToolDenied: EventKind.ToolDenied,
+} as const
+
+export type StatsEventKind = (typeof StatsEventKind)[keyof typeof StatsEventKind]
+
+export interface StatsRunRow
+  extends Pick<
+    RunListing,
+    | 'agent'
+    | 'attempt'
+    | 'definitionHash'
+    | 'id'
+    | 'outcome'
+    | 'stageId'
+    | 'startedAt'
+    | 'stopReason'
+    | 'ticketExternalId'
+  > {
+  /**
+   * The agent time, from the start to the stop. Absent while the run has not stopped.
+   */
+  durationMs?: number
+}
+
+export interface StatsEventRow
+  extends Pick<EventListing, 'agent' | 'at' | 'kind' | 'runId' | 'stageId' | 'ticketExternalId'> {
+  summary: string
+}
+
+/**
+ * The newest rows that match, the window they cover, and whether more matched than the limit let
+ * through.
+ */
+export interface StatsListReport<R> extends Pick<ShowStatsInput, 'sinceMs'> {
+  isTruncated: boolean
+  limit: number
+  rows: R[]
+}
+
+export type StatsRunsReport = StatsListReport<StatsRunRow>
+
+export type StatsEventsReport = StatsListReport<StatsEventRow>

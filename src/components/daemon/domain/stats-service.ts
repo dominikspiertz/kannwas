@@ -1,7 +1,32 @@
-import type { Run } from '../../../db'
-import { RunOutcome, RunStopReason } from '../../../db'
-import type { RunMeasure } from '../../run'
-import type { StatsRow } from './stats.types'
+import type { Event, Run } from '../../../db'
+import { EventKind, RunOutcome, RunStopReason } from '../../../db'
+import { Separator, whitespacePattern } from '../../../shared/utils'
+import type { EventListing } from '../../event'
+import type { RunListing, RunMeasure } from '../../run'
+import { calculateRunDurationMs } from './run-duration-service'
+import type { ShowStatsInput } from './show-stats-use-case.types'
+import type { StatsEventRow, StatsRow, StatsRunRow } from './stats.types'
+import type { TicketDetailsEvent, TicketDetailsRun } from './ticket-details.types'
+import { eventPayloadSchema } from './ticket-details-schema'
+
+/**
+ * What a person reads for an event, or nothing for a kind the view leaves out: a message and a
+ * thought arrive in many small chunks, and a tool result and a plan repeat what the calls say.
+ */
+const pickEventSummary = ({ kind, payload }: Pick<Event, 'kind' | 'payload'>) => {
+  const { data: eventPayload } = eventPayloadSchema.safeParse(payload)
+
+  switch (kind) {
+    case EventKind.ToolCall:
+      return eventPayload?.title ?? ''
+    case EventKind.ToolDenied:
+      return eventPayload?.tool ?? ''
+    case EventKind.Report:
+      return eventPayload?.reason ?? ''
+    default:
+      return
+  }
+}
 
 const medianFraction = 0.5
 const slowFraction = 0.95
@@ -26,7 +51,11 @@ const summarizeGroup = ({ agent, stageId }: Pick<Run, 'agent' | 'stageId'>, runs
   const outcomes = runs.flatMap(({ outcome }) => (outcome ? [outcome] : []))
   const stopReasons = runs.flatMap(({ stopReason }) => (stopReason ? [stopReason] : []))
   const durationsMs = runs
-    .flatMap(({ startedAt, stoppedAt }) => (stoppedAt ? [stoppedAt - startedAt] : []))
+    .flatMap(run => {
+      const durationMs = calculateRunDurationMs(run)
+
+      return durationMs === undefined ? [] : [durationMs]
+    })
     .toSorted((first, second) => first - second)
   const outcomeCounts = countKeys(outcomes)
   const stopReasonCounts = countKeys(stopReasons)
@@ -66,4 +95,88 @@ export const calculateStatsRows = (runMeasures: RunMeasure[]): StatsRow[] => {
       (first, second) =>
         first.stageId.localeCompare(second.stageId) || first.agent.localeCompare(second.agent)
     )
+}
+
+/**
+ * The earliest time a run or an event may carry to fall in the window, or none when the window has
+ * no limit.
+ */
+export const calculateWindowStart = ({ now, sinceMs }: Pick<ShowStatsInput, 'now' | 'sinceMs'>) =>
+  sinceMs ? now - sinceMs : undefined
+
+/**
+ * One more row than the limit is fetched to tell that the list was cut, so the extra one is dropped
+ * here.
+ */
+export const truncateList = <R>(rows: R[], limit: number) => ({
+  isTruncated: rows.length > limit,
+  rows: rows.slice(0, limit),
+})
+
+export const createStatsRunRows = (listings: RunListing[]): StatsRunRow[] =>
+  listings.map(
+    ({
+      agent,
+      attempt,
+      definitionHash,
+      id,
+      outcome,
+      stageId,
+      startedAt,
+      stoppedAt,
+      stopReason,
+      ticketExternalId,
+    }) => ({
+      agent,
+      attempt,
+      definitionHash,
+      durationMs: calculateRunDurationMs({ startedAt, stoppedAt }),
+      id,
+      outcome,
+      stageId,
+      startedAt,
+      stopReason,
+      ticketExternalId,
+    })
+  )
+
+/**
+ * The events that have a line a person can read; the others are left out.
+ */
+export const createStatsEventRows = (listings: EventListing[]): StatsEventRow[] =>
+  listings.flatMap(({ payload, ...listing }) => {
+    const summary = summarizeEvent({ kind: listing.kind, payload })
+
+    return summary === undefined ? [] : [{ ...listing, summary }]
+  })
+
+/**
+ * The line a person reads for an event, with its whitespace folded, or nothing for a kind the view
+ * leaves out. An empty line is a kept event whose payload lacks the field.
+ */
+export const summarizeEvent = (event: Pick<Event, 'kind' | 'payload'>) =>
+  pickEventSummary(event)?.replace(whitespacePattern, Separator.Space).trim()
+
+export const summarizeEvents = (events: Event[]): TicketDetailsEvent[] =>
+  events.flatMap(({ at, kind, payload }) => {
+    const summary = summarizeEvent({ kind, payload })
+
+    return summary === undefined ? [] : [{ at, kind, summary }]
+  })
+
+export const summarizeRun = (run: Run): Omit<TicketDetailsRun, 'events'> => {
+  const { agent, attempt, error, id, outcome, stageId, startedAt, stopReason } = run
+  const [firstErrorLine] = (error ?? '').split(Separator.Newline)
+
+  return {
+    ...(firstErrorLine ? { firstErrorLine } : {}),
+    agent,
+    attempt,
+    durationMs: calculateRunDurationMs(run),
+    id,
+    outcome,
+    stageId,
+    startedAt,
+    stopReason,
+  }
 }

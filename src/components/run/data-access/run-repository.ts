@@ -1,8 +1,25 @@
 import { and, asc, count, desc, eq, gte, isNull } from 'drizzle-orm'
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import type { Run } from '../../../db/sqlite'
-import { RunOutcome, run } from '../../../db/sqlite'
+import { RunOutcome, run, ticket } from '../../../db/sqlite'
 import type { RunFilter } from './run-repository.types'
+
+const createRunConditions = ({
+  agent,
+  definitionHash,
+  outcome,
+  stageId,
+  startedFrom,
+  ticketId,
+}: RunFilter) =>
+  and(
+    agent ? eq(run.agent, agent) : undefined,
+    definitionHash ? eq(run.definitionHash, definitionHash) : undefined,
+    outcome ? eq(run.outcome, outcome) : undefined,
+    stageId ? eq(run.stageId, stageId) : undefined,
+    startedFrom ? gte(run.startedAt, startedFrom) : undefined,
+    ticketId ? eq(run.ticketId, ticketId) : undefined
+  )
 
 export const createRun = (db: BunSQLiteDatabase, payload: typeof run.$inferInsert) =>
   db.insert(run).values(payload).returning().get()
@@ -77,10 +94,7 @@ export const countRunsByTicketIdAndStageId = (
     .where(and(eq(run.ticketId, ticketId), eq(run.stageId, stageId)))
     .get()
 
-export const findRunMeasures = (
-  db: BunSQLiteDatabase,
-  { agent, definitionHash, stageId, startedFrom, ticketId }: RunFilter
-) =>
+export const findRuns = (db: BunSQLiteDatabase, filter: RunFilter) =>
   db
     .select({
       agent: run.agent,
@@ -93,14 +107,32 @@ export const findRunMeasures = (
       stopReason: run.stopReason,
     })
     .from(run)
-    .where(
-      and(
-        agent ? eq(run.agent, agent) : undefined,
-        definitionHash ? eq(run.definitionHash, definitionHash) : undefined,
-        stageId ? eq(run.stageId, stageId) : undefined,
-        startedFrom ? gte(run.startedAt, startedFrom) : undefined,
-        ticketId ? eq(run.ticketId, ticketId) : undefined
-      )
-    )
+    .where(createRunConditions(filter))
     .orderBy(asc(run.startedAt), asc(run.id))
+    .all()
+
+/**
+ * The newest runs that match, newest first, at most `limit` of them. Runs that started in the
+ * same millisecond follow the order of their ids, which grow with time.
+ */
+export const findLatestRuns = (db: BunSQLiteDatabase, filter: RunFilter, limit: number) =>
+  db
+    .select({
+      agent: run.agent,
+      attempt: run.attempt,
+      closedAt: run.closedAt,
+      definitionHash: run.definitionHash,
+      id: run.id,
+      outcome: run.outcome,
+      stageId: run.stageId,
+      startedAt: run.startedAt,
+      stoppedAt: run.stoppedAt,
+      stopReason: run.stopReason,
+      ticketExternalId: ticket.externalId,
+    })
+    .from(run)
+    .innerJoin(ticket, eq(ticket.id, run.ticketId))
+    .where(createRunConditions(filter))
+    .orderBy(desc(run.startedAt), desc(run.id))
+    .limit(limit)
     .all()
