@@ -72,7 +72,8 @@
       "linter": {
         "rules": {
           "complexity": { "noExcessiveLinesPerFunction": "off" },
-          "performance": { "noNamespaceImport": "off" }
+          "performance": { "noNamespaceImport": "off" },
+          "style": { "noExcessiveLinesPerFile": "off" }
         }
       }
     },
