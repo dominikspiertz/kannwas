@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { BoardToolState } from '../../board'
 import { createTestTool } from '../../board/domain/board.fixtures'
 import { describeBoardTool } from './describe-board-tool-service'
@@ -53,6 +54,14 @@ describe('describe-board-tool-service', () => {
         state: CheckState.Failed,
         summary: '"backlog" 1.40.0 is too old. Kannwas needs 1.49.0 or newer.',
       })
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { state: foreignValue } as never
+
+      const foreignResult = describeBoardTool(tool, foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
   })
 })

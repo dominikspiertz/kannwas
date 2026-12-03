@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { locateStore } from '../../../db'
 import { AppError } from '../../../shared/errors'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { createTestDefinition } from '../data-access/definition.fixtures'
 import { ConfigState } from './config.types'
 import { InitError } from './init.errors'
@@ -61,6 +62,14 @@ describe('init.errors', () => {
       })
 
       expect(message).toContain('): locked.')
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { problem: foreignValue } as never
+
+      const foreignResult = InitError.describe(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
 
     it('is an AppError', () => {

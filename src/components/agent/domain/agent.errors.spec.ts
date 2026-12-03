@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { AgentRunError } from './agent.errors'
 import { AgentProviderId, AgentRunProblem } from './agent.types'
 
@@ -59,6 +60,14 @@ describe('agent.errors', () => {
       })
 
       expect(error).toMatchObject({ isCatastrophic: false, name: 'agent-provider-unavailable' })
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { problem: foreignValue } as never
+
+      const foreignResult = AgentRunError.describe(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
 
     it('is an AppError', () => {

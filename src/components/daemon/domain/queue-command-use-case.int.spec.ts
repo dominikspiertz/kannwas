@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
-import { CommandVerb, closeStore, openStore, TicketStatus } from '../../../db'
+import {
+  CommandVerb,
+  closeStore,
+  migrateStore,
+  openStore,
+  removeStore,
+  TicketStatus,
+} from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
@@ -18,6 +25,7 @@ import { createTicket } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { claimDaemon, dequeueNextCommand } from '../data-access'
 import { createTestDaemon } from '../data-access/daemon.fixtures'
+import { DaemonProblem } from './daemon.types'
 import { QueueProblem } from './queue.types'
 import { queueCommand } from './queue-command-use-case'
 
@@ -249,6 +257,25 @@ describe('queue-command-use-case', () => {
         expect.objectContaining({
           unavailableQueue: { problem: QueueProblem.NoAgent, stageId: stageWithoutAgent },
         })
+      )
+    })
+
+    it('refuses a run in a store that holds no definition', async () => {
+      await removeStore(projectDir)
+      const store = openStore(projectDir)
+      await migrateStore(store)
+      closeStore(store)
+      const ticket = createTicketInStage(stageWithAgent)
+
+      const queueRun = queueCommand({
+        now,
+        projectDir,
+        ticketExternalId: ticket.externalId,
+        verb: CommandVerb.Run,
+      })
+
+      await expect(queueRun).rejects.toThrow(
+        expect.objectContaining({ unavailableDaemon: { problem: DaemonProblem.NoDefinition } })
       )
     })
 

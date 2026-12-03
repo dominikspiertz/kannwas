@@ -6,6 +6,7 @@ import type { FilePath } from '../../../../shared/utils'
 import { resolveAgentsDir, resolveInstanceDir } from '../../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../../shared/utils/testing/dir'
+import { foreignValue } from '../../../../shared/utils/testing/foreign-value'
 import * as Board from '../../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../../board'
 import { createTestBoard } from '../../../board/domain/board.fixtures'
@@ -99,6 +100,19 @@ describe('init-command', () => {
       const config = await loadConfig(projectDir)
 
       expect(config.board.adapter).toBe('other')
+    })
+
+    it('hands back a value outside the known set unchanged', async () => {
+      const foreignInput = { state: foreignValue } as never
+      spyOn(Board, 'listBoards').mockReturnValueOnce([createTestBoard({ source: foreignInput })])
+      spyOn(ClackPrompts, 'select').mockResolvedValueOnce(ClackPrompts.CANCEL_SYMBOL)
+
+      await initCommand({ now, projectDir })
+
+      expect(ClackPrompts.select).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ options: [expect.objectContaining({ hint: foreignInput })] })
+      )
     })
 
     it('writes nothing after the board choice is cancelled', async () => {

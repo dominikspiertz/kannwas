@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import type { Ticket } from '../../../db'
 import { CommandVerb, TicketStatus } from '../../../db'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
@@ -12,6 +13,7 @@ import { createTestLease } from '../../run/data-access/lease.fixtures'
 import { createTestRun } from '../../run/data-access/run.fixtures'
 import { createTicket, findTicketById } from '../../ticket'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
+import * as DataAccess from '../data-access'
 import { createCommand } from '../data-access'
 import { createTestCommand } from '../data-access/command.fixtures'
 import type { CurrentRuns } from './dispatch-tickets-use-case.types'
@@ -180,13 +182,28 @@ describe('execute-commands-use-case', () => {
       expect(executedAgain).toEqual([])
     })
 
-    it('refuses a verb it does not take yet', () => {
-      const ticket = createTicketInStage()
-      createVerbCommand(CommandVerb.Poke, ticket.id)
+    it.each([
+      [CommandVerb.Poke],
+      [CommandVerb.OpenBoard],
+      [CommandVerb.Refresh],
+      [CommandVerb.Shutdown],
+    ])('refuses the verb "%s" it does not take yet', verb => {
+      createVerbCommand(verb, createTicketInStage().id)
 
       const [executedCommand] = execute()
 
-      expect(executedCommand?.error).toBe('The daemon does not take "poke" yet.')
+      expect(executedCommand?.error).toBe(`The daemon does not take "${verb}" yet.`)
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = foreignValue as never
+      spyOn(DataAccess, 'dequeueNextCommand').mockReturnValueOnce(
+        createTestCommand({ createdAt: now, verb: foreignInput })
+      )
+
+      const foreignResult = execute()
+
+      expect(foreignResult).toEqual([foreignInput])
     })
 
     it('refuses a verb it does not take yet without asking for a ticket', () => {

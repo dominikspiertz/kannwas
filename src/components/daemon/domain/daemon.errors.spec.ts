@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { DaemonUnavailableError } from './daemon.errors'
 import { DaemonProblem } from './daemon.types'
 
@@ -40,6 +41,14 @@ describe('daemon.errors', () => {
     ])('says what is wrong for %s', (_description, unavailableDaemon, expectedMessage) => {
       const error = new DaemonUnavailableError(unavailableDaemon)
       expect(error.message).toBe(expectedMessage)
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { problem: foreignValue } as never
+
+      const foreignResult = DaemonUnavailableError.describe(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
 
     it('is an AppError', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { AdoptionRefusedError } from './adopt.errors'
 import type { RefusedAdoption } from './adopt-definition-use-case.types'
 import { AdoptionState } from './adopt-definition-use-case.types'
@@ -82,6 +83,22 @@ describe('adopt.errors', () => {
       const error = new AdoptionRefusedError(refusedAdoption)
 
       expect(error.refusedAdoption).toBe(refusedAdoption)
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { state: foreignValue } as never
+
+      const foreignResult = AdoptionRefusedError.describe(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
+    })
+
+    it('hands back an agent problem outside the known set unchanged', () => {
+      const foreignInput = { problem: foreignValue } as never
+
+      const foreignResult = AdoptionRefusedError.describeAgentProblem(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
 
     it('is an AppError', () => {

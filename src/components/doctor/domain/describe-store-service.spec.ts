@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { locateStore } from '../../../db'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { StoreState } from '../../definition'
 import { describeIntegrity, describeUnusableStore } from './describe-store-service'
 import { CheckState } from './doctor.types'
@@ -35,6 +36,14 @@ describe('describe-store-service', () => {
         state: CheckState.Failed,
         summary: 'Kannwas cannot read its store: file is not a database.',
       })
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { state: foreignValue } as never
+
+      const foreignResult = describeUnusableStore(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
   })
 

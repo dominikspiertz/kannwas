@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { RunOutcome, TicketStatus } from '../../../db'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { holdJudgment, judgeVerdict } from './judge-verdict-service'
 import type { JudgeVerdictInput } from './judge-verdict-service.types'
 import { VerdictKind, VerdictState } from './verdict.types'
@@ -148,6 +149,16 @@ describe('judge-verdict-service', () => {
           outcome: RunOutcome.Halted,
           ticketStatus: TicketStatus.AwaitingHuman,
         })
+      })
+    })
+
+    describe('a verdict kind outside the schema', () => {
+      it('hands back a value outside the known set unchanged', () => {
+        const foreignInput = foreignValue as never
+
+        const foreignResult = judge(createVerdict({ verdict: foreignInput }))
+
+        expect(foreignResult).toBe(foreignInput)
       })
     })
   })

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { AgentProblem, AgentsState } from '../../definition'
 import { createTestAgent } from '../../definition/domain/agent.fixtures'
 import { agentSchema } from '../../definition/domain/agent-schema'
@@ -45,6 +46,14 @@ describe('describe-agent-files-service', () => {
           "summary": "The agent files cannot be used.",
         }
       `)
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { state: foreignValue } as never
+
+      const foreignResult = describeAgentFiles(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
   })
 })

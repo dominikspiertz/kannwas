@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import { locateStore } from '../../../db'
+import { resolveAgentsDir } from '../../../shared/utils'
 import type { InspectProjectResult } from '../../definition'
 import { ConfigState, configSchema, ProjectState } from '../../definition'
+import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { describeProject } from './describe-project-service'
 import { CheckState } from './doctor.types'
@@ -39,6 +41,31 @@ describe('describe-project-service', () => {
         expect(checkResult).toMatchObject({ fix: 'Run "kannwas init".', state: CheckState.Failed })
       }
     )
+
+    it('fails for a blocked agents folder and tells to move it aside', () => {
+      const agentsDir = resolveAgentsDir('/project')
+
+      const checkResult = describeProject({ agentsDir, state: ProjectState.AgentsBlocked })
+
+      expect(checkResult).toEqual({
+        fix: `Move ${agentsDir} aside, then run "kannwas init".`,
+        state: CheckState.Failed,
+        summary: 'The agents folder is a file.',
+      })
+    })
+
+    it('fails for a store that holds an adopted config while config.yaml is gone', () => {
+      const checkResult = describeProject({
+        existingDefinition: createTestDefinition(),
+        state: ProjectState.Damaged,
+      })
+
+      expect(checkResult).toEqual({
+        fix: 'Restore config.yaml from version control, or move .kannwas/project.db aside to start over.',
+        state: CheckState.Failed,
+        summary: 'The store holds an adopted config, but config.yaml is gone.',
+      })
+    })
 
     it('leaves a store that cannot be opened to the store check', () => {
       const checkResult = describeProject({

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
+import * as Db from '../../../db'
 import { locateStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
@@ -28,15 +29,31 @@ describe('check-store-use-case', () => {
       expect(checkResult.state).toBe(CheckState.Skipped)
     })
 
-    it('is ok for the store of an initialized project', async () => {
-      const board = createTestBoard({
-        source: { state: BoardSourceState.Found, statuses: ['To Do', 'Done'] },
+    describe('an initialized project', () => {
+      beforeEach(async () => {
+        const board = createTestBoard({
+          source: { state: BoardSourceState.Found, statuses: ['To Do', 'Done'] },
+        })
+        await initProject({ chooseBoard: async () => board, now: Date.now(), projectDir })
       })
-      await initProject({ chooseBoard: async () => board, now: Date.now(), projectDir })
 
-      const checkResult = await checkStore({ projectDir })
+      it('is ok for its store', async () => {
+        const checkResult = await checkStore({ projectDir })
+        expect(checkResult.state).toBe(CheckState.Ok)
+      })
 
-      expect(checkResult.state).toBe(CheckState.Ok)
+      it('passes on the error the integrity check threw', async () => {
+        spyOn(Db, 'checkStoreIntegrity').mockImplementationOnce(() => {
+          throw new Error('database disk image is malformed')
+        })
+
+        const checkResult = await checkStore({ projectDir })
+
+        expect(checkResult.fix).toMatchInlineSnapshot(`
+          "Restore .kannwas/project.db from a backup.
+          database disk image is malformed"
+        `)
+      })
     })
 
     it('fails for a file that is no database', async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { DispatchState } from './dispatch-service.types'
 import { describeCondition } from './ticket-condition-service'
@@ -134,5 +135,13 @@ describe('ticket-condition-service', () => {
         )
       }
     )
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = foreignValue as never
+
+      const foreignResult = describeCondition(createConditionInput(foreignInput))
+
+      expect(foreignResult).toBe(foreignInput)
+    })
   })
 })

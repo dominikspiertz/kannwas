@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { InvalidConfigError } from './config.errors'
 import { ConfigState } from './config.types'
 
@@ -73,6 +74,14 @@ describe('config.errors', () => {
     it('is an operational error named invalid-config', () => {
       const error = new InvalidConfigError({ state: ConfigState.Empty })
       expect(error).toMatchObject({ isCatastrophic: false, name: 'invalid-config' })
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { state: foreignValue } as never
+
+      const foreignResult = InvalidConfigError.describe(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
 
     it('is an AppError', () => {

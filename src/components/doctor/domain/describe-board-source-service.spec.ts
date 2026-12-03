@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { BoardSourceState } from '../../board'
 import { describeBoardSource } from './describe-board-source-service'
 import { CheckState } from './doctor.types'
@@ -41,6 +42,14 @@ describe('describe-board-source-service', () => {
         state: CheckState.Failed,
         summary: 'Kannwas cannot read backlog-md in this directory: the config is not YAML',
       })
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { state: foreignValue } as never
+
+      const foreignResult = describeBoardSource(boardName, foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
+import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { BoardUnavailableError } from './board.errors'
 import { createTestTool } from './board.fixtures'
 import { BoardProblem } from './board.types'
@@ -53,6 +54,14 @@ describe('board.errors', () => {
     ])('says what is wrong for %s', (_, unavailableBoard, expectedMessage) => {
       const error = new BoardUnavailableError(unavailableBoard)
       expect(error.message).toBe(expectedMessage)
+    })
+
+    it('hands back a value outside the known set unchanged', () => {
+      const foreignInput = { problem: foreignValue } as never
+
+      const foreignResult = BoardUnavailableError.describe(foreignInput)
+
+      expect(foreignResult).toBe(foreignInput)
     })
 
     it('is an AppError', () => {
