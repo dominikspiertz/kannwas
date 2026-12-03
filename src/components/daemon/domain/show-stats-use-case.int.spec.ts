@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import type { Run } from '../../../db'
 import { RunOutcome, RunStopReason } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
@@ -6,7 +7,8 @@ import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir
 import { withStore } from '../../../shared/utils/testing/store'
 import { BoardSourceState } from '../../board'
 import { createTestBoard } from '../../board/domain/board.fixtures'
-import { findCurrentDefinition, initProject } from '../../definition'
+import { adoptDefinition, findCurrentDefinition, initProject } from '../../definition'
+import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createRun } from '../../run'
 import { createTestRun } from '../../run/data-access/run.fixtures'
 import type { Ticket } from '../../ticket'
@@ -26,17 +28,26 @@ describe('show-stats-use-case', () => {
   let ticket: Ticket
   let otherTicket: Ticket
   let definitionHash: string
+  let otherDefinitionHash: string
 
-  const createClosedRun = (ticketId: Ticket['id'], startedAt: number, agent = 'coder') =>
+  const createClosedRun = (
+    ticketId: Ticket['id'],
+    startedAt: number,
+    {
+      agent = 'coder',
+      definitionHash: runDefinitionHash = definitionHash,
+      stageId = 'to-do',
+    }: Partial<Pick<Run, 'agent' | 'definitionHash' | 'stageId'>> = {}
+  ) =>
     withStore(projectDir, store =>
       createRun(
         store,
         createTestRun({
           agent,
           closedAt: startedAt + runMs,
-          definitionHash,
+          definitionHash: runDefinitionHash,
           outcome: RunOutcome.Advanced,
-          stageId: 'to-do',
+          stageId,
           startedAt,
           stoppedAt: startedAt + runMs,
           stopReason: RunStopReason.EndTurn,
@@ -62,6 +73,10 @@ describe('show-stats-use-case', () => {
     }
 
     definitionHash = definition.hash
+
+    const otherDefinition = createTestDefinition()
+    withStore(projectDir, store => adoptDefinition(store, otherDefinition))
+    otherDefinitionHash = otherDefinition.hash
 
     ticket = withStore(projectDir, store =>
       createTicket(store, createTestTicket({ stageId: 'to-do' }))
@@ -122,13 +137,58 @@ describe('show-stats-use-case', () => {
     })
 
     it('keeps the rows of an agent apart from the rows of another', async () => {
-      createClosedRun(ticket.id, now - hourMs, 'coder')
-      createClosedRun(ticket.id, now - hourMs, 'tester')
+      createClosedRun(ticket.id, now - hourMs, { agent: 'coder' })
+      createClosedRun(ticket.id, now - hourMs, { agent: 'tester' })
 
       const { rows } = await showStats({ agent: 'tester', now, projectDir })
       const agents = rows.map(({ agent }) => agent)
 
       expect(agents).toEqual(['tester'])
+    })
+
+    it('counts only the runs of the stage', async () => {
+      createClosedRun(ticket.id, now - hourMs, { stageId: 'review' })
+      createClosedRun(ticket.id, now - hourMs)
+
+      const { rows } = await showStats({ now, projectDir, stageId: 'review' })
+      const stageIds = rows.map(({ stageId }) => stageId)
+
+      expect(stageIds).toEqual(['review'])
+    })
+
+    it('counts only the runs under the definition', async () => {
+      createClosedRun(ticket.id, now - hourMs, { definitionHash: otherDefinitionHash })
+      createClosedRun(ticket.id, now - hourMs)
+
+      const {
+        rows: [row],
+      } = await showStats({ definitionHash: otherDefinitionHash, now, projectDir })
+
+      expect(row).toMatchObject({ runCount: 1 })
+    })
+
+    it('keeps a stage and an agent of one definition apart from the rest', async () => {
+      createClosedRun(ticket.id, now - hourMs, { agent: 'tester', stageId: 'review' })
+      createClosedRun(ticket.id, now - hourMs, { agent: 'coder', stageId: 'review' })
+      createClosedRun(ticket.id, now - hourMs, { agent: 'tester', stageId: 'to-do' })
+
+      const { rows } = await showStats({ agent: 'tester', now, projectDir, stageId: 'review' })
+      const stagesAndAgents = rows.map(({ agent, stageId }) => [stageId, agent])
+
+      expect(stagesAndAgents).toEqual([['review', 'tester']])
+    })
+
+    it('counts the runs of a ticket in the stage the ticket is not in now', async () => {
+      createClosedRun(ticket.id, now - hourMs, { stageId: 'review' })
+
+      const { rows } = await showStats({
+        now,
+        projectDir,
+        ticketExternalId: ticket.externalId,
+      })
+      const stageIds = rows.map(({ stageId }) => stageId)
+
+      expect(stageIds).toEqual(['review'])
     })
 
     it('returns the window it counted', async () => {

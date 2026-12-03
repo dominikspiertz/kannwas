@@ -164,5 +164,44 @@ describe('event-repository', () => {
 
       expect(times).toEqual([secondOffset])
     })
+
+    it('finds only the events that match the ticket, the kind and the time together', () => {
+      createEvent(db, createTestEvent({ at: firstOffset, kind: EventKind.ToolCall, runId }))
+      createEvent(db, createTestEvent({ at: thirdOffset, kind: EventKind.ToolCall, runId }))
+      createEvent(db, createTestEvent({ at: thirdOffset, kind: EventKind.ToolDenied, runId }))
+
+      const found = findLatestEvents(
+        db,
+        { happenedFrom: secondOffset, kinds: [EventKind.ToolCall], ticketId: ticket.id },
+        manyRows
+      )
+      const times = found.map(({ at }) => at)
+
+      expect(times).toEqual([thirdOffset])
+    })
+
+    it('finds events of several kinds when it is given several', () => {
+      createEvent(db, createTestEvent({ kind: EventKind.ToolCall, runId }))
+      createEvent(db, createTestEvent({ kind: EventKind.Report, runId }))
+      createEvent(db, createTestEvent({ kind: EventKind.Message, runId }))
+
+      const found = findLatestEvents(
+        db,
+        { kinds: [EventKind.ToolCall, EventKind.Report] },
+        manyRows
+      )
+      const kinds = found.map(({ kind }) => kind).toSorted()
+
+      expect(kinds).toEqual([EventKind.Report, EventKind.ToolCall])
+    })
+
+    it('finds the events of the runs under the definition', () => {
+      createEvent(db, createTestEvent({ runId }))
+
+      const found = findLatestEvents(db, { definitionHash }, manyRows)
+      const runIds = found.map(({ runId: foundRunId }) => foundRunId)
+
+      expect(runIds).toEqual([runId])
+    })
   })
 })

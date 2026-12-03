@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import type { Run } from '../../../db'
 import { EventKind, RunOutcome, RunStopReason } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
@@ -6,7 +7,8 @@ import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir
 import { withStore } from '../../../shared/utils/testing/store'
 import { BoardSourceState } from '../../board'
 import { createTestBoard } from '../../board/domain/board.fixtures'
-import { findCurrentDefinition, initProject } from '../../definition'
+import { adoptDefinition, findCurrentDefinition, initProject } from '../../definition'
+import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createEvent } from '../../event'
 import { createTestEvent } from '../../event/data-access/event.fixtures'
 import { createRun } from '../../run'
@@ -28,15 +30,24 @@ describe('show-stats-events-use-case', () => {
   let ticket: Ticket
   let otherTicket: Ticket
   let definitionHash: string
+  let otherDefinitionHash: string
 
-  const createRunOf = (ticketId: Ticket['id']) =>
+  const createRunOf = (
+    ticketId: Ticket['id'],
+    {
+      agent = 'coder',
+      definitionHash: runDefinitionHash = definitionHash,
+      stageId = 'to-do',
+    }: Partial<Pick<Run, 'agent' | 'definitionHash' | 'stageId'>> = {}
+  ) =>
     withStore(projectDir, store =>
       createRun(
         store,
         createTestRun({
-          definitionHash,
+          agent,
+          definitionHash: runDefinitionHash,
           outcome: RunOutcome.Advanced,
-          stageId: 'to-do',
+          stageId,
           stopReason: RunStopReason.EndTurn,
           ticketId,
         })
@@ -74,6 +85,10 @@ describe('show-stats-events-use-case', () => {
     }
 
     definitionHash = definition.hash
+
+    const otherDefinition = createTestDefinition()
+    withStore(projectDir, store => adoptDefinition(store, otherDefinition))
+    otherDefinitionHash = otherDefinition.hash
 
     ticket = withStore(projectDir, store =>
       createTicket(store, createTestTicket({ stageId: 'to-do' }))
@@ -148,6 +163,79 @@ describe('show-stats-events-use-case', () => {
       const runIds = rows.map(({ runId }) => runId)
 
       expect(runIds).toEqual([otherRun.id])
+    })
+
+    it('lists only the events of runs in the stage', async () => {
+      const run = createRunOf(ticket.id, { stageId: 'review' })
+      const otherRun = createRunOf(ticket.id)
+      createEventOf(run.id, now - hourMs, EventKind.ToolCall)
+      createEventOf(otherRun.id, now - hourMs, EventKind.ToolCall)
+
+      const { rows } = await showStatsEvents({ limit, now, projectDir, stageId: 'review' })
+      const runIds = rows.map(({ runId }) => runId)
+
+      expect(runIds).toEqual([run.id])
+    })
+
+    it('lists only the events of runs of the agent', async () => {
+      const run = createRunOf(ticket.id, { agent: 'tester' })
+      const otherRun = createRunOf(ticket.id, { agent: 'coder' })
+      createEventOf(run.id, now - hourMs, EventKind.ToolCall)
+      createEventOf(otherRun.id, now - hourMs, EventKind.ToolCall)
+
+      const { rows } = await showStatsEvents({ agent: 'tester', limit, now, projectDir })
+      const agents = rows.map(({ agent }) => agent)
+
+      expect(agents).toEqual(['tester'])
+    })
+
+    it('lists only the events of runs under the definition', async () => {
+      const run = createRunOf(ticket.id, { definitionHash: otherDefinitionHash })
+      const otherRun = createRunOf(ticket.id)
+      createEventOf(run.id, now - hourMs, EventKind.ToolCall)
+      createEventOf(otherRun.id, now - hourMs, EventKind.ToolCall)
+
+      const { rows } = await showStatsEvents({
+        definitionHash: otherDefinitionHash,
+        limit,
+        now,
+        projectDir,
+      })
+      const runIds = rows.map(({ runId }) => runId)
+
+      expect(runIds).toEqual([run.id])
+    })
+
+    it('names the stage and the agent of the run on each event', async () => {
+      const run = createRunOf(ticket.id, { agent: 'tester', stageId: 'review' })
+      createEventOf(run.id, now - hourMs, EventKind.ToolCall)
+
+      const {
+        rows: [row],
+      } = await showStatsEvents({ limit, now, projectDir })
+
+      expect(row).toMatchObject({ agent: 'tester', stageId: 'review' })
+    })
+
+    it('folds the whitespace of a line onto one line', async () => {
+      const run = createRunOf(ticket.id)
+      createEventOf(run.id, now - hourMs, EventKind.ToolCall, 'Edit   src/a.ts\n  again')
+
+      const {
+        rows: [row],
+      } = await showStatsEvents({ limit, now, projectDir })
+
+      expect(row).toMatchObject({ summary: 'Edit src/a.ts again' })
+    })
+
+    it('leaves the payload out of every row', async () => {
+      const run = createRunOf(ticket.id)
+      createEventOf(run.id, now - hourMs, EventKind.ToolCall, 'secret prompt text')
+
+      const { rows } = await showStatsEvents({ limit, now, projectDir })
+      const hasPayload = rows.some(row => 'payload' in row)
+
+      expect(hasPayload).toBe(false)
     })
 
     it('lists only the events of the kind', async () => {

@@ -6,6 +6,7 @@ import { statsCommandSchema } from './stats-command-schema'
 const sevenDaysMs = 604_800_000
 const sevenDays = 7
 const listLimit = 25
+const tenRows = 10
 
 describe('stats-command-schema', () => {
   describe('statsCommandSchema', () => {
@@ -142,6 +143,42 @@ describe('stats-command-schema', () => {
       const message = error?.issues[0]?.message
 
       expect(message).toBe('--outcome applies to the view runs only.')
+    })
+
+    it('refuses a kind without any view', () => {
+      const { error } = statsCommandSchema.safeParse({ kind: StatsEventKind.Report })
+      const message = error?.issues[0]?.message
+
+      expect(message).toBe('--kind and --run apply to the view events only.')
+    })
+
+    it('accepts the kind report for the view events', () => {
+      const { data } = statsCommandSchema.safeParse({
+        kind: StatsEventKind.Report,
+        view: StatsView.Events,
+      })
+      const kind = data?.kind
+
+      expect(kind).toBe(StatsEventKind.Report)
+    })
+
+    it('takes a limit that arrives as text', () => {
+      const { data } = statsCommandSchema.safeParse({ limit: '10', view: StatsView.Runs })
+      const limit = data?.limit
+
+      expect(limit).toBe(tenRows)
+    })
+
+    it('takes an id that arrives as a number back as text', () => {
+      const { data } = statsCommandSchema.safeParse({ run: 123, view: StatsView.Events })
+      const run = data?.run
+
+      expect(run).toBe('123')
+    })
+
+    it('refuses a limit with a decimal', () => {
+      const { success } = statsCommandSchema.safeParse({ limit: 1.5, view: StatsView.Runs })
+      expect(success).toBe(false)
     })
   })
 })

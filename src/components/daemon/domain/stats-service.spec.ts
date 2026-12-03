@@ -9,6 +9,7 @@ import {
   calculateWindowStart,
   createStatsEventRows,
   createStatsRunRows,
+  summarizeEvent,
   summarizeEvents,
   summarizeRun,
   truncateList,
@@ -22,6 +23,7 @@ const sinceMs = 60_000
 const runMs = 30_000
 const limit = 2
 const minute = 60_000
+const evenRunCount = 4
 const halfRate = 0.5
 const quarterRate = 0.25
 
@@ -181,6 +183,74 @@ describe('stats-service', () => {
 
       expect(reworkRate).toBeUndefined()
     })
+
+    it('keeps the same agent in two stages as two rows', () => {
+      const runs = [
+        createClosedRun(secondMs, { agent: 'coder', stageId: 'doing' }),
+        createClosedRun(secondMs, { agent: 'coder', stageId: 'review' }),
+      ]
+
+      const rows = calculateStatsRows(runs)
+      const stageIds = rows.map(({ stageId }) => stageId)
+
+      expect(stageIds).toEqual(['doing', 'review'])
+    })
+
+    it('gives the duration of a single run as both percentiles', () => {
+      const runs = [createClosedRun(secondMs)]
+
+      const [row] = calculateStatsRows(runs)
+
+      expect(row).toMatchObject({ durationP50Ms: secondMs, durationP95Ms: secondMs })
+    })
+
+    it('takes the lower of the two middle runs as the median of an even number', () => {
+      const runs = Array.from({ length: evenRunCount }, (_, index) =>
+        createClosedRun((index + 1) * secondMs)
+      )
+
+      const [row] = calculateStatsRows(runs)
+
+      expect(row).toMatchObject({ durationP50Ms: 2 * secondMs })
+    })
+
+    it('leaves the runs that have not stopped out of the percentiles', () => {
+      const runs = [createClosedRun(secondMs), createOpenRun()]
+
+      const [row] = calculateStatsRows(runs)
+
+      expect(row).toMatchObject({ durationP50Ms: secondMs, durationP95Ms: secondMs })
+    })
+
+    it('gives a rework rate of 0 when runs have an outcome and none was reworked', () => {
+      const runs = [createClosedRun(secondMs), createClosedRun(secondMs)]
+
+      const [row] = calculateStatsRows(runs)
+
+      expect(row).toMatchObject({ reworkRate: 0 })
+    })
+
+    it('gives a strand rate of 0 when no run was stranded', () => {
+      const runs = [createClosedRun(secondMs)]
+
+      const [row] = calculateStatsRows(runs)
+
+      expect(row).toMatchObject({ strandRate: 0 })
+    })
+
+    it('counts every stop reason that occurred, including the ones that are not an end of turn', () => {
+      const runs = [
+        createClosedRun(secondMs, { stopReason: RunStopReason.Cancelled }),
+        createClosedRun(secondMs, { stopReason: RunStopReason.Cancelled }),
+        createClosedRun(secondMs, { stopReason: RunStopReason.LeaseLost }),
+      ]
+
+      const [row] = calculateStatsRows(runs)
+
+      expect(row).toMatchObject({
+        stopReasonCounts: { [RunStopReason.Cancelled]: 2, [RunStopReason.LeaseLost]: 1 },
+      })
+    })
   })
 
   describe('calculateWindowStart', () => {
@@ -210,6 +280,12 @@ describe('stats-service', () => {
       const { rows } = truncateList(['first', 'second', 'third'], limit)
       expect(rows).toEqual(['first', 'second'])
     })
+
+    it('keeps an empty list as it is', () => {
+      const { isTruncated, rows } = truncateList([], limit)
+
+      expect([isTruncated, rows]).toEqual([false, []])
+    })
   })
 
   describe('createStatsRunRows', () => {
@@ -228,6 +304,30 @@ describe('stats-service', () => {
       const durationMs = row?.durationMs
 
       expect(durationMs).toBeUndefined()
+    })
+
+    it('keeps the definition the run ran under and the ticket it worked on', () => {
+      const listing = createTestRunListing({ definitionHash: 'hash-1', ticketExternalId: 'TASK-9' })
+
+      const [row] = createStatsRunRows([listing])
+
+      expect(row).toMatchObject({ definitionHash: 'hash-1', ticketExternalId: 'TASK-9' })
+    })
+
+    it('gives one row per listing, in the order it got them', () => {
+      const listings = [createTestRunListing(), createTestRunListing(), createTestRunListing()]
+
+      const rows = createStatsRunRows(listings)
+      const ids = rows.map(({ id }) => id)
+
+      expect(ids).toEqual(listings.map(({ id }) => id))
+    })
+
+    it('leaves the closing time out of the row', () => {
+      const [row] = createStatsRunRows([createTestRunListing()])
+      const hasClosedAt = !!row && 'closedAt' in row
+
+      expect(hasClosedAt).toBe(false)
     })
   })
 
@@ -258,6 +358,38 @@ describe('stats-service', () => {
       const hasPayload = !!row && 'payload' in row
 
       expect(hasPayload).toBe(false)
+    })
+
+    it('keeps the order of the events and leaves out only the ones without a line', () => {
+      const listings = [
+        createTestEventListing({
+          kind: EventKind.ToolCall,
+          payload: JSON.stringify({ title: 'first' }),
+        }),
+        createTestEventListing({ kind: EventKind.Message }),
+        createTestEventListing({
+          kind: EventKind.Report,
+          payload: JSON.stringify({ reason: 'third' }),
+        }),
+      ]
+
+      const rows = createStatsEventRows(listings)
+      const summaries = rows.map(({ summary }) => summary)
+
+      expect(summaries).toEqual(['first', 'third'])
+    })
+
+    it('keeps the ticket, stage and agent of the run on the row', () => {
+      const listing = createTestEventListing({
+        agent: 'tester',
+        kind: EventKind.ToolCall,
+        stageId: 'review',
+        ticketExternalId: 'TASK-9',
+      })
+
+      const [row] = createStatsEventRows([listing])
+
+      expect(row).toMatchObject({ agent: 'tester', stageId: 'review', ticketExternalId: 'TASK-9' })
     })
   })
 
@@ -293,6 +425,35 @@ describe('stats-service', () => {
     it('leaves the error out of a run that has none', () => {
       const runDetails = summarizeRun(createTestRun({ error: null }))
       expect(runDetails).not.toHaveProperty('firstErrorLine')
+    })
+  })
+
+  describe('summarizeEvent', () => {
+    it('folds the whitespace of a line onto one line', () => {
+      const event = createTestEvent({
+        kind: EventKind.ToolCall,
+        payload: JSON.stringify({ title: '  Edit   a.ts\n\tagain  ' }),
+      })
+
+      const summary = summarizeEvent(event)
+
+      expect(summary).toBe('Edit a.ts again')
+    })
+
+    it('gives nothing for a kind that has no line a person can read', () => {
+      const event = createTestEvent({ kind: EventKind.Thought })
+
+      const summary = summarizeEvent(event)
+
+      expect(summary).toBeUndefined()
+    })
+
+    it('gives an empty line for a payload that is not JSON', () => {
+      const event = createTestEvent({ kind: EventKind.ToolDenied, payload: 'not json' })
+
+      const summary = summarizeEvent(event)
+
+      expect(summary).toBe('')
     })
   })
 

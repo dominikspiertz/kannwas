@@ -374,5 +374,54 @@ describe('run-repository', () => {
 
       expect(foundIds).toEqual([run.id])
     })
+
+    it('finds only the runs of the stage, the agent and the definition together', () => {
+      const run = createTestRun({
+        agent: 'coder',
+        definitionHash,
+        stageId: 'doing',
+        ticketId: ticket.id,
+      })
+
+      createRun(db, run)
+
+      createRun(
+        db,
+        createTestRun({ agent: 'tester', definitionHash, stageId: 'doing', ticketId: ticket.id })
+      )
+
+      createRun(
+        db,
+        createTestRun({ agent: 'coder', definitionHash, stageId: 'test', ticketId: ticket.id })
+      )
+
+      const found = findLatestRuns(
+        db,
+        { agent: 'coder', definitionHash, stageId: 'doing' },
+        manyRows
+      )
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual([run.id])
+    })
+
+    it('finds the runs of a ticket only, newest first', () => {
+      const otherTicket = createTicket(db, createTestTicket())
+      const newerRun = createTestRun({ definitionHash, startedAt: now, ticketId: ticket.id })
+      const olderRun = createTestRun({
+        definitionHash,
+        startedAt: now - firstOffsetMs,
+        ticketId: ticket.id,
+      })
+
+      createRun(db, olderRun)
+      createRun(db, newerRun)
+      createRun(db, createTestRun({ definitionHash, ticketId: otherTicket.id }))
+
+      const found = findLatestRuns(db, { ticketId: ticket.id }, manyRows)
+      const foundIds = found.map(({ id }) => id)
+
+      expect(foundIds).toEqual([newerRun.id, olderRun.id])
+    })
   })
 })

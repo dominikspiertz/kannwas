@@ -33,6 +33,8 @@ const reworkRate = 0.25
 const runStartedAt = Date.parse('2026-12-03T09:30:00.000Z')
 const runMs = 90_000
 const limit = 2
+const thirdRate = 0.333
+const dashColumnCount = 3
 
 describe('format-service', () => {
   let now: number
@@ -197,6 +199,37 @@ describe('format-service', () => {
       const text = formatStats({ rows: [], sinceMs: weekMs })
       expect(text).toBe(`Runs of the last 7d${Separator.Newline}No runs match.`)
     })
+
+    it('rounds a rework rate to a whole percent', () => {
+      const rows = [createTestStatsRow({ reworkRate: thirdRate })]
+
+      const text = formatStats({ rows })
+
+      expect(text).toContain('33%')
+    })
+
+    it('prints a rework rate of 0 as 0%, not as a dash', () => {
+      const rows = [createTestStatsRow({ reworkRate: 0 })]
+
+      const text = formatStats({ rows })
+
+      expect(text).toContain('0%')
+    })
+
+    it('prints a dash for a rework rate and a duration that are absent', () => {
+      const rows = [createTestStatsRow({ durationP50Ms: undefined, reworkRate: undefined })]
+
+      const lastLine = formatStats({ rows }).split(Separator.Newline).at(-1) ?? ''
+      const dashCount = lastLine.split(Separator.Dash).length - 1
+
+      expect(dashCount).toBe(dashColumnCount)
+    })
+
+    it('prints one column for every outcome stats knows', () => {
+      const [, headerLine] = formatStats({ rows: [createTestStatsRow()] }).split(Separator.Newline)
+
+      expect(headerLine).toContain('Advanced  Reworked  Halted  Failed')
+    })
   })
 
   describe('formatStatsRuns', () => {
@@ -249,6 +282,27 @@ describe('format-service', () => {
         "Runs of the last 7d
         No runs match."
       `)
+    })
+
+    it('says the runs reach back without a limit when no window is given', () => {
+      const [windowLine] = formatStatsRuns({
+        isTruncated: false,
+        limit,
+        rows: [createTestStatsRunRow()],
+      }).split(Separator.Newline)
+
+      expect(windowLine).toBe('All runs')
+    })
+
+    it('prints no cut line when the list is whole', () => {
+      const text = formatStatsRuns({
+        isTruncated: false,
+        limit,
+        rows: [createTestStatsRunRow()],
+        sinceMs: weekMs,
+      })
+
+      expect(text).not.toContain('cut')
     })
   })
 

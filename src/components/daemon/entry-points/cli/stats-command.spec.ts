@@ -143,5 +143,62 @@ describe('stats-command', () => {
 
       expect(console.info).toHaveBeenNthCalledWith(1, JSON.stringify(report, undefined, 2))
     })
+
+    it('asks for no window on the view runs with --all', async () => {
+      const showStatsRuns = spyOn(ShowStatsRunsUseCase, 'showStatsRuns')
+      showStatsRuns.mockResolvedValueOnce({ isTruncated: false, limit: defaultLimit, rows: [] })
+
+      await statsCommand({ all: true, json: false, projectDir, view: StatsView.Runs })
+
+      expect(showStatsRuns).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ sinceMs: undefined })
+      )
+    })
+
+    it('asks for no window on the view events with --all', async () => {
+      const showStatsEvents = spyOn(ShowStatsEventsUseCase, 'showStatsEvents')
+      showStatsEvents.mockResolvedValueOnce({ isTruncated: false, limit: defaultLimit, rows: [] })
+
+      await statsCommand({ all: true, json: false, projectDir, view: StatsView.Events })
+
+      expect(showStatsEvents).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ sinceMs: undefined })
+      )
+    })
+
+    it('asks the events flow for the default limit when none is given', async () => {
+      const showStatsEvents = spyOn(ShowStatsEventsUseCase, 'showStatsEvents')
+      showStatsEvents.mockResolvedValueOnce({ isTruncated: false, limit: defaultLimit, rows: [] })
+
+      await statsCommand({ all: false, json: false, projectDir, view: StatsView.Events })
+
+      expect(showStatsEvents).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ limit: defaultLimit })
+      )
+    })
+
+    it('prints the events report as JSON for the view events', async () => {
+      const report = { isTruncated: false, limit: defaultLimit, rows: [], sinceMs: weekMs }
+      spyOn(ShowStatsEventsUseCase, 'showStatsEvents').mockResolvedValueOnce(report)
+
+      await statsCommand({ all: false, json: true, projectDir, view: StatsView.Events })
+
+      expect(console.info).toHaveBeenNthCalledWith(1, JSON.stringify(report, undefined, 2))
+    })
+
+    it('prints the runs as a table for the view runs without --json', async () => {
+      spyOn(ShowStatsRunsUseCase, 'showStatsRuns').mockResolvedValueOnce({
+        isTruncated: false,
+        limit: defaultLimit,
+        rows: [],
+      })
+
+      await statsCommand({ all: false, json: false, projectDir, view: StatsView.Runs })
+
+      expect(console.info).toHaveBeenNthCalledWith(1, expect.stringContaining('No runs match.'))
+    })
   })
 })
