@@ -1,6 +1,6 @@
-import type { OpenStoreOptions, Store, Ticket } from '../../../db'
+import type { Store, Ticket } from '../../../db'
 import { closeStore } from '../../../db'
-import { hasStageAgent, inspectStore, loadDefinition } from '../../definition'
+import { hasStageAgent, loadDefinition } from '../../definition'
 import { findEventsByRunId } from '../../event'
 import {
   findLatestFailedRunPairByTicketIdAndStageId,
@@ -87,14 +87,10 @@ const createTicketDetails = (
 }
 
 /**
- * Reads straight from the store, so it answers whether a daemon runs or not. A store or a
- * definition the daemon could not use is refused as the daemon refuses it.
+ * Reads straight from the store, so it answers whether a daemon runs or not.
  */
 export const showTicket = async ({ projectDir, ...input }: ShowTicketInput) => {
-  // `show` only reads: it writes nothing to the store file, and a writer does not hold it up.
-  const openStoreOptions: OpenStoreOptions = { readOnly: true }
-  const inspectStoreResult = await inspectStore(projectDir, openStoreOptions)
-  const store = openStore(projectDir, inspectStoreResult, openStoreOptions)
+  const store = await openStore(projectDir, { readOnly: true })
 
   try {
     return createTicketDetails(store, input)

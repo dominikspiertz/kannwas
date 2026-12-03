@@ -2,7 +2,7 @@ import type { Daemon, Store } from '../../../db'
 import { closeStore, migrateStore } from '../../../db'
 import { convertDurationToMs, convertToError } from '../../../shared/utils'
 import { requireBoardByName } from '../../board'
-import { AdoptionState, inspectStore, loadConfig } from '../../definition'
+import { AdoptionState, loadConfig } from '../../definition'
 import { sweepAbandonedLeases } from '../../run'
 import { releaseDaemon } from '../data-access'
 import { acquireDaemonLock } from './acquire-daemon-lock-use-case'
@@ -129,7 +129,7 @@ export const runDaemon = async ({
   signal,
 }: RunDaemonInput): Promise<RunDaemonResult> => {
   const { board, tickInterval } = await loadDaemonSettings(projectDir)
-  const store = openStore(projectDir, await inspectStore(projectDir))
+  const store = await openStore(projectDir)
   const { pid } = process
   const ttl = tickInterval + msLockGrace
   const currentRuns: CurrentRuns = new Map()

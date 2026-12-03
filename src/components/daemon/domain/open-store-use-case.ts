@@ -1,19 +1,17 @@
 import type { OpenStoreOptions } from '../../../db'
 import { openStore as openDbStore } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
-import type { InspectStoreResult } from '../../definition'
-import { StoreState } from '../../definition'
+import { inspectStore, StoreState } from '../../definition'
 import { DaemonUnavailableError } from './daemon.errors'
 import { DaemonProblem } from './daemon.types'
 
 /**
  * The store of a project, once its inspection shows that it exists, is free and holds the tables.
+ * A read-only open leaves the file as it is, and a writer does not hold it up.
  */
-export const openStore = (
-  projectDir: FilePath,
-  inspectStoreResult: InspectStoreResult,
-  options?: OpenStoreOptions
-) => {
+export const openStore = async (projectDir: FilePath, options?: OpenStoreOptions) => {
+  const inspectStoreResult = await inspectStore(projectDir, options)
+
   switch (inspectStoreResult.state) {
     case StoreState.Ready:
       return openDbStore(projectDir, options)

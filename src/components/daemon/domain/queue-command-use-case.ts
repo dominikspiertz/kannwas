@@ -1,7 +1,7 @@
 import type { Store, Ticket } from '../../../db'
 import { CommandVerb, closeStore, TicketStatus } from '../../../db'
 import { createId } from '../../../shared/utils'
-import { hasStageAgent, inspectStore, loadDefinition } from '../../definition'
+import { hasStageAgent, loadDefinition } from '../../definition'
 import { findLeaseByTicketId } from '../../run'
 import { findTicketByExternalId } from '../../ticket'
 import { createCommand, findDaemonWithLock } from '../data-access'
@@ -69,7 +69,7 @@ export const queueCommand = async ({
   projectDir,
   verb,
 }: QueueCommandInput): Promise<QueueCommandResult> => {
-  const store = openStore(projectDir, await inspectStore(projectDir))
+  const store = await openStore(projectDir)
 
   try {
     const ticket = findTicketByExternalId(store, ticketExternalId)
