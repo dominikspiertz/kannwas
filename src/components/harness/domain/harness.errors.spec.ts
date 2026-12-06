@@ -17,7 +17,7 @@ describe('harness.errors', () => {
 
     it('names the executable that is missing', () => {
       const { message } = new HarnessUnavailableError({
-        command: 'opencode',
+        executable: 'opencode',
         harnessId: HarnessId.Opencode,
         problem: HarnessProblem.ExecutableMissing,
       })
@@ -25,6 +25,28 @@ describe('harness.errors', () => {
       expect(message).toBe(
         '"opencode" needs the executable "opencode", but it is not installed or not on your PATH.'
       )
+    })
+
+    it('names the executable and the binary of the configured harness that points at no executable file', () => {
+      const { message } = new HarnessUnavailableError({
+        binary: 'tools/claude',
+        executable: 'claude',
+        harnessId: HarnessId.ClaudeCode,
+        problem: HarnessProblem.ExecutableMissing,
+      })
+
+      expect(message).toBe(
+        '"claude-code" needs the executable "claude" at "tools/claude", where its options.binary points, but no executable file is there.'
+      )
+    })
+
+    it('names a harness the config does not list', () => {
+      const { message } = new HarnessUnavailableError({
+        harnessId: HarnessId.Opencode,
+        problem: HarnessProblem.Unlisted,
+      })
+
+      expect(message).toBe('"opencode" is not listed under harnesses in the config.')
     })
 
     it('says what a harness offers instead of an option it does not have', () => {
@@ -53,7 +75,7 @@ describe('harness.errors', () => {
 
     it('is an operational AppError named for an unavailable harness', () => {
       const error = new HarnessUnavailableError({
-        command: 'x',
+        executable: 'x',
         harnessId: HarnessId.Opencode,
         problem: HarnessProblem.ExecutableMissing,
       })
@@ -71,7 +93,7 @@ describe('harness.errors', () => {
 
     it('is an AppError', () => {
       const error = new HarnessUnavailableError({
-        command: 'x',
+        executable: 'x',
         harnessId: HarnessId.Opencode,
         problem: HarnessProblem.ExecutableMissing,
       })
@@ -84,7 +106,7 @@ describe('harness.errors', () => {
 
       const error = new HarnessUnavailableError(
         {
-          command: 'x',
+          executable: 'x',
           harnessId: HarnessId.Opencode,
           problem: HarnessProblem.ExecutableMissing,
         },

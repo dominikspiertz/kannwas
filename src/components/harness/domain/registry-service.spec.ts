@@ -1,4 +1,4 @@
-import { describe, expect, it, spyOn } from 'bun:test'
+import { describe, expect, it } from 'bun:test'
 import { HarnessId } from './harness.types'
 import { findHarnessById, harnesses } from './registry-service'
 
@@ -72,17 +72,24 @@ describe('registry-service', () => {
       })
     })
 
-    it('points claude-code at the Claude CLI on the PATH', () => {
-      spyOn(Bun, 'which').mockReturnValueOnce('/usr/bin/claude')
+    it('has claude-code drive the claude executable', () => {
       const harness = findHarnessById(HarnessId.ClaudeCode)
-
-      const env = harness?.createEnv?.({ model: 'sonnet', tools: [] })
-
-      expect(env).toEqual({ CLAUDE_CODE_EXECUTABLE: '/usr/bin/claude' })
+      expect(harness?.drivenExecutable).toBe('claude')
     })
 
-    it('leaves the Claude CLI to the adapter when none is on the PATH', () => {
-      spyOn(Bun, 'which').mockReturnValueOnce(null)
+    it('points claude-code at the claude executable it was found at', () => {
+      const harness = findHarnessById(HarnessId.ClaudeCode)
+
+      const env = harness?.createEnv?.({
+        drivenExecutablePath: '/opt/claude',
+        model: 'sonnet',
+        tools: [],
+      })
+
+      expect(env).toEqual({ CLAUDE_CODE_EXECUTABLE: '/opt/claude' })
+    })
+
+    it('leaves the claude executable to claude-agent-acp when it was not found', () => {
       const harness = findHarnessById(HarnessId.ClaudeCode)
 
       const env = harness?.createEnv?.({ model: 'sonnet', tools: [] })

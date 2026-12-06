@@ -1,29 +1,64 @@
 import { describe, expect, it } from 'bun:test'
-import { HarnessId } from '../../harness'
+import { ExecutableState, HarnessId } from '../../harness'
 import { describeHarnesses } from './describe-harnesses-service'
 import { CheckState } from './doctor.types'
 
 describe('describe-harnesses-service', () => {
   describe('describeHarnesses', () => {
     it('is ok when every harness is installed', () => {
-      const checkResult = describeHarnesses([{ harnessId: HarnessId.Opencode }])
+      const result = describeHarnesses([
+        { harnessId: HarnessId.Opencode, state: ExecutableState.Found },
+      ])
 
-      expect(checkResult).toEqual({
+      expect(result).toEqual({
         state: CheckState.Ok,
         summary: 'Every harness is installed (opencode).',
       })
     })
 
     it('fails and names each missing executable with the harness that needs it', () => {
-      const checkResult = describeHarnesses([
-        { harnessId: HarnessId.Opencode },
-        { harnessId: HarnessId.ClaudeCode, missingExecutable: 'claude' },
+      const result = describeHarnesses([
+        { harnessId: HarnessId.Opencode, state: ExecutableState.Found },
+        {
+          executable: 'claude-agent-acp',
+          harnessId: HarnessId.ClaudeCode,
+          state: ExecutableState.CommandMissing,
+        },
       ])
 
-      expect(checkResult).toEqual({
-        fix: 'Install "claude" and put it on your PATH, for the agents on claude-code.',
+      expect(result).toEqual({
+        fix: 'Install "claude-agent-acp" and put it on your PATH, for the agents on claude-code.',
         state: CheckState.Failed,
-        summary: 'A harness executable is not installed.',
+        summary: 'A harness executable is missing.',
+      })
+    })
+
+    it('names options.binary for an executable that is not on the PATH', () => {
+      const result = describeHarnesses([
+        {
+          executable: 'claude',
+          harnessId: HarnessId.ClaudeCode,
+          state: ExecutableState.DrivenExecutableMissing,
+        },
+      ])
+
+      expect(result).toMatchObject({
+        fix: 'Point options.binary of claude-code at the "claude" executable, or install "claude" and put it on your PATH.',
+      })
+    })
+
+    it('names the binary where the executable is not', () => {
+      const result = describeHarnesses([
+        {
+          binary: 'tools/claude',
+          executable: 'claude',
+          harnessId: HarnessId.ClaudeCode,
+          state: ExecutableState.DrivenExecutableMissing,
+        },
+      ])
+
+      expect(result).toMatchObject({
+        fix: 'Point options.binary of claude-code at the "claude" executable, which is not at "tools/claude".',
       })
     })
   })

@@ -32,6 +32,26 @@ describe('config-schema', () => {
       expect(success).toBe(true)
     })
 
+    it('accepts a binary for claude-code', () => {
+      const config = createTestConfig({
+        harnesses: [{ id: 'claude-code', options: { binary: 'tools/claude' } }],
+      })
+
+      const { success } = configSchema.safeParse(config)
+
+      expect(success).toBe(true)
+    })
+
+    it('trims the binary of claude-code', () => {
+      const config = createTestConfig({
+        harnesses: [{ id: 'claude-code', options: { binary: ' tools/claude ' } }],
+      })
+
+      const { harnesses } = configSchema.parse(config)
+
+      expect(harnesses).toEqual([{ id: 'claude-code', options: { binary: 'tools/claude' } }])
+    })
+
     it('accepts a stage id that starts with a digit', () => {
       const config = createTestConfig({ stages: [{ id: '1st-review', label: '1st Review' }] })
 
@@ -71,6 +91,16 @@ describe('config-schema', () => {
         { harnesses: [{ binary: 'opencode', id: 'opencode' }] },
       ],
       ['a harness Kannwas does not know', { harnesses: [{ id: 'claude-cli' }] }],
+      [
+        'options on a harness that takes none',
+        { harnesses: [{ id: 'opencode', options: { binary: 'opencode' } }] },
+      ],
+      ['an empty binary', { harnesses: [{ id: 'claude-code', options: { binary: '' } }] }],
+      ['a binary of whitespace', { harnesses: [{ id: 'claude-code', options: { binary: '  ' } }] }],
+      [
+        'an option claude-code does not take',
+        { harnesses: [{ id: 'claude-code', options: { env: {} } }] },
+      ],
       ['an unknown repo key', { repo: { branch: 'main' } }],
     ])('refuses %s', (_, change) => {
       const config = { ...createTestConfig(), ...change }
@@ -121,7 +151,7 @@ describe('config-schema', () => {
       ])
     })
 
-    it('publishes each harness as its own entry, keyed by a fixed id', () => {
+    it('publishes each harness as its own schema, keyed by a fixed id', () => {
       const published = z.toJSONSchema(configSchema, { io: 'input' })
 
       expect(published).toMatchObject({
@@ -134,6 +164,37 @@ describe('config-schema', () => {
               ],
             },
           },
+        },
+      })
+    })
+
+    it('publishes the binary as an option of claude-code', () => {
+      const published = z.toJSONSchema(configSchema, { io: 'input' })
+
+      expect(published).toMatchObject({
+        properties: {
+          harnesses: {
+            items: {
+              oneOf: [
+                {
+                  properties: {
+                    options: { properties: { binary: { minLength: 1, type: 'string' } } },
+                  },
+                },
+                {},
+              ],
+            },
+          },
+        },
+      })
+    })
+
+    it('publishes no options for opencode', () => {
+      const published = z.toJSONSchema(configSchema, { io: 'input' })
+
+      expect(published).not.toMatchObject({
+        properties: {
+          harnesses: { items: { oneOf: [{}, { properties: { options: expect.anything() } }] } },
         },
       })
     })

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { durationSchema, lowercaseSlugPattern } from '../../../shared/utils'
-import { HarnessId } from '../../harness'
+import { harnessSchema } from '../../harness'
 
 const defaultMaxFailures = 3
 const defaultMaxReworks = 3
@@ -79,17 +79,6 @@ const policySchema = z
   .prefault({})
   .describe('Every number the daemon acts on.')
 
-const harnessSchema = z.discriminatedUnion('id', [
-  z.strictObject({
-    id: z.enum([HarnessId.ClaudeCode]).describe('Claude Code, the harness by Anthropic.'),
-  }),
-  z.strictObject({
-    id: z
-      .enum([HarnessId.Opencode])
-      .describe('opencode, the open-source harness that runs the models of many vendors.'),
-  }),
-])
-
 const repoSchema = z.strictObject({
   baseBranch: z.string().min(1).optional().describe('Detected from origin/HEAD when absent.'),
 })
@@ -124,7 +113,7 @@ export const configSchema = z.strictObject({
         })
       }
     })
-    .describe('The harnesses the agents run on, one entry each.'),
+    .describe('The harnesses the agents run on, each listed once.'),
   policy: policySchema,
   repo: repoSchema.optional(),
   stages: z

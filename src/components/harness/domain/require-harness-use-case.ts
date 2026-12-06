@@ -1,32 +1,47 @@
-import { findMissingExecutable } from './executable-client'
+import { findExecutables } from './executable-client'
+import { ExecutableState } from './executable-client.types'
 import { HarnessUnavailableError } from './harness.errors'
-import type { Harness } from './harness.types'
 import { HarnessProblem } from './harness.types'
-import { findHarnessById, harnesses } from './registry-service'
+import { findHarnessById, harnesses as knownHarnesses } from './registry-service'
+import type { RequireHarnessInput, RequireHarnessResult } from './require-harness-use-case.types'
 
 /**
- * The harness an agent file names, once its executable is known to be installed.
+ * The harness an agent file names, once the config lists it and its executables are found, with
+ * the path of the executable the harness drives.
  */
-export const requireHarness = (id: Harness['id']): Harness => {
-  const harness = findHarnessById(id)
+export const requireHarness = ({
+  harnessId,
+  harnesses,
+  projectDir,
+}: RequireHarnessInput): RequireHarnessResult => {
+  const harness = findHarnessById(harnessId)
 
   if (!harness) {
     throw new HarnessUnavailableError({
-      harnessId: id,
-      known: harnesses.map(({ id: knownId }) => knownId),
+      harnessId,
+      known: knownHarnesses.map(({ id }) => id),
       problem: HarnessProblem.Unknown,
     })
   }
 
-  const missingExecutable = findMissingExecutable(harness)
+  const harnessInConfig = harnesses.find(({ id }) => id === harnessId)
 
-  if (missingExecutable) {
+  if (!harnessInConfig) {
+    throw new HarnessUnavailableError({ harnessId, problem: HarnessProblem.Unlisted })
+  }
+
+  const { options } = harnessInConfig
+  const findExecutablesResult = findExecutables({ harness, options, projectDir })
+
+  if (findExecutablesResult.state !== ExecutableState.Found) {
+    const { state, ...missingExecutable } = findExecutablesResult
+
     throw new HarnessUnavailableError({
-      command: missingExecutable,
-      harnessId: harness.id,
+      ...missingExecutable,
+      harnessId,
       problem: HarnessProblem.ExecutableMissing,
     })
   }
 
-  return harness
+  return { drivenExecutablePath: findExecutablesResult.drivenExecutablePath, harness }
 }

@@ -146,6 +146,7 @@ const executeRun = async (
   try {
     const { message, stopReason: agentStopReason } = await runAgent({
       agent,
+      harnesses: config.harnesses,
       onEvent: observeEvent,
       projectDir,
       prompts,

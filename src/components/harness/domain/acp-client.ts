@@ -157,12 +157,13 @@ export const runAcpSession = async ({
   onEvent,
   prompts,
   harness,
+  drivenExecutablePath,
   signal,
 }: RunAcpSessionInput): Promise<RunAcpSessionResult> => {
   const { args, command, createEnv } = harness
   const harnessProcess = Bun.spawn([command, ...args], {
     cwd,
-    env: createHarnessEnv(Bun.env, createEnv?.(agent)),
+    env: createHarnessEnv(Bun.env, createEnv?.({ ...agent, drivenExecutablePath })),
     stderr: 'ignore',
     stdin: 'pipe',
     stdout: 'pipe',

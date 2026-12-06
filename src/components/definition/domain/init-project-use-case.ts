@@ -1,7 +1,7 @@
 import { closeStore, locateStore, migrateStore, openStore } from '../../../db'
 import { convertToError } from '../../../shared/utils'
 import { requireBoard } from '../../board'
-import { findMissingExecutable, HarnessId, harnesses } from '../../harness'
+import { ExecutableState, findExecutables, HarnessId, harnesses } from '../../harness'
 import { AdoptionRefusedError } from './adopt.errors'
 import { adoptConfig } from './adopt-definition-use-case'
 import { AdoptionState } from './adopt-definition-use-case.types'
@@ -96,10 +96,12 @@ const writeInitFiles = async ({
  * The harnesses installed on this machine, or Claude Code when none is, so that the config names one
  * and doctor tells what to install.
  */
-const listInstalledHarnesses = () => {
-  const installedHarnesses = harnesses
-    .filter(harness => !findMissingExecutable(harness))
-    .map(({ id }) => ({ id }))
+const listInstalledHarnesses = (projectDir: string) => {
+  const installedHarnesses = harnesses.flatMap(harness => {
+    const { state } = findExecutables({ harness, projectDir })
+
+    return state === ExecutableState.Found ? [{ id: harness.id }] : []
+  })
 
   return installedHarnesses.length > 0 ? installedHarnesses : [{ id: HarnessId.ClaudeCode }]
 }
@@ -131,7 +133,7 @@ export const initProject = async ({
   const systemPrompt = await readSystemPromptFile(projectDir)
   const configText = renderConfigFile({
     board: { adapter: board.name },
-    harnesses: listInstalledHarnesses(),
+    harnesses: listInstalledHarnesses(projectDir),
     stages: createStages(statuses),
   })
   const { written } = await writeInitFiles({ configText, instanceEntries, projectDir })

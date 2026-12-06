@@ -17,6 +17,7 @@ export const HarnessProblem = {
   ExecutableMissing: 'executable-missing',
   OptionUnavailable: 'option-unavailable',
   Unknown: 'unknown',
+  Unlisted: 'unlisted',
 } as const
 
 export type HarnessProblem = (typeof HarnessProblem)[keyof typeof HarnessProblem]
@@ -28,6 +29,14 @@ export type HarnessProblem = (typeof HarnessProblem)[keyof typeof HarnessProblem
 export interface AgentSetup {
   model: string
   tools: string[]
+}
+
+/**
+ * What a harness is started with: the setup of the agent file, and the path of the executable the
+ * harness drives. The path is absent for a harness that drives no executable.
+ */
+export interface HarnessSetup extends AgentSetup {
+  drivenExecutablePath?: string
 }
 
 /**
@@ -54,14 +63,15 @@ export interface Harness extends Pick<McpServerStdio, 'args' | 'command'> {
   createSessionMeta?: (setup: AgentSetup) => Record<string, unknown>
   /**
    * Environment variables for the executable, where a harness takes the grants of an agent file or
-   * the location of another executable only from its environment.
+   * the path of another executable only from its environment.
    */
-  createEnv?: (setup: AgentSetup) => Record<string, string>
+  createEnv?: (setup: HarnessSetup) => Record<string, string>
   id: HarnessId
   /**
-   * Executables besides the command that must be installed, such as the Claude CLI that claude-agent-acp drives.
+   * The executable the command drives, such as the claude executable that claude-agent-acp drives. It
+   * is found on the PATH, or where options.binary of the harness points.
    */
-  neededExecutables?: string[]
+  drivenExecutable?: string
 }
 
 /**
@@ -87,7 +97,12 @@ export interface UnknownHarness {
 }
 
 export interface ExecutableMissingHarness {
-  command: Harness['command']
+  /**
+   * Where options.binary of the harness says the executable is. Absent for a harness with no
+   * binary, whose executable is looked up on the PATH by its own name.
+   */
+  binary?: string
+  executable: string
   problem: typeof HarnessProblem.ExecutableMissing
   harnessId: HarnessId
 }
@@ -100,7 +115,13 @@ export interface OptionUnavailableHarness {
   value: SessionConfigValueId
 }
 
+export interface UnlistedHarness {
+  problem: typeof HarnessProblem.Unlisted
+  harnessId: HarnessId
+}
+
 export type UnavailableHarness =
   | UnknownHarness
+  | UnlistedHarness
   | ExecutableMissingHarness
   | OptionUnavailableHarness

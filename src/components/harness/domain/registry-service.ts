@@ -11,11 +11,8 @@ export const harnesses: Harness[] = [
     args: [],
     command: 'claude-agent-acp',
     configOptions: [{ id: 'mode', value: 'default' }],
-    createEnv: (): Record<string, string> => {
-      const claudePath = Bun.which('claude')
-
-      return claudePath ? { CLAUDE_CODE_EXECUTABLE: claudePath } : {}
-    },
+    createEnv: ({ drivenExecutablePath }): Record<string, string> =>
+      drivenExecutablePath ? { CLAUDE_CODE_EXECUTABLE: drivenExecutablePath } : {},
     // `tools` limits the built-in tools by name, `allowedTools` runs the grants without asking. An MCP
     // tool outside the grants still exists, and a call to it is refused. Skills are always there.
     createSessionMeta: ({ tools }) => ({
@@ -31,8 +28,8 @@ export const harnesses: Harness[] = [
         },
       },
     }),
+    drivenExecutable: 'claude',
     id: HarnessId.ClaudeCode,
-    neededExecutables: ['claude'],
   },
   {
     args: ['acp'],

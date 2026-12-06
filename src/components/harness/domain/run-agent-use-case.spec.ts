@@ -9,6 +9,7 @@ import type { RunAgentInput } from './run-agent-use-case.types'
 
 const testHarness = createTestHarness()
 const { signal } = new AbortController()
+const harnesses = [{ id: HarnessId.Opencode }]
 
 describe('run-agent-use-case', () => {
   describe('runAgent', () => {
@@ -33,6 +34,7 @@ describe('run-agent-use-case', () => {
     it('runs the agent on the harness its file names', async () => {
       const result = await runAgent({
         agent,
+        harnesses,
         onEvent: () => undefined,
         projectDir,
         prompts: ['hi'],
@@ -45,11 +47,34 @@ describe('run-agent-use-case', () => {
       })
     })
 
+    it('starts the harness with where the executable it drives is', async () => {
+      // biome-ignore lint/security/noSecrets: the name of a spied function is not a secret
+      spyOn(Registry, 'findHarnessById').mockReturnValueOnce(
+        createTestHarness({
+          // biome-ignore lint/style/useNamingConvention: the name of an environment variable
+          createEnv: ({ drivenExecutablePath }) => ({ FAKE_ENV: `${drivenExecutablePath}` }),
+          drivenExecutable: 'sh',
+        })
+      )
+
+      const { message } = await runAgent({
+        agent,
+        harnesses,
+        onEvent: () => undefined,
+        projectDir,
+        prompts: ['hi'],
+        signal,
+      })
+
+      expect(message).toContain(`env=${Bun.which('sh')} `)
+    })
+
     it('cancels the turn when the signal it was given aborts', async () => {
       const controller = new AbortController()
 
       const result = await runAgent({
         agent,
+        harnesses,
         onEvent: () => controller.abort(),
         projectDir,
         prompts: ['hang'],
@@ -65,6 +90,7 @@ describe('run-agent-use-case', () => {
 
       const runUnknown = runAgent({
         agent,
+        harnesses,
         onEvent: () => undefined,
         projectDir,
         prompts: ['hi'],

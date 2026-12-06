@@ -4,9 +4,15 @@ import type {
   SessionConfigOption,
   SessionId,
 } from '@agentclientprotocol/sdk'
-import type { AgentEvent, AgentSetup, ConfigOptionSetting, Harness } from './harness.types'
+import type {
+  AgentEvent,
+  AgentSetup,
+  ConfigOptionSetting,
+  Harness,
+  HarnessSetup,
+} from './harness.types'
 
-export interface RunAcpSessionInput {
+export interface RunAcpSessionInput extends Pick<HarnessSetup, 'drivenExecutablePath'> {
   agent: AgentSetup
   cwd: NewSessionRequest['cwd']
   onEvent: (event: AgentEvent) => void

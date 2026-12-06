@@ -1,12 +1,6 @@
-import type { HarnessId } from '../../harness'
+import type { FindExecutablesResult, HarnessId } from '../../harness'
 
 /**
- * A harness the config lists, and the executable it lacks.
+ * A harness the config lists, and the result of finding its executables.
  */
-export interface HarnessLookup {
-  /**
-   * The first executable the harness needs that is not on the PATH. Absent when none is missing.
-   */
-  missingExecutable?: string
-  harnessId: HarnessId
-}
+export type HarnessLookup = FindExecutablesResult & { harnessId: HarnessId }

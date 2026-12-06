@@ -57,10 +57,14 @@ const findAgentProblem = (
   }
 
   // One file is left, and it holds the agent unless it is the invalid one.
-  const [matchingFile] = validFilesWithAgentId
+  const [validFileWithAgentId] = validFilesWithAgentId
 
-  if (matchingFile && !listedHarnessIds.has(matchingFile.agent.harness)) {
-    return { agent, harness: matchingFile.agent.harness, problem: AgentProblem.UnlistedHarness }
+  if (validFileWithAgentId && !listedHarnessIds.has(validFileWithAgentId.agent.harness)) {
+    return {
+      agent,
+      harness: validFileWithAgentId.agent.harness,
+      problem: AgentProblem.UnlistedHarness,
+    }
   }
 
   return undefined

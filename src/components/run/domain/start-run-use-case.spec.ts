@@ -284,6 +284,15 @@ describe('start-run-use-case', () => {
       )
     })
 
+    it('asks the agent with the harnesses of the config', async () => {
+      await startForTicket()
+
+      expect(runAgentSpy).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ harnesses: config.harnesses })
+      )
+    })
+
     it('leaves the system prompt out for a definition adopted without one', async () => {
       await startForTicket({ definition: { ...definition, systemPrompt: '' } })
 

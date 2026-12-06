@@ -4,44 +4,107 @@ import { HarnessId, HarnessProblem } from './harness.types'
 import * as Registry from './registry-service'
 import { requireHarness } from './require-harness-use-case'
 
+const projectDir = '/project'
+const harnesses = [{ id: HarnessId.ClaudeCode }, { id: HarnessId.Opencode }]
+
 describe('require-harness-use-case', () => {
   describe('requireHarness', () => {
-    it('hands back the harness once its executable is installed', () => {
+    it('hands back the harness once its executables are found', () => {
       spyOn(Bun, 'which')
         .mockReturnValueOnce('/usr/bin/claude-agent-acp')
         .mockReturnValueOnce('/usr/bin/claude')
 
-      const harness = requireHarness(HarnessId.ClaudeCode)
-
-      expect(harness).toMatchObject({
-        command: 'claude-agent-acp',
-        id: HarnessId.ClaudeCode,
+      const { harness } = requireHarness({
+        harnesses,
+        harnessId: HarnessId.ClaudeCode,
+        projectDir,
       })
+
+      expect(harness).toMatchObject({ command: 'claude-agent-acp', id: HarnessId.ClaudeCode })
     })
 
-    it('names the executable the harness needs besides its own command', () => {
+    it('hands back where the executable the harness drives is', () => {
+      spyOn(Bun, 'which')
+        .mockReturnValueOnce('/usr/bin/claude-agent-acp')
+        .mockReturnValueOnce('/opt/claude')
+
+      const { drivenExecutablePath } = requireHarness({
+        harnesses: [{ id: HarnessId.ClaudeCode, options: { binary: 'tools/claude' } }],
+        harnessId: HarnessId.ClaudeCode,
+        projectDir,
+      })
+
+      expect(drivenExecutablePath).toBe('/opt/claude')
+    })
+
+    it('looks the binary of claude-code up from the project folder', () => {
+      const whichSpy = spyOn(Bun, 'which')
+        .mockReturnValueOnce('/usr/bin/claude-agent-acp')
+        .mockReturnValueOnce('/opt/claude')
+
+      requireHarness({
+        harnesses: [{ id: HarnessId.ClaudeCode, options: { binary: 'tools/claude' } }],
+        harnessId: HarnessId.ClaudeCode,
+        projectDir,
+      })
+
+      expect(whichSpy).toHaveBeenNthCalledWith(2, 'tools/claude', { cwd: projectDir })
+    })
+
+    it('names the executable the harness drives when it is not on the PATH', () => {
       spyOn(Bun, 'which').mockReturnValueOnce('/usr/bin/claude-agent-acp').mockReturnValueOnce(null)
 
-      const requireWithoutClaude = () => requireHarness(HarnessId.ClaudeCode)
+      const requireWithoutClaude = () =>
+        requireHarness({ harnesses, harnessId: HarnessId.ClaudeCode, projectDir })
 
       expect(requireWithoutClaude).toThrow(
+        'needs the executable "claude", but it is not installed or not on your PATH.'
+      )
+    })
+
+    it('names the option and the path of a binary where no executable file is', () => {
+      spyOn(Bun, 'which').mockReturnValueOnce('/usr/bin/claude-agent-acp').mockReturnValueOnce(null)
+
+      const requireWithBrokenBinary = () =>
+        requireHarness({
+          harnesses: [{ id: HarnessId.ClaudeCode, options: { binary: 'tools/claude' } }],
+          harnessId: HarnessId.ClaudeCode,
+          projectDir,
+        })
+
+      expect(requireWithBrokenBinary).toThrow(
+        '"claude-code" needs the executable "claude" at "tools/claude", where its options.binary points, but no executable file is there.'
+      )
+    })
+
+    it('names the command of the harness when it is not installed', () => {
+      spyOn(Bun, 'which').mockReturnValueOnce(null)
+
+      const requireMissing = () =>
+        requireHarness({ harnesses, harnessId: HarnessId.Opencode, projectDir })
+
+      expect(requireMissing).toThrow(
         expect.objectContaining({
-          unavailableHarness: expect.objectContaining({ command: 'claude' }),
+          unavailableHarness: {
+            executable: 'opencode',
+            harnessId: HarnessId.Opencode,
+            problem: HarnessProblem.ExecutableMissing,
+          },
         })
       )
     })
 
-    it('names an executable that is not installed', () => {
-      spyOn(Bun, 'which').mockReturnValueOnce(null)
+    it('refuses a harness the config does not list', () => {
+      const requireUnlisted = () =>
+        requireHarness({
+          harnesses: [{ id: HarnessId.ClaudeCode }],
+          harnessId: HarnessId.Opencode,
+          projectDir,
+        })
 
-      const requireMissing = () => requireHarness(HarnessId.Opencode)
-
-      expect(requireMissing).toThrow(
+      expect(requireUnlisted).toThrow(
         expect.objectContaining({
-          unavailableHarness: expect.objectContaining({
-            command: 'opencode',
-            problem: HarnessProblem.ExecutableMissing,
-          }),
+          unavailableHarness: { harnessId: HarnessId.Opencode, problem: HarnessProblem.Unlisted },
         })
       )
     })
@@ -50,7 +113,8 @@ describe('require-harness-use-case', () => {
       // biome-ignore lint/security/noSecrets: the name of a spied function is not a secret
       spyOn(Registry, 'findHarnessById').mockReturnValueOnce(undefined)
 
-      const requireUnknown = () => requireHarness(HarnessId.Opencode)
+      const requireUnknown = () =>
+        requireHarness({ harnesses, harnessId: HarnessId.Opencode, projectDir })
 
       expect(requireUnknown).toThrow(
         expect.objectContaining({
@@ -62,11 +126,12 @@ describe('require-harness-use-case', () => {
       )
     })
 
-    it('throws the error of the agent component', () => {
+    it('throws the error of the harness component', () => {
       // biome-ignore lint/security/noSecrets: the name of a spied function is not a secret
       spyOn(Registry, 'findHarnessById').mockReturnValueOnce(undefined)
 
-      const requireUnknown = () => requireHarness(HarnessId.Opencode)
+      const requireUnknown = () =>
+        requireHarness({ harnesses, harnessId: HarnessId.Opencode, projectDir })
 
       expect(requireUnknown).toThrow(HarnessUnavailableError)
     })
