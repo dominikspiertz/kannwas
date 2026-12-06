@@ -2,16 +2,32 @@
 
 name: kannwas
 
+x-kannwas: &kannwas
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: runner
+  init: true
+  volumes:
+    - ${KANNWAS_PROJECT:-.}:/workspace
+
 services:
+  backlog:
+    <<: *kannwas
+    command:
+      [
+        "backlog",
+        "browser",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "6420",
+        "--no-open",
+        "--non-interactive",
+      ]
+    ports:
+      - 127.0.0.1:6420:6420
   kannwas:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: runner
-    init: true
-    volumes:
-      - ${KANNWAS_PROJECT:-./workspace}:/workspace
-    environment:
-      - ANTHROPIC_API_KEY
-      - CLAUDE_CODE_OAUTH_TOKEN
-      - OPENCODE_API_KEY
+    <<: *kannwas
+    env_file:
+      - .env
