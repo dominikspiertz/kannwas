@@ -226,6 +226,8 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   throw.
 - Keep a helper for an error's message in the class as a `static` method. Turn a thrown `unknown` into
   an `Error` with `convertToError` from `shared/utils`.
+- An error message states what is wrong with its details (names, values, where) and never gives advice;
+  advice belongs only to the `fix` of a `doctor` check.
 - Name an object argument `payload` (data to write), `input` (what a flow is asked), `options`
   (optional tuning) or `command` (a dequeued command).
 - Name a variable for what it holds: `configFiles`, not `existing`; `existing`, `found` or `valid` may
