@@ -10,6 +10,8 @@ This file is the single source of instruction. Tool-specific files exist only to
 
 **Bun ≥ 1.4** — the runtime. There is no Node fallback.
 
+**Docker with Compose** — the end-to-end checks, which run in the image the repository builds.
+
 ## Commands
 
 ```bash
@@ -21,6 +23,10 @@ bun run lint:fix       # the same, applying every safe fix
 bun run typecheck      # tsc --noEmit
 bun run build:local    # a binary for this machine → dist/kannwas
 bun run build:release  # a binary for each of the eight supported platforms
+docker compose build   # the image: kannwas, backlog and every harness
+docker compose up      # the daemon, and the board at http://localhost:6420
+docker compose run --rm kannwas kannwas <command>  # one command while no daemon runs
+docker compose exec kannwas kannwas <command>      # a command beside the running daemon
 ```
 
 ## Contributing
@@ -305,7 +311,13 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   a direct `setSystemTime`.
 - Build a test's data from the fixtures (`createTestConfig()`); write a literal only for the value the
   test is about.
-- Fake every harness, network and model in a test.
+- Fake every harness, network and model in a spec; `bun test` runs on the host.
+- Run every end-to-end check in the container, against the real binary, board tool and harness; the
+  harness login comes from the git-ignored `.env`. A test project is a folder of its own mounted over
+  `/workspace` (`docker compose run --rm -v "$dir:/workspace" kannwas …`), and a command that reaches
+  its daemon runs in the daemon's container, which shares its process ids.
+- Fake a harness in an end-to-end check only where the case needs a failure or an exact reply the
+  real one cannot give.
 
 ## Dependencies
 
