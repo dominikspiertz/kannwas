@@ -369,9 +369,9 @@ describe('dispatch-tickets-use-case', () => {
             ticketId: ticket.id,
           })
         )
-      createRunAt(now + 1, RunOutcome.Failed, RunStopReason.Interrupted)
-      createRunAt(now + 2, RunOutcome.Halted, RunStopReason.Cancelled)
-      createRunAt(now + 3, RunOutcome.Failed, RunStopReason.Interrupted)
+      createRunAt(advanceClock(1), RunOutcome.Failed, RunStopReason.Interrupted)
+      createRunAt(advanceClock(1), RunOutcome.Halted, RunStopReason.Cancelled)
+      createRunAt(advanceClock(1), RunOutcome.Failed, RunStopReason.Interrupted)
 
       const { stalledTickets } = dispatch()
       const stalledTicketIds = stalledTickets.map(({ id }) => id)

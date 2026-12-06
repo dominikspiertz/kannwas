@@ -181,9 +181,15 @@ describe('store', () => {
 
   describe('checkStoreIntegrity', () => {
     const bytesPerPage = 4096
-    const damagedPageNumbers = [2, 3, 4]
+    const firstDamagedPageNumber = 2
+    const damagedPageNumbers = [
+      firstDamagedPageNumber,
+      firstDamagedPageNumber + 1,
+      firstDamagedPageNumber + 2,
+    ]
     const damageOffset = 20
     const damageLength = 64
+    const damageByteValue = 0xff
 
     const createMigratedStore = async () => {
       await Bun.write(`${projectDir}/.kannwas/keep`, '')
@@ -200,7 +206,7 @@ describe('store', () => {
 
       for (const pageNumber of damagedPageNumbers) {
         bytes.fill(
-          0xff,
+          damageByteValue,
           (pageNumber - 1) * bytesPerPage + damageOffset,
           (pageNumber - 1) * bytesPerPage + damageOffset + damageLength
         )

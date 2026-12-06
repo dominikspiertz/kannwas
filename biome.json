@@ -80,7 +80,8 @@
     {
       "includes": [
         "src/components/harness/domain/environment-service*.ts",
-        "src/components/harness/domain/registry-service*.ts"
+        "src/components/harness/domain/registry-service*.ts",
+        "src/components/harness/domain/tool-call-service*.ts"
       ],
       "linter": { "rules": { "style": { "useNamingConvention": "off" } } }
     },

@@ -4,14 +4,6 @@ import { AdoptionRefusedError, AgentsState } from '../../definition'
 import type { CheckResult } from './doctor.types'
 import { CheckState } from './doctor.types'
 
-/**
- * The agent files cannot be checked while the config does not load.
- */
-export const agentFilesNotChecked: CheckResult = {
-  state: CheckState.Skipped,
-  summary: 'The config does not load, so it is not known which agents the stages name.',
-}
-
 const describeResolvedAgents = ({ agents }: ResolvedAgents): CheckResult => {
   if (agents.length === 0) {
     return { state: CheckState.Ok, summary: 'No stage names an agent.' }
@@ -21,6 +13,14 @@ const describeResolvedAgents = ({ agents }: ResolvedAgents): CheckResult => {
     state: CheckState.Ok,
     summary: `Every agent a stage names has one valid file (${agents.length}).`,
   }
+}
+
+/**
+ * The agent files cannot be checked while the config does not load.
+ */
+export const agentFilesNotChecked: CheckResult = {
+  state: CheckState.Skipped,
+  summary: 'The config does not load, so it is not known which agents the stages name.',
 }
 
 /**
