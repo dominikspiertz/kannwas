@@ -8,8 +8,8 @@ import type {
 import { agent, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
 import type { AskForBashInput } from './agent.fixtures.types'
 import { ToolNaming } from './agent.fixtures.types'
-import type { AgentProvider } from './agent.types'
-import { AgentProviderId } from './agent.types'
+import type { Harness } from './agent.types'
+import { HarnessId } from './agent.types'
 
 const sessionId = 'fake-session'
 // Claude Code titles a call of Bash with the command line, not with the name of the tool.
@@ -160,13 +160,13 @@ const takeTurn = async (client: AgentContext, text: string): Promise<PromptRespo
 }
 
 /**
- * A provider that starts the test agent below, which calls no model.
+ * A harness that starts the test agent below, which calls no model.
  */
-export const createTestAgentProvider = (overrides: Partial<AgentProvider> = {}): AgentProvider => {
-  const defaults: AgentProvider = {
+export const createTestHarness = (overrides: Partial<Harness> = {}): Harness => {
+  const defaults: Harness = {
     args: ['-e', `import { serveTestAgent } from '${import.meta.path}'; serveTestAgent()`],
     command: 'bun',
-    id: AgentProviderId.Opencode,
+    id: HarnessId.Opencode,
   }
 
   return { ...defaults, ...overrides }

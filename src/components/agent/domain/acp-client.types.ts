@@ -4,7 +4,7 @@ import type {
   SessionConfigOption,
   SessionId,
 } from '@agentclientprotocol/sdk'
-import type { AgentEvent, AgentProvider, AgentSetup, ConfigOptionSetting } from './agent.types'
+import type { AgentEvent, AgentSetup, ConfigOptionSetting, Harness } from './agent.types'
 
 export interface RunAcpSessionInput {
   agent: AgentSetup
@@ -16,7 +16,7 @@ export interface RunAcpSessionInput {
    * own. The message and the stop reason of the result are those of the last turn.
    */
   prompts: [string, ...string[]]
-  provider: AgentProvider
+  harness: Harness
   signal: AbortSignal
 }
 
@@ -31,7 +31,7 @@ export interface RunAcpSessionResult {
 
 export interface SetConfigOptionsInput {
   offeredOptions: SessionConfigOption[]
-  provider: AgentProvider['id']
+  harnessId: Harness['id']
   sessionId: SessionId
   settings: ConfigOptionSetting[]
 }

@@ -46,7 +46,7 @@ export interface StartRunResult {
 }
 
 export interface OpenRunInput extends Pick<Run, 'definitionHash' | 'stageId' | 'ticketId'> {
-  agent: Pick<Agent, 'id' | 'model' | 'provider'>
+  agent: Pick<Agent, 'id' | 'model' | 'harness'>
   pid: number
   ttl: number
 }

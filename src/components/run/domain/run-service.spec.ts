@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
-import { AgentProviderId, AgentRunError, AgentRunProblem } from '../../agent'
+import { AgentRunError, AgentRunProblem, HarnessId } from '../../agent'
 import { BoardProblem, BoardUnavailableError } from '../../board'
 import { createTestRun } from '../data-access/run.fixtures'
 import { RunStartError } from './run.errors'
@@ -189,9 +189,9 @@ describe('run-service', () => {
         'an agent that did not start',
         new AgentRunError({
           configId: 'model',
+          harnessId: HarnessId.Opencode,
           offered: [],
           problem: AgentRunProblem.OptionUnavailable,
-          provider: AgentProviderId.Opencode,
           value: 'v',
         }),
         RunStopReason.AgentUnavailable,

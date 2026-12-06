@@ -64,12 +64,12 @@ CREATE TABLE `lease` (
 CREATE UNIQUE INDEX `lease_ticket_id_unique` ON `lease` (`ticket_id`);--> statement-breakpoint
 CREATE INDEX `lease_expiry` ON `lease` (`expires_at`);--> statement-breakpoint
 CREATE TABLE `run` (
-	`adapter` text NOT NULL,
 	`agent` text NOT NULL,
 	`attempt` integer NOT NULL,
 	`closed_at` integer,
 	`definition_hash` text NOT NULL,
 	`error` text,
+	`harness` text NOT NULL,
 	`id` text PRIMARY KEY NOT NULL,
 	`model` text NOT NULL,
 	`outcome` text,

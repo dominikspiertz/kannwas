@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
+import { HarnessId } from '../../agent'
 import { ConfigState } from './config.types'
 import { chooseConfigFile, renderConfigFile } from './config-file-service'
 import { configSchema } from './config-schema'
@@ -8,11 +9,12 @@ import { createStages } from './stage-service'
 describe('config-file-service', () => {
   describe('renderConfigFile', () => {
     const board = { adapter: 'backlog-md', options: { dir: 'backlog' } }
+    const harnesses = [{ id: HarnessId.ClaudeCode }, { id: HarnessId.Opencode }]
 
     it('renders modeline, version first, block style and blank lines between sections', () => {
       const stages = createStages(['To Do', 'Done'])
 
-      const text = renderConfigFile({ board, stages })
+      const text = renderConfigFile({ board, harnesses, stages })
 
       expect(text).toMatchInlineSnapshot(`
         "# yaml-language-server: $schema=./schema/kannwas.schema.json
@@ -23,6 +25,10 @@ describe('config-file-service', () => {
           adapter: backlog-md
           options:
             dir: backlog
+
+        harnesses:
+          - id: claude-code
+          - id: opencode
 
         stages:
           - id: to-do
@@ -35,7 +41,7 @@ describe('config-file-service', () => {
     })
 
     it('renders a file the config schema accepts', () => {
-      const text = renderConfigFile({ board, stages: createStages(['To Do', 'Done']) })
+      const text = renderConfigFile({ board, harnesses, stages: createStages(['To Do', 'Done']) })
       const parsedConfig = configSchema.safeParse(YAML.parse(text))
 
       expect(parsedConfig.success).toBe(true)
@@ -47,7 +53,7 @@ describe('config-file-service', () => {
       ['a hash', '# Review'],
       ['a number', '1.0'],
     ])('keeps a label with %s a string', (_description, label) => {
-      const text = renderConfigFile({ board, stages: [{ id: 'review', label }] })
+      const text = renderConfigFile({ board, harnesses, stages: [{ id: 'review', label }] })
       const parsedConfig = YAML.parse(text)
 
       expect(parsedConfig).toMatchObject({ stages: [{ label }] })

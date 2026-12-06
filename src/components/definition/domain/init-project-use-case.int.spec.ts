@@ -7,6 +7,7 @@ import * as SharedUtils from '../../../shared/utils'
 import { resolveInstanceDir, writeFileAtomic } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
+import { HarnessId } from '../../agent'
 import { BoardProblem, BoardSourceState } from '../../board'
 import { createTestBoard } from '../../board/domain/board.fixtures'
 import { findCurrentDefinition } from '../data-access'
@@ -152,6 +153,26 @@ describe('init-project-use-case', () => {
       const stageLabels = config.stages.map(({ label }) => label)
 
       expect(stageLabels).toEqual(statuses)
+    })
+
+    it('lists the harnesses installed on this machine in the config', async () => {
+      spyOn(Bun, 'which').mockReturnValueOnce(null).mockReturnValueOnce('/usr/local/bin/opencode')
+
+      await initProject({ chooseBoard, now, projectDir })
+
+      const { harnesses } = await loadConfig(projectDir)
+
+      expect(harnesses).toEqual([{ id: HarnessId.Opencode }])
+    })
+
+    it('lists Claude Code in the config when no harness is installed', async () => {
+      spyOn(Bun, 'which').mockReturnValueOnce(null).mockReturnValueOnce(null)
+
+      await initProject({ chooseBoard, now, projectDir })
+
+      const { harnesses } = await loadConfig(projectDir)
+
+      expect(harnesses).toEqual([{ id: HarnessId.ClaudeCode }])
     })
 
     it('writes the instance files, the config last', async () => {

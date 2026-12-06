@@ -12,8 +12,8 @@ import { renderConfigFile } from './config-file-service'
 import { inspectProject } from './inspect-project-use-case'
 import { ProjectState } from './inspect-project-use-case.types'
 
-const { board, stages } = createTestConfig()
-const configText = renderConfigFile({ board, stages })
+const { board, harnesses, stages } = createTestConfig()
+const configText = renderConfigFile({ board, harnesses, stages })
 
 describe('inspect-project-use-case', () => {
   describe('inspectProject', () => {

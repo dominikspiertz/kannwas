@@ -1,12 +1,12 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import type { AgentProvider } from './agent.types'
-import { AgentProviderId } from './agent.types'
+import type { Harness } from './agent.types'
+import { HarnessId } from './agent.types'
 import { findMissingExecutable } from './executable-client'
 
-const provider: AgentProvider = {
+const harness: Harness = {
   args: [],
   command: 'harness',
-  id: AgentProviderId.Opencode,
+  id: HarnessId.Opencode,
   neededExecutables: ['helper'],
 }
 
@@ -17,7 +17,7 @@ describe('executable-client', () => {
         .mockReturnValueOnce('/usr/bin/harness')
         .mockReturnValueOnce('/usr/bin/helper')
 
-      const missingExecutable = findMissingExecutable(provider)
+      const missingExecutable = findMissingExecutable(harness)
 
       expect(missingExecutable).toBeUndefined()
     })
@@ -25,7 +25,7 @@ describe('executable-client', () => {
     it('names the command of the harness when it is missing', () => {
       spyOn(Bun, 'which').mockReturnValueOnce(null)
 
-      const missingExecutable = findMissingExecutable(provider)
+      const missingExecutable = findMissingExecutable(harness)
 
       expect(missingExecutable).toBe('harness')
     })
@@ -33,7 +33,7 @@ describe('executable-client', () => {
     it('names an executable the harness needs besides its command', () => {
       spyOn(Bun, 'which').mockReturnValueOnce('/usr/bin/harness').mockReturnValueOnce(null)
 
-      const missingExecutable = findMissingExecutable(provider)
+      const missingExecutable = findMissingExecutable(harness)
 
       expect(missingExecutable).toBe('helper')
     })

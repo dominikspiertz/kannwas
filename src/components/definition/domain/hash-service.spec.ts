@@ -15,6 +15,8 @@ const omittedDefault = `
 version: 1
 board:
   adapter: backlog-md
+harnesses:
+  - id: claude-code
 stages:
   - id: todo
     label: To Do
@@ -24,6 +26,8 @@ const explicitDefault = `
 version: 1
 board:
   adapter: backlog-md
+harnesses:
+  - id: claude-code
 policy:
   runs:
     idleTimeout: 15m
@@ -37,6 +41,8 @@ const commentedConfig = `
 version: 1
 board:
   adapter: backlog-md # the board
+harnesses:
+  - id: claude-code
 stages:
   - id: todo
     label: To Do
@@ -57,11 +63,11 @@ describe('hash-service', () => {
     })
 
     it('ignores the order of keys in the config and in the agent files', () => {
-      const { board, policy, stages, version } = config
+      const { board, policy, harnesses, stages, version } = config
 
       const reordered = hashDefinition({
         agentFiles: { 'implementer.md': agentFiles['implementer.md'] },
-        config: { board, policy, stages, version },
+        config: { board, harnesses, policy, stages, version },
         systemPrompt,
       })
 
@@ -159,7 +165,7 @@ describe('hash-service', () => {
       })
 
       // biome-ignore lint/security/noSecrets: a pinned sha256 of test data is not a secret
-      expect(knownHash).toBe('165cfbc8d1d43e3f6bdaf8865917aa142c928e837122cdb0897e5c8fd5e90022')
+      expect(knownHash).toBe('0ba2a5722ed7759c34c69cccfe409f79fdb534b00b3ab8b6ce1468ba01e91fda')
     })
   })
 })

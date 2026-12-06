@@ -7,7 +7,7 @@ import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import * as Agent from '../../agent'
-import { AgentProviderId } from '../../agent'
+import { HarnessId } from '../../agent'
 import type { BoardTicket } from '../../board'
 import * as Board from '../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../board'
@@ -523,7 +523,7 @@ describe('run-daemon-use-case', () => {
     })
 
     describe('with an agent in the first stage', () => {
-      const agent = createTestAgent({ provider: AgentProviderId.Opencode })
+      const agent = createTestAgent({ harness: HarnessId.Opencode })
       const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
         message: 'Done.',
         sessionId: 'session-1',

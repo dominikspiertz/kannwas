@@ -36,10 +36,10 @@ const createRunWithLease = (
     const now = Date.now()
     const { runCount } = countRunsByTicketIdAndStageId(store, ticketId, stageId) ?? { runCount: 0 }
     const run = createRun(store, {
-      adapter: agent.provider,
       agent: agent.id,
       attempt: runCount + 1,
       definitionHash,
+      harness: agent.harness,
       id: createId(),
       model: agent.model,
       stageId,

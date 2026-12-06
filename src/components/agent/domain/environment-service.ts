@@ -1,7 +1,7 @@
 /**
  * What a harness needs from the environment Kannwas runs in to find the login, the configuration
  * and the executables of the person, and nothing else: no keys or tokens that the person did not
- * choose to give it. A key a harness needs is named by the provider, not passed on by default.
+ * choose to give it. A key a harness needs is named by its registry entry, not passed on by default.
  */
 const baselineNames = [
   'HOME',
@@ -27,12 +27,12 @@ const baselineNames = [
 ]
 
 /**
- * The environment of a harness: the baseline names that exist in the source, then what the provider
+ * The environment of a harness: the baseline names that exist in the source, then what the harness
  * adds, which wins.
  */
 export const createHarnessEnv = (
   source: Record<string, string | undefined>,
-  providerEnv: Record<string, string> = {}
+  harnessEnv: Record<string, string> = {}
 ) => ({
   ...Object.fromEntries(
     baselineNames.flatMap(name => {
@@ -41,5 +41,5 @@ export const createHarnessEnv = (
       return value === undefined ? [] : [[name, value]]
     })
   ),
-  ...providerEnv,
+  ...harnessEnv,
 })

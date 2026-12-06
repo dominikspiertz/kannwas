@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { AgentRunError } from './agent.errors'
-import { createTestAgentProvider } from './agent.fixtures'
-import { AgentProviderId } from './agent.types'
+import { createTestHarness } from './agent.fixtures'
+import { HarnessId } from './agent.types'
 import * as Registry from './registry-service'
 import { runAgent } from './run-agent-use-case'
 import type { RunAgentInput } from './run-agent-use-case.types'
 
-const testProvider = createTestAgentProvider()
+const testHarness = createTestHarness()
 const { signal } = new AbortController()
 
 describe('run-agent-use-case', () => {
@@ -15,14 +15,15 @@ describe('run-agent-use-case', () => {
     let projectDir: string
 
     const agent: RunAgentInput['agent'] = {
+      harness: HarnessId.Opencode,
       model: 'a',
-      provider: AgentProviderId.Opencode,
       tools: ['read'],
     }
 
     beforeEach(() => {
       projectDir = createTempDir()
-      spyOn(Registry, 'findProviderById').mockReturnValue(testProvider)
+      // biome-ignore lint/security/noSecrets: the name of a spied function is not a secret
+      spyOn(Registry, 'findHarnessById').mockReturnValue(testHarness)
     })
 
     afterEach(async () => {
@@ -71,7 +72,8 @@ describe('run-agent-use-case', () => {
     })
 
     it('refuses a harness nobody knows and lists the known ones', async () => {
-      spyOn(Registry, 'findProviderById').mockReturnValueOnce(undefined)
+      // biome-ignore lint/security/noSecrets: the name of a spied function is not a secret
+      spyOn(Registry, 'findHarnessById').mockReturnValueOnce(undefined)
 
       const runUnknown = runAgent({
         agent,

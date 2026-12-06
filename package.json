@@ -2,7 +2,7 @@
   "name": "kannwas",
   "version": "0.1.0",
   "private": true,
-  "description": "A supervised, provider-agnostic runner for an agentic ticket pipeline.",
+  "description": "A supervised, harness-agnostic runner for an agentic ticket pipeline.",
   "license": "Apache-2.0",
   "author": "Dominik Spiertz",
   "type": "module",

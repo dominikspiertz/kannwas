@@ -7,12 +7,12 @@ const stageIds = ['backlog', 'doing', 'test', 'style', 'verify', 'done']
 
 export const createTestRun = (overrides: Partial<Run> = {}): Run => {
   const defaults: Run = {
-    adapter: 'claude-cli',
     agent: faker.word.noun(),
     attempt: 1,
     closedAt: null,
     definitionHash: createId(),
     error: null,
+    harness: 'claude-code',
     id: createId(),
     model: 'claude',
     outcome: null,

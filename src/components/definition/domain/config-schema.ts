@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { durationSchema, lowercaseSlugPattern } from '../../../shared/utils'
+import { HarnessId } from '../../agent'
 
 const defaultMaxFailures = 3
 const defaultMaxReworks = 3
@@ -7,13 +8,18 @@ const defaultMaxTurns = 200
 
 const boardSchema = z
   .strictObject({
-    adapter: z.string().min(1).describe('The front-end adapter to drive.'),
+    adapter: z
+      .string()
+      .min(1)
+      .describe('The kind of board that holds the tickets, such as backlog-md.'),
     options: z
       .record(z.string(), z.unknown())
       .optional()
-      .describe('Settings owned by the adapter; the core does not read them.'),
+      .describe(
+        'Settings of the board, such as where its files are. Each kind of board takes its own.'
+      ),
   })
-  .describe('The only place a front end is named.')
+  .describe('The board the tickets live on.')
 
 const daemonPolicySchema = z
   .strictObject({
@@ -58,7 +64,7 @@ const runPolicySchema = z
       .int()
       .min(1)
       .default(defaultMaxTurns)
-      .describe('Turn cap per run, where the provider supports one.'),
+      .describe('Turn cap per run, where the harness supports one.'),
     timeout: durationSchema.default('2h').describe('Wall-clock cap per run.'),
   })
   .prefault({})
@@ -73,13 +79,16 @@ const policySchema = z
   .prefault({})
   .describe('Every number the daemon acts on.')
 
-const providerSchema = z.strictObject({
-  id: z.string().min(1).describe('The id of a built-in adapter.'),
-  options: z
-    .record(z.string(), z.unknown())
-    .optional()
-    .describe('Settings owned by the adapter; the core does not read them.'),
-})
+const harnessSchema = z.discriminatedUnion('id', [
+  z.strictObject({
+    id: z.enum([HarnessId.ClaudeCode]).describe('Claude Code, the harness by Anthropic.'),
+  }),
+  z.strictObject({
+    id: z
+      .enum([HarnessId.Opencode])
+      .describe('opencode, the open-source harness that runs the models of many vendors.'),
+  }),
+])
 
 const repoSchema = z.strictObject({
   baseBranch: z.string().min(1).optional().describe('Detected from origin/HEAD when absent.'),
@@ -100,8 +109,23 @@ export const configVersion = 1
 
 export const configSchema = z.strictObject({
   board: boardSchema,
+  harnesses: z
+    .array(harnessSchema)
+    .min(1, 'List at least one harness: Kannwas has no harness to run without one.')
+    .superRefine((harnesses, context) => {
+      const duplicateId = harnesses
+        .map(({ id }) => id)
+        .find((id, index, ids) => ids.indexOf(id) !== index)
+
+      if (duplicateId) {
+        context.addIssue({
+          code: 'custom',
+          message: `The harness "${duplicateId}" is listed more than once. List each harness once.`,
+        })
+      }
+    })
+    .describe('The harnesses the agents run on, one entry each.'),
   policy: policySchema,
-  providers: z.array(providerSchema).optional(),
   repo: repoSchema.optional(),
   stages: z
     .array(stageSchema)

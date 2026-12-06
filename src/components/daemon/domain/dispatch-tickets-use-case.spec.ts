@@ -4,7 +4,7 @@ import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import * as Agent from '../../agent'
-import { AgentProviderId } from '../../agent'
+import { HarnessId } from '../../agent'
 import { createTestBoard } from '../../board/domain/board.fixtures'
 import { adoptConfig, loadDefinition } from '../../definition'
 import {
@@ -34,7 +34,7 @@ const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
 
 describe('dispatch-tickets-use-case', () => {
   describe('dispatchTickets', () => {
-    const agent = createTestAgent({ provider: AgentProviderId.Opencode })
+    const agent = createTestAgent({ harness: HarnessId.Opencode })
     const agentFile = createTestAgentFile(agent, 'You implement.')
 
     let now: number

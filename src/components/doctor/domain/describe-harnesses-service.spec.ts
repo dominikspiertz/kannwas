@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { AgentProviderId } from '../../agent'
+import { HarnessId } from '../../agent'
 import { describeHarnesses } from './describe-harnesses-service'
 import { CheckState } from './doctor.types'
 
@@ -11,14 +11,14 @@ describe('describe-harnesses-service', () => {
     })
 
     it('is ok when every harness is installed', () => {
-      const checkResult = describeHarnesses([{ providerId: AgentProviderId.Opencode }])
+      const checkResult = describeHarnesses([{ harnessId: HarnessId.Opencode }])
       expect(checkResult).toMatchObject({ state: CheckState.Ok })
     })
 
     it('fails and names each missing executable with the harness that needs it', () => {
       const checkResult = describeHarnesses([
-        { providerId: AgentProviderId.Opencode },
-        { missingExecutable: 'claude', providerId: AgentProviderId.ClaudeCode },
+        { harnessId: HarnessId.Opencode },
+        { harnessId: HarnessId.ClaudeCode, missingExecutable: 'claude' },
       ])
 
       expect(checkResult).toEqual({

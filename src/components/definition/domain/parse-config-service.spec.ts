@@ -8,6 +8,8 @@ const minimal = `
 version: ${configVersion}
 board:
   adapter: backlog-md
+harnesses:
+  - id: claude-code
 stages:
   - id: doing
     label: Doing

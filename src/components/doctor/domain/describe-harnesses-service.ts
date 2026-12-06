@@ -19,24 +19,24 @@ export const describeHarnesses = (harnessLookups: HarnessLookup[]): CheckResult 
     return { state: CheckState.Skipped, summary: 'No stage runs an agent.' }
   }
 
-  const missingExecutables = harnessLookups.flatMap(({ missingExecutable, providerId }) =>
-    missingExecutable ? [{ missingExecutable, providerId }] : []
+  const missingExecutables = harnessLookups.flatMap(({ missingExecutable, harnessId }) =>
+    missingExecutable ? [{ harnessId, missingExecutable }] : []
   )
 
   if (missingExecutables.length === 0) {
-    const providerIds = harnessLookups.map(({ providerId }) => providerId)
+    const harnessIds = harnessLookups.map(({ harnessId }) => harnessId)
 
     return {
       state: CheckState.Ok,
-      summary: `Every harness is installed (${providerIds.join(Separator.Comma)}).`,
+      summary: `Every harness is installed (${harnessIds.join(Separator.Comma)}).`,
     }
   }
 
   return {
     fix: missingExecutables
       .map(
-        ({ missingExecutable, providerId }) =>
-          `Install "${missingExecutable}" and put it on your PATH, for the agents on ${providerId}.`
+        ({ missingExecutable, harnessId }) =>
+          `Install "${missingExecutable}" and put it on your PATH, for the agents on ${harnessId}.`
       )
       .join(Separator.Newline),
     state: CheckState.Failed,

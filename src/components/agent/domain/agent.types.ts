@@ -6,17 +6,17 @@ import type {
   ToolCallId,
 } from '@agentclientprotocol/sdk'
 
-export const AgentProviderId = {
+export const HarnessId = {
   ClaudeCode: 'claude-code',
   Opencode: 'opencode',
 } as const
 
-export type AgentProviderId = (typeof AgentProviderId)[keyof typeof AgentProviderId]
+export type HarnessId = (typeof HarnessId)[keyof typeof HarnessId]
 
 export const AgentRunProblem = {
+  HarnessUnavailable: 'harness-unavailable',
   OptionUnavailable: 'option-unavailable',
-  ProviderUnavailable: 'provider-unavailable',
-  UnknownProvider: 'unknown-provider',
+  UnknownHarness: 'unknown-harness',
 } as const
 
 export type AgentRunProblem = (typeof AgentRunProblem)[keyof typeof AgentRunProblem]
@@ -42,7 +42,7 @@ export interface ConfigOptionSetting {
  * How one harness is started and what it needs on top of the model and the grants. The harness
  * speaks ACP on its standard input and output.
  */
-export interface AgentProvider extends Pick<McpServerStdio, 'args' | 'command'> {
+export interface Harness extends Pick<McpServerStdio, 'args' | 'command'> {
   /**
    * Session options to set before the prompt, in this order, such as the permission mode.
    */
@@ -57,9 +57,9 @@ export interface AgentProvider extends Pick<McpServerStdio, 'args' | 'command'> 
    * the location of another executable only from its environment.
    */
   createEnv?: (setup: AgentSetup) => Record<string, string>
-  id: AgentProviderId
+  id: HarnessId
   /**
-   * Executables besides the command that must be installed, such as the Claude CLI an adapter drives.
+   * Executables besides the command that must be installed, such as the Claude CLI that claude-agent-acp drives.
    */
   neededExecutables?: string[]
 }
@@ -80,27 +80,27 @@ export interface ToolDeniedEvent {
  */
 export type AgentEvent = SessionUpdate | ToolDeniedEvent
 
-export interface UnknownProviderFailure {
+export interface UnknownHarnessFailure {
   known: string[]
-  problem: typeof AgentRunProblem.UnknownProvider
-  provider: string
+  problem: typeof AgentRunProblem.UnknownHarness
+  harnessId: string
 }
 
-export interface ProviderUnavailableFailure {
-  command: AgentProvider['command']
-  problem: typeof AgentRunProblem.ProviderUnavailable
-  provider: AgentProviderId
+export interface HarnessUnavailableFailure {
+  command: Harness['command']
+  problem: typeof AgentRunProblem.HarnessUnavailable
+  harnessId: HarnessId
 }
 
 export interface OptionUnavailableFailure {
   configId: SessionConfigId
   offered: SessionConfigValueId[]
   problem: typeof AgentRunProblem.OptionUnavailable
-  provider: AgentProviderId
+  harnessId: HarnessId
   value: SessionConfigValueId
 }
 
 export type AgentRunFailure =
-  | UnknownProviderFailure
-  | ProviderUnavailableFailure
+  | UnknownHarnessFailure
+  | HarnessUnavailableFailure
   | OptionUnavailableFailure

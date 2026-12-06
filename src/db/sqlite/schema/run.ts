@@ -19,7 +19,6 @@ const runOutcomes = sql.raw(
 export const run = sqliteTable(
   'run',
   {
-    adapter: text('adapter').notNull(),
     agent: text('agent').notNull(),
     attempt: integer('attempt').notNull(),
     closedAt: integer('closed_at'),
@@ -27,6 +26,7 @@ export const run = sqliteTable(
       .notNull()
       .references(() => definition.hash),
     error: text('error'),
+    harness: text('harness').notNull(),
     id: text('id').primaryKey(),
     model: text('model').notNull(),
     outcome: text('outcome').$type<RunOutcome>(),

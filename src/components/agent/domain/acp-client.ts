@@ -34,7 +34,7 @@ const listOfferedValues = (option: SessionConfigOption) => {
 }
 
 const setConfigOptions = async (
-  { offeredOptions, provider, sessionId, settings }: SetConfigOptionsInput,
+  { harnessId, offeredOptions, sessionId, settings }: SetConfigOptionsInput,
   context: ClientContext
 ) => {
   for (const { id, value } of settings) {
@@ -45,9 +45,9 @@ const setConfigOptions = async (
     if (!offeredValues.includes(value)) {
       throw new AgentRunError({
         configId: id,
+        harnessId,
         offered: offeredValues,
         problem: AgentRunProblem.OptionUnavailable,
-        provider,
         value,
       })
     }
@@ -73,9 +73,9 @@ const promptSession = async (
 
 const talkToHarness = async (
   context: ClientContext,
-  { agent, cwd, prompts, provider, signal, startTurn }: TalkToHarnessInput
+  { agent, cwd, prompts, harness, signal, startTurn }: TalkToHarnessInput
 ) => {
-  const { configOptions: providerOptions = [], createSessionMeta, id: providerId } = provider
+  const { configOptions: harnessOptions = [], createSessionMeta, id: harnessId } = harness
 
   await context.request(methods.agent.initialize, {
     clientCapabilities: {},
@@ -92,10 +92,10 @@ const talkToHarness = async (
 
   await setConfigOptions(
     {
+      harnessId,
       offeredOptions: configOptions ?? [],
-      provider: providerId,
       sessionId,
-      settings: [...providerOptions, { id: 'model', value: agent.model }],
+      settings: [...harnessOptions, { id: 'model', value: agent.model }],
     },
     context
   )
@@ -145,7 +145,7 @@ const recordToolName = (toolNames: Map<ToolCallId, string>, update: SessionUpdat
 }
 
 /**
- * Starts the harness of a provider, talks ACP to it over its standard input and output for its
+ * Starts a harness, talks ACP to it over its standard input and output for its
  * prompts in turn, and ends it again. The model and the grants of the agent file go into
  * the session, and the signal cancels the turn. A tool that still asks for permission is refused
  * and reported as a `tool_denied` event: Claude Code offers only the granted tools, so it asks for a granted
@@ -156,11 +156,11 @@ export const runAcpSession = async ({
   cwd,
   onEvent,
   prompts,
-  provider,
+  harness,
   signal,
 }: RunAcpSessionInput): Promise<RunAcpSessionResult> => {
-  const { args, command, createEnv } = provider
-  const harness = Bun.spawn([command, ...args], {
+  const { args, command, createEnv } = harness
+  const harnessProcess = Bun.spawn([command, ...args], {
     cwd,
     env: createHarnessEnv(Bun.env, createEnv?.(agent)),
     stderr: 'ignore',
@@ -175,8 +175,8 @@ export const runAcpSession = async ({
   // once, because the harness waits for it.
   const harnessInput = new WritableStream<Uint8Array>({
     write: chunk => {
-      harness.stdin.write(chunk)
-      harness.stdin.flush()
+      harnessProcess.stdin.write(chunk)
+      harnessProcess.stdin.flush()
     },
   })
 
@@ -199,12 +199,12 @@ export const runAcpSession = async ({
 
         return refusePermission(params)
       })
-      .connectWith(ndJsonStream(harnessInput, harness.stdout), context =>
+      .connectWith(ndJsonStream(harnessInput, harnessProcess.stdout), context =>
         talkToHarness(context, {
           agent,
           cwd,
+          harness,
           prompts,
-          provider,
           signal,
           startTurn: () => {
             message = ''
@@ -214,7 +214,7 @@ export const runAcpSession = async ({
 
     return { ...talkToHarnessResult, message }
   } finally {
-    harness.stdin.end()
-    harness.kill()
+    harnessProcess.stdin.end()
+    harnessProcess.kill()
   }
 }

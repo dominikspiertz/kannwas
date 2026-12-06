@@ -1,12 +1,12 @@
 import { trailingParenthesesPattern } from '../../../shared/utils'
-import type { AgentProvider } from './agent.types'
-import { AgentProviderId } from './agent.types'
+import type { Harness } from './agent.types'
+import { HarnessId } from './agent.types'
 
 /**
  * The harnesses Kannwas can drive, one for each id of the fixed set. Both only restrict the tools to
  * the grants of the agent file; the rest of the harness stays as configured.
  */
-export const providers: AgentProvider[] = [
+export const harnesses: Harness[] = [
   {
     args: [],
     command: 'claude-agent-acp',
@@ -31,7 +31,7 @@ export const providers: AgentProvider[] = [
         },
       },
     }),
-    id: AgentProviderId.ClaudeCode,
+    id: HarnessId.ClaudeCode,
     neededExecutables: ['claude'],
   },
   {
@@ -54,9 +54,8 @@ export const providers: AgentProvider[] = [
         }),
       }
     },
-    id: AgentProviderId.Opencode,
+    id: HarnessId.Opencode,
   },
 ]
 
-export const findProviderById = (id: AgentProvider['id']) =>
-  providers.find(provider => provider.id === id)
+export const findHarnessById = (id: Harness['id']) => harnesses.find(harness => harness.id === id)

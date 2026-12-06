@@ -3,7 +3,7 @@ import { YAML } from 'bun'
 import type { FilePath } from '../../../shared/utils'
 import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
-import { AgentProviderId } from '../../agent'
+import { HarnessId } from '../../agent'
 import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { checkHarnesses } from './check-harnesses-use-case'
@@ -13,8 +13,8 @@ import { CheckState } from './doctor.types'
 describe('check-harnesses-use-case', () => {
   let projectDir: FilePath
 
-  const giveStageAnAgent = async (provider: AgentProviderId) => {
-    const agent = createTestAgent({ provider })
+  const giveStageAnAgent = async (harness: HarnessId) => {
+    const agent = createTestAgent({ harness })
     const agentFile = createTestAgentFile(agent)
     const config = createTestConfig({
       stages: [
@@ -42,7 +42,7 @@ describe('check-harnesses-use-case', () => {
     })
 
     it('is ok when the executable of the harness is on the PATH', async () => {
-      await giveStageAnAgent(AgentProviderId.Opencode)
+      await giveStageAnAgent(HarnessId.Opencode)
       spyOn(Bun, 'which').mockReturnValueOnce('/usr/bin/opencode')
 
       const checkResult = await checkHarnesses({ projectDir })
@@ -51,7 +51,7 @@ describe('check-harnesses-use-case', () => {
     })
 
     it('fails when the executable of the harness is not on the PATH', async () => {
-      await giveStageAnAgent(AgentProviderId.Opencode)
+      await giveStageAnAgent(HarnessId.Opencode)
       spyOn(Bun, 'which').mockReturnValueOnce(null)
 
       const checkResult = await checkHarnesses({ projectDir })

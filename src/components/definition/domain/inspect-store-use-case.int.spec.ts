@@ -59,6 +59,7 @@ describe('inspect-store-use-case', () => {
       const store = await createMigratedStore()
       const configText = renderConfigFile({
         board: { adapter: createTestConfig().board.adapter },
+        harnesses: createTestConfig().harnesses,
         stages: createTestConfig().stages,
       })
       adoptConfig(store, { agentFiles: [], configText, now, systemPrompt: testSystemPrompt })

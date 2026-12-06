@@ -3,7 +3,7 @@ import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir
 import { runAcpSession } from './acp-client'
 import type { RunAcpSessionInput } from './acp-client.types'
 import { AgentRunError } from './agent.errors'
-import { createTestAgentProvider } from './agent.fixtures'
+import { createTestHarness } from './agent.fixtures'
 import type { AgentEvent } from './agent.types'
 import { AgentRunProblem } from './agent.types'
 
@@ -12,7 +12,7 @@ describe('acp-client', () => {
     let cwd: string
     let events: AgentEvent[]
 
-    const testProvider = createTestAgentProvider({
+    const testHarness = createTestHarness({
       configOptions: [{ id: 'mode', value: 'default' }],
       // biome-ignore lint/style/useNamingConvention: the name of an environment variable
       createEnv: ({ tools }) => ({ FAKE_ENV: tools.join('+') }),
@@ -23,9 +23,9 @@ describe('acp-client', () => {
       runAcpSession({
         agent: { model: 'b', tools: ['Read'] },
         cwd,
+        harness: testHarness,
         onEvent: event => events.push(event),
         prompts: ['hello'],
-        provider: testProvider,
         signal: new AbortController().signal,
         ...overrides,
       })
@@ -70,25 +70,25 @@ describe('acp-client', () => {
       expect(result).toMatchObject({ message: '', stopReason: 'cancelled' })
     })
 
-    it('sets the model of the agent file and the options of the provider', async () => {
+    it('sets the model of the agent file and the options of the harness', async () => {
       const result = await run()
       expect(result.message).toContain('options={"mode":"default","model":"b"}')
     })
 
     it('sets an option the agent offers inside a group', async () => {
       const result = await run({
-        provider: { ...testProvider, configOptions: [{ id: 'theme', value: 'dark' }] },
+        harness: { ...testHarness, configOptions: [{ id: 'theme', value: 'dark' }] },
       })
 
       expect(result.message).toContain('"theme":"dark"')
     })
 
-    it('hands the grants to the session in the spelling of the provider', async () => {
+    it('hands the grants to the session in the spelling of the harness', async () => {
       const result = await run({ agent: { model: 'a', tools: ['Read', 'Write'] } })
       expect(result.message).toContain('meta={"fake":{"tools":["Read","Write"]}}')
     })
 
-    it('hands the environment of the provider to the executable', async () => {
+    it('hands the environment of the harness to the executable', async () => {
       const result = await run({ agent: { model: 'a', tools: ['Read', 'Write'] } })
       expect(result.message).toContain('env=Read+Write')
     })
@@ -154,7 +154,7 @@ describe('acp-client', () => {
       expect(result.stopReason).toBe('cancelled')
     })
 
-    it('refuses a model the provider does not offer and lists the ones it does', async () => {
+    it('refuses a model the harness does not offer and lists the ones it does', async () => {
       const runWithUnknownModel = run({ agent: { model: 'zzz', tools: [] } })
 
       await expect(runWithUnknownModel).rejects.toThrow(
@@ -169,7 +169,7 @@ describe('acp-client', () => {
 
     it('refuses an option that has no values to choose from', async () => {
       const runWithFlag = run({
-        provider: { ...testProvider, configOptions: [{ id: 'flag', value: 'on' }] },
+        harness: { ...testHarness, configOptions: [{ id: 'flag', value: 'on' }] },
       })
 
       await expect(runWithFlag).rejects.toThrow(AgentRunError)

@@ -18,7 +18,7 @@ describe('environment-service', () => {
       expect(env).toEqual({})
     })
 
-    it('adds what the provider asks for, and lets it win', () => {
+    it('adds what the harness asks for, and lets it win', () => {
       const env = createHarnessEnv({ HOME: '/home/a' }, { EXTRA: 'x', HOME: '/elsewhere' })
       expect(env).toEqual({ EXTRA: 'x', HOME: '/elsewhere' })
     })

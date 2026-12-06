@@ -18,8 +18,8 @@ import { parseConfig } from './parse-config-service'
 
 describe('instance-file-client', () => {
   describe('writeInstanceFiles', () => {
-    const { board, stages } = createTestConfig()
-    const configText = renderConfigFile({ board, stages })
+    const { board, harnesses, stages } = createTestConfig()
+    const configText = renderConfigFile({ board, harnesses, stages })
 
     let projectDir: FilePath
 

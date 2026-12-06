@@ -1,6 +1,6 @@
 import { convertDurationToMs } from '../../../shared/utils'
 import { runAcpSession } from './acp-client'
-import { requireProvider } from './require-provider-use-case'
+import { requireHarness } from './require-harness-use-case'
 import type { RunAgentInput } from './run-agent-use-case.types'
 
 /**
@@ -8,7 +8,7 @@ import type { RunAgentInput } from './run-agent-use-case.types'
  * last turn ended.
  */
 export const runAgent = async ({ agent, onEvent, projectDir, prompts, signal }: RunAgentInput) => {
-  const provider = requireProvider(agent.provider)
+  const harness = requireHarness(agent.harness)
 
   const timeout = agent.timeout ? convertDurationToMs(agent.timeout) : undefined
   const stopSignals = timeout ? [signal, AbortSignal.timeout(timeout)] : [signal]
@@ -16,9 +16,9 @@ export const runAgent = async ({ agent, onEvent, projectDir, prompts, signal }: 
   return await runAcpSession({
     agent,
     cwd: projectDir,
+    harness,
     onEvent,
     prompts,
-    provider,
     signal: AbortSignal.any(stopSignals),
   })
 }

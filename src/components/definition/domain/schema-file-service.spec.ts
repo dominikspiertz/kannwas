@@ -9,7 +9,7 @@ describe('schema-file-service', () => {
 
       expect(parsedSchema).toMatchObject({
         additionalProperties: false,
-        required: ['board', 'stages', 'version'],
+        required: ['board', 'harnesses', 'stages', 'version'],
       })
     })
 

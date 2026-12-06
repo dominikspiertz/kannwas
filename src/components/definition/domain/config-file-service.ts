@@ -28,11 +28,12 @@ export const chooseConfigFile = (configFiles: ConfigFile[]) => {
   return configFile
 }
 
-export const renderConfigFile = ({ board, stages }: RenderConfigFileInput) =>
+export const renderConfigFile = ({ board, harnesses, stages }: RenderConfigFileInput) =>
   [
     `# yaml-language-server: $schema=./schema/${appCommandName}.schema.json`,
     YAML.stringify({ version: configVersion }, null, 2),
     YAML.stringify({ board }, null, 2),
+    YAML.stringify({ harnesses }, null, 2),
     YAML.stringify({ stages }, null, 2),
   ]
     .join(Separator.BlankLine)

@@ -5,7 +5,7 @@ import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import * as Agent from '../../agent'
-import { AgentProviderId } from '../../agent'
+import { HarnessId } from '../../agent'
 import { BoardProblem, BoardUnavailableError } from '../../board'
 import type { ResolvedConfig } from '../../definition'
 import { AdoptionState, adoptConfig, adoptDefinition, StageAgentState } from '../../definition'
@@ -67,7 +67,7 @@ const cancelAfterToolDenied = ({ onEvent }: Parameters<typeof Agent.runAgent>[0]
 
 describe('start-run-use-case', () => {
   describe('startRun', () => {
-    const agent = createTestAgent({ provider: AgentProviderId.Opencode })
+    const agent = createTestAgent({ harness: HarnessId.Opencode })
     const agentFile = createTestAgentFile(agent, instructions)
     const configText = YAML.stringify(
       createTestConfig({
@@ -155,9 +155,9 @@ describe('start-run-use-case', () => {
       const { run } = await startForTicket()
 
       expect(run).toMatchObject({
-        adapter: agent.provider,
         agent: agent.id,
         attempt: 1,
+        harness: agent.harness,
         model: agent.model,
         stageId,
         startedAt: now,

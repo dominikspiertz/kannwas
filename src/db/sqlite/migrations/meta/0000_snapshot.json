@@ -470,13 +470,6 @@
         }
       },
       "columns": {
-        "adapter": {
-          "autoincrement": false,
-          "name": "adapter",
-          "notNull": true,
-          "primaryKey": false,
-          "type": "text"
-        },
         "agent": {
           "autoincrement": false,
           "name": "agent",
@@ -509,6 +502,13 @@
           "autoincrement": false,
           "name": "error",
           "notNull": false,
+          "primaryKey": false,
+          "type": "text"
+        },
+        "harness": {
+          "autoincrement": false,
+          "name": "harness",
+          "notNull": true,
           "primaryKey": false,
           "type": "text"
         },

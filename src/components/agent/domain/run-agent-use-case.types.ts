@@ -1,8 +1,8 @@
 import type { RunAcpSessionInput } from './acp-client.types'
-import type { AgentProviderId, AgentSetup } from './agent.types'
+import type { AgentSetup, HarnessId } from './agent.types'
 
 export interface RunAgentSetup extends AgentSetup {
-  provider: AgentProviderId
+  harness: HarnessId
   timeout?: string
 }
 

@@ -2,15 +2,15 @@ import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
 import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { AgentRunError } from './agent.errors'
-import { AgentProviderId, AgentRunProblem } from './agent.types'
+import { AgentRunProblem, HarnessId } from './agent.types'
 
 describe('agent.errors', () => {
   describe('AgentRunError', () => {
     it('lists the known harnesses for one nobody knows', () => {
       const { message } = new AgentRunError({
+        harnessId: 'nope',
         known: ['claude-code', 'opencode'],
-        problem: AgentRunProblem.UnknownProvider,
-        provider: 'nope',
+        problem: AgentRunProblem.UnknownHarness,
       })
 
       expect(message).toBe('No harness is called "nope". Known harnesses: claude-code, opencode.')
@@ -19,8 +19,8 @@ describe('agent.errors', () => {
     it('names the executable that is missing', () => {
       const { message } = new AgentRunError({
         command: 'opencode',
-        problem: AgentRunProblem.ProviderUnavailable,
-        provider: AgentProviderId.Opencode,
+        harnessId: HarnessId.Opencode,
+        problem: AgentRunProblem.HarnessUnavailable,
       })
 
       expect(message).toBe(
@@ -31,9 +31,9 @@ describe('agent.errors', () => {
     it('says what a harness offers instead of an option it does not have', () => {
       const { message } = new AgentRunError({
         configId: 'model',
+        harnessId: HarnessId.Opencode,
         offered: ['a', 'b'],
         problem: AgentRunProblem.OptionUnavailable,
-        provider: AgentProviderId.Opencode,
         value: 'z',
       })
 
@@ -43,9 +43,9 @@ describe('agent.errors', () => {
     it('says so when a harness offers nothing', () => {
       const { message } = new AgentRunError({
         configId: 'model',
+        harnessId: HarnessId.Opencode,
         offered: [],
         problem: AgentRunProblem.OptionUnavailable,
-        provider: AgentProviderId.Opencode,
         value: 'z',
       })
 
@@ -55,11 +55,11 @@ describe('agent.errors', () => {
     it('is an operational AppError named after the problem', () => {
       const error = new AgentRunError({
         command: 'x',
-        problem: AgentRunProblem.ProviderUnavailable,
-        provider: AgentProviderId.Opencode,
+        harnessId: HarnessId.Opencode,
+        problem: AgentRunProblem.HarnessUnavailable,
       })
 
-      expect(error).toMatchObject({ isCatastrophic: false, name: 'agent-provider-unavailable' })
+      expect(error).toMatchObject({ isCatastrophic: false, name: 'agent-harness-unavailable' })
     })
 
     it('hands back a value outside the known set unchanged', () => {
@@ -73,8 +73,8 @@ describe('agent.errors', () => {
     it('is an AppError', () => {
       const error = new AgentRunError({
         command: 'x',
-        problem: AgentRunProblem.ProviderUnavailable,
-        provider: AgentProviderId.Opencode,
+        harnessId: HarnessId.Opencode,
+        problem: AgentRunProblem.HarnessUnavailable,
       })
 
       expect(error).toBeInstanceOf(AppError)
@@ -86,8 +86,8 @@ describe('agent.errors', () => {
       const error = new AgentRunError(
         {
           command: 'x',
-          problem: AgentRunProblem.ProviderUnavailable,
-          provider: AgentProviderId.Opencode,
+          harnessId: HarnessId.Opencode,
+          problem: AgentRunProblem.HarnessUnavailable,
         },
         { cause }
       )

@@ -16,9 +16,16 @@ describe('config-schema', () => {
     it('accepts every optional section', () => {
       const config = createTestConfig({
         policy: { runs: { idleTimeout: '10m', maxConcurrent: 1 } },
-        providers: [{ id: 'claude-cli', options: { binary: 'claude' } }],
         repo: { baseBranch: 'main' },
       })
+
+      const { success } = configSchema.safeParse(config)
+
+      expect(success).toBe(true)
+    })
+
+    it('accepts every harness Kannwas knows', () => {
+      const config = createTestConfig({ harnesses: [{ id: 'claude-code' }, { id: 'opencode' }] })
 
       const { success } = configSchema.safeParse(config)
 
@@ -57,7 +64,13 @@ describe('config-schema', () => {
       ['a concurrency below one', { policy: { runs: { maxConcurrent: 0 } } }],
       ['no failure allowed before a stall', { policy: { runs: { maxFailures: 0 } } }],
       ['a negative rework limit', { policy: { runs: { maxReworks: -1 } } }],
-      ['a provider with no id', { providers: [{ options: {} }] }],
+      ['no harnesses', { harnesses: undefined }],
+      ['a harness with no id', { harnesses: [{}] }],
+      [
+        'a harness with a key it does not take',
+        { harnesses: [{ binary: 'opencode', id: 'opencode' }] },
+      ],
+      ['a harness Kannwas does not know', { harnesses: [{ id: 'claude-cli' }] }],
       ['an unknown repo key', { repo: { branch: 'main' } }],
     ])('refuses %s', (_, change) => {
       const config = { ...createTestConfig(), ...change }
@@ -80,6 +93,55 @@ describe('config-schema', () => {
       expect(result.error?.issues).toMatchObject([
         { message: 'Stage ids must be unique.', path: ['stages'] },
       ])
+    })
+
+    it('refuses an empty list of harnesses, saying why one is needed', () => {
+      const config = createTestConfig({ harnesses: [] })
+
+      const result = configSchema.safeParse(config)
+
+      expect(result.error?.issues).toMatchObject([
+        {
+          message: 'List at least one harness: Kannwas has no harness to run without one.',
+          path: ['harnesses'],
+        },
+      ])
+    })
+
+    it('refuses a harness listed twice, naming it', () => {
+      const config = createTestConfig({ harnesses: [{ id: 'opencode' }, { id: 'opencode' }] })
+
+      const result = configSchema.safeParse(config)
+
+      expect(result.error?.issues).toMatchObject([
+        {
+          message: 'The harness "opencode" is listed more than once. List each harness once.',
+          path: ['harnesses'],
+        },
+      ])
+    })
+
+    it('publishes each harness as its own entry, keyed by a fixed id', () => {
+      const published = z.toJSONSchema(configSchema, { io: 'input' })
+
+      expect(published).toMatchObject({
+        properties: {
+          harnesses: {
+            items: {
+              oneOf: [
+                { properties: { id: { enum: ['claude-code'] } } },
+                { properties: { id: { enum: ['opencode'] } } },
+              ],
+            },
+          },
+        },
+      })
+    })
+
+    it('publishes the harnesses as required', () => {
+      const published = z.toJSONSchema(configSchema, { io: 'input' })
+
+      expect(published).toMatchObject({ required: expect.arrayContaining(['harnesses']) })
     })
 
     it.each([
