@@ -102,7 +102,7 @@ describe('config-schema', () => {
 
       expect(result.error?.issues).toMatchObject([
         {
-          message: 'List at least one harness: Kannwas has no harness to run without one.',
+          message: 'The config lists no harness: Kannwas has no harness to run without one.',
           path: ['harnesses'],
         },
       ])
@@ -115,7 +115,7 @@ describe('config-schema', () => {
 
       expect(result.error?.issues).toMatchObject([
         {
-          message: 'The harness "opencode" is listed more than once. List each harness once.',
+          message: 'The harness "opencode" is listed more than once.',
           path: ['harnesses'],
         },
       ])

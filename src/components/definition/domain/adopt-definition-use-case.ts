@@ -18,7 +18,7 @@ export const adoptConfig = (
     return { state: AdoptionState.ConfigRefused, unusableConfig: parseConfigResult }
   }
 
-  const resolveAgentFilesResult = resolveAgentFiles(parseConfigResult.config.stages, agentFiles)
+  const resolveAgentFilesResult = resolveAgentFiles(parseConfigResult.config, agentFiles)
 
   if (resolveAgentFilesResult.state !== ResolveAgentFilesState.Resolved) {
     return { problems: resolveAgentFilesResult.problems, state: AdoptionState.AgentsRefused }

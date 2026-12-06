@@ -20,7 +20,7 @@ export const inspectAgents = async (projectDir: string): Promise<InspectAgentsRe
   }
 
   const agentFiles = await readAgentFiles(projectDir)
-  const resolveResult = resolveAgentFiles(inspectConfigResult.config.stages, agentFiles)
+  const resolveResult = resolveAgentFiles(inspectConfigResult.config, agentFiles)
 
   if (resolveResult.state === ResolveAgentFilesState.Unresolved) {
     return { problems: resolveResult.problems, state: AgentsState.Unresolved }

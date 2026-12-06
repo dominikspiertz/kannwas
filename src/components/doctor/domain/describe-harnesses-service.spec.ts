@@ -5,14 +5,13 @@ import { CheckState } from './doctor.types'
 
 describe('describe-harnesses-service', () => {
   describe('describeHarnesses', () => {
-    it('skips when no stage runs an agent', () => {
-      const checkResult = describeHarnesses([])
-      expect(checkResult).toMatchObject({ state: CheckState.Skipped })
-    })
-
     it('is ok when every harness is installed', () => {
       const checkResult = describeHarnesses([{ harnessId: HarnessId.Opencode }])
-      expect(checkResult).toMatchObject({ state: CheckState.Ok })
+
+      expect(checkResult).toEqual({
+        state: CheckState.Ok,
+        summary: 'Every harness is installed (opencode).',
+      })
     })
 
     it('fails and names each missing executable with the harness that needs it', () => {

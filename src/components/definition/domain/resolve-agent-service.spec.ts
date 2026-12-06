@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'bun:test'
+import { HarnessId } from '../../agent'
 import { createTestAgent, createTestAgentFile, renderTestAgentFile } from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { configSchema } from './config-schema'
 import { resolveAgentFiles } from './resolve-agent-service'
 import { AgentProblem, ResolveAgentFilesState } from './resolve-agent-service.types'
 
-const createStagesFor = (...agents: (string | undefined)[]) =>
+const createConfigFor = (...agents: (string | undefined)[]) =>
   configSchema.parse(
     createTestConfig({
       stages: agents.map((agent, position) => ({ agent, id: `stage-${position}`, label: 'Stage' })),
     })
-  ).stages
+  )
 
 describe('resolve-agent-service', () => {
   describe('resolveAgentFiles', () => {
@@ -18,7 +19,7 @@ describe('resolve-agent-service', () => {
       const agent = createTestAgent()
       const agentFile = createTestAgentFile(agent)
 
-      const result = resolveAgentFiles(createStagesFor(agent.id), [agentFile])
+      const result = resolveAgentFiles(createConfigFor(agent.id), [agentFile])
 
       expect(result).toEqual({
         agentFiles: { [agentFile.fileName]: agentFile.text },
@@ -30,7 +31,7 @@ describe('resolve-agent-service', () => {
       const agent = createTestAgent()
       const agentFile = { ...createTestAgentFile(agent), fileName: 'renamed.md' }
 
-      const result = resolveAgentFiles(createStagesFor(agent.id), [agentFile])
+      const result = resolveAgentFiles(createConfigFor(agent.id), [agentFile])
 
       expect(result).toMatchObject({ agentFiles: { 'renamed.md': agentFile.text } })
     })
@@ -39,7 +40,7 @@ describe('resolve-agent-service', () => {
       const agent = createTestAgent()
       const agentFile = createTestAgentFile(agent)
 
-      const result = resolveAgentFiles(createStagesFor(agent.id, agent.id), [agentFile])
+      const result = resolveAgentFiles(createConfigFor(agent.id, agent.id), [agentFile])
 
       expect(result).toEqual({
         agentFiles: { [agentFile.fileName]: agentFile.text },
@@ -48,14 +49,14 @@ describe('resolve-agent-service', () => {
     })
 
     it('leaves out a file no stage names', () => {
-      const result = resolveAgentFiles(createStagesFor(undefined), [createTestAgentFile()])
+      const result = resolveAgentFiles(createConfigFor(undefined), [createTestAgentFile()])
       expect(result).toEqual({ agentFiles: {}, state: ResolveAgentFilesState.Resolved })
     })
 
     it('leaves out an unreadable file no stage names', () => {
       const unreadableFile = { ...createTestAgentFile(), text: 'no frontmatter' }
 
-      const result = resolveAgentFiles(createStagesFor(undefined), [unreadableFile])
+      const result = resolveAgentFiles(createConfigFor(undefined), [unreadableFile])
 
       expect(result).toEqual({ agentFiles: {}, state: ResolveAgentFilesState.Resolved })
     })
@@ -63,7 +64,7 @@ describe('resolve-agent-service', () => {
     it('reports an agent no file holds as missing', () => {
       const { id } = createTestAgent()
 
-      const result = resolveAgentFiles(createStagesFor(id), [])
+      const result = resolveAgentFiles(createConfigFor(id), [])
 
       expect(result).toEqual({
         problems: [{ agent: id, problem: AgentProblem.Missing }],
@@ -76,7 +77,7 @@ describe('resolve-agent-service', () => {
       const firstFile = { ...createTestAgentFile(agent), fileName: 'first.md' }
       const secondFile = { ...createTestAgentFile(agent), fileName: 'second.md' }
 
-      const result = resolveAgentFiles(createStagesFor(agent.id), [firstFile, secondFile])
+      const result = resolveAgentFiles(createConfigFor(agent.id), [firstFile, secondFile])
 
       expect(result).toEqual({
         problems: [
@@ -98,7 +99,7 @@ describe('resolve-agent-service', () => {
         text: renderTestAgentFile({ id }),
       }
 
-      const result = resolveAgentFiles(createStagesFor(id), [invalidFile])
+      const result = resolveAgentFiles(createConfigFor(id), [invalidFile])
 
       expect(result).toEqual({
         problems: [
@@ -121,7 +122,7 @@ describe('resolve-agent-service', () => {
         text: '---\nid: [\n---\n',
       }
 
-      const result = resolveAgentFiles(createStagesFor(id), [unreadableFile])
+      const result = resolveAgentFiles(createConfigFor(id), [unreadableFile])
 
       expect(result).toEqual({
         problems: [
@@ -141,7 +142,7 @@ describe('resolve-agent-service', () => {
         text: 'no frontmatter',
       }
 
-      const result = resolveAgentFiles(createStagesFor(agent.id, missingId), [
+      const result = resolveAgentFiles(createConfigFor(agent.id, missingId), [
         createTestAgentFile(agent),
         unreadableFile,
       ])
@@ -164,7 +165,7 @@ describe('resolve-agent-service', () => {
         text: renderTestAgentFile({ id: agent.id }),
       }
 
-      const result = resolveAgentFiles(createStagesFor(agent.id), [validFile, invalidFile])
+      const result = resolveAgentFiles(createConfigFor(agent.id), [validFile, invalidFile])
 
       expect(result).toEqual({
         problems: [
@@ -193,7 +194,7 @@ describe('resolve-agent-service', () => {
         text: renderTestAgentFile({ id: otherId }),
       }
 
-      const result = resolveAgentFiles(createStagesFor(id), [invalidFile])
+      const result = resolveAgentFiles(createConfigFor(id), [invalidFile])
 
       expect(result).toMatchObject({
         problems: [
@@ -201,6 +202,32 @@ describe('resolve-agent-service', () => {
           { agent: otherId, fileName: 'other.md', problem: AgentProblem.Invalid },
         ],
       })
+    })
+
+    it('reports an agent that runs on a harness the config does not list', () => {
+      const agent = createTestAgent({ harness: HarnessId.Opencode })
+      const config = {
+        ...createConfigFor(agent.id),
+        harnesses: [{ id: HarnessId.ClaudeCode }],
+      }
+
+      const result = resolveAgentFiles(config, [createTestAgentFile(agent)])
+
+      expect(result).toEqual({
+        problems: [
+          { agent: agent.id, harness: HarnessId.Opencode, problem: AgentProblem.UnlistedHarness },
+        ],
+        state: ResolveAgentFilesState.Unresolved,
+      })
+    })
+
+    it('leaves out a file no stage names whose harness the config does not list', () => {
+      const agentFile = createTestAgentFile(createTestAgent({ harness: HarnessId.Opencode }))
+      const config = { ...createConfigFor(undefined), harnesses: [{ id: HarnessId.ClaudeCode }] }
+
+      const result = resolveAgentFiles(config, [agentFile])
+
+      expect(result).toEqual({ agentFiles: {}, state: ResolveAgentFilesState.Resolved })
     })
   })
 })

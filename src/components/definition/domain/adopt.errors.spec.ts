@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
 import { foreignValue } from '../../../shared/utils/testing/foreign-value'
+import { HarnessId } from '../../agent'
 import { AdoptionRefusedError } from './adopt.errors'
 import type { RefusedAdoption } from './adopt-definition-use-case.types'
 import { AdoptionState } from './adopt-definition-use-case.types'
@@ -34,6 +35,11 @@ describe('adopt.errors', () => {
           },
         ],
         'The agent files cannot be used: broken.md is not a valid agent file (model: Invalid input: expected string, received undefined; Unrecognized key: "stage").',
+      ],
+      [
+        'an agent on a harness the config does not list',
+        [{ agent: 'dev', harness: HarnessId.Opencode, problem: AgentProblem.UnlistedHarness }],
+        'The agent files cannot be used: agent dev runs on opencode, which config.yaml does not list under harnesses.',
       ],
       [
         'several problems',

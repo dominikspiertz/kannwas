@@ -1,6 +1,6 @@
 import type { HarnessId } from '../../agent'
 import { findHarnessById, findMissingExecutable } from '../../agent'
-import { AgentsState, inspectAgents } from '../../definition'
+import { ConfigState, inspectConfig } from '../../definition'
 import { describeHarnesses, harnessesNotChecked } from './describe-harnesses-service'
 import type { HarnessLookup } from './describe-harnesses-service.types'
 import type { CheckInput } from './doctor.types'
@@ -13,16 +13,15 @@ const lookUpHarness = (harnessId: HarnessId): HarnessLookup => {
 }
 
 /**
- * Looks at the harness of every agent a stage names, once each.
+ * Looks at the executables of every harness the config lists, whether an agent runs on it or not:
+ * a listed harness no agent uses is fine, so it can be tried and switched to.
  */
 export const checkHarnesses = async ({ projectDir }: CheckInput) => {
-  const inspectAgentsResult = await inspectAgents(projectDir)
+  const inspectConfigResult = await inspectConfig(projectDir)
 
-  if (inspectAgentsResult.state !== AgentsState.Resolved) {
+  if (inspectConfigResult.state !== ConfigState.Loaded) {
     return harnessesNotChecked
   }
 
-  const harnessIds = new Set(inspectAgentsResult.agents.map(({ harness }) => harness))
-
-  return describeHarnesses([...harnessIds].map(lookUpHarness))
+  return describeHarnesses(inspectConfigResult.config.harnesses.map(({ id }) => lookUpHarness(id)))
 }

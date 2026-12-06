@@ -5,21 +5,23 @@ import { parseAgentFile } from './parse-agent-service'
 import type {
   FindAgentProblemResult,
   InvalidAgent,
+  ParsedAgentFile,
   ResolveAgentFilesResult,
 } from './resolve-agent-service.types'
 import { AgentProblem, ResolveAgentFilesState } from './resolve-agent-service.types'
 
 const parseAgentFiles = (agentFiles: ReadableAgentFile[]) => {
-  const agentFilesById = new Map<string, ReadableAgentFile[]>()
+  const agentFilesById = new Map<string, ParsedAgentFile[]>()
   const invalidAgents: InvalidAgent[] = []
 
   for (const agentFile of agentFiles) {
     const parseAgentFileResult = parseAgentFile(agentFile.text)
 
     if (parseAgentFileResult.state === AgentFileState.Loaded) {
-      const { id } = parseAgentFileResult.agent
+      const { agent } = parseAgentFileResult
+      const parsedAgentFile = { ...agentFile, agent }
 
-      agentFilesById.set(id, [...(agentFilesById.get(id) ?? []), agentFile])
+      agentFilesById.set(agent.id, [...(agentFilesById.get(agent.id) ?? []), parsedAgentFile])
     } else {
       const { fileName } = agentFile
       const { id: agent, issues } = parseAgentFileResult
@@ -38,12 +40,13 @@ const parseAgentFiles = (agentFiles: ReadableAgentFile[]) => {
 
 const findAgentProblem = (
   agent: string,
-  matchingFiles: ReadableAgentFile[],
-  invalidAgents: InvalidAgent[]
+  validFilesWithAgentId: ParsedAgentFile[],
+  invalidAgents: InvalidAgent[],
+  listedHarnessIds: Set<ParsedAgentFile['agent']['harness']>
 ): FindAgentProblemResult => {
   // An invalid file that names the agent counts as its file, so it is never also reported missing.
   const invalidFiles = invalidAgents.filter(({ agent: invalidAgent }) => invalidAgent === agent)
-  const fileNames = [...matchingFiles, ...invalidFiles].map(({ fileName }) => fileName)
+  const fileNames = [...validFilesWithAgentId, ...invalidFiles].map(({ fileName }) => fileName)
 
   if (fileNames.length > 1) {
     return { agent, fileNames, problem: AgentProblem.Duplicate }
@@ -51,6 +54,13 @@ const findAgentProblem = (
 
   if (fileNames.length === 0) {
     return { agent, problem: AgentProblem.Missing }
+  }
+
+  // One file is left, and it holds the agent unless it is the invalid one.
+  const [matchingFile] = validFilesWithAgentId
+
+  if (matchingFile && !listedHarnessIds.has(matchingFile.agent.harness)) {
+    return { agent, harness: matchingFile.agent.harness, problem: AgentProblem.UnlistedHarness }
   }
 
   return undefined
@@ -61,31 +71,36 @@ const findAgentProblem = (
  * definition: a file no stage names cannot change an outcome, so it is left out. When an agent
  * cannot be resolved, every invalid file is reported too, and an agent that an invalid file names
  * is not also reported as missing. An invalid file with the id of another file makes a duplicate.
+ * An agent must run on a harness the config lists under harnesses.
  */
 export const resolveAgentFiles = (
-  stages: ResolvedConfig['stages'],
+  { harnesses, stages }: Pick<ResolvedConfig, 'harnesses' | 'stages'>,
   agentFiles: ReadableAgentFile[]
 ): ResolveAgentFilesResult => {
   const { agentFilesById, invalidAgents } = parseAgentFiles(agentFiles)
+  const listedHarnessIds = new Set(harnesses.map(({ id }) => id))
   const agents = new Set(stages.flatMap(({ agent }) => (agent ? [agent] : [])))
-  const agentMatches = [...agents].map(agent => ({
+  const agentsWithFiles = [...agents].map(agent => ({
     agent,
-    matchingFiles: agentFilesById.get(agent) ?? [],
+    validFilesWithAgentId: agentFilesById.get(agent) ?? [],
   }))
 
-  const problems = agentMatches.flatMap(
-    ({ agent, matchingFiles }) => findAgentProblem(agent, matchingFiles, invalidAgents) ?? []
+  const problems = agentsWithFiles.flatMap(
+    ({ agent, validFilesWithAgentId }) =>
+      findAgentProblem(agent, validFilesWithAgentId, invalidAgents, listedHarnessIds) ?? []
   )
-  const isEveryAgentMatched = agentMatches.every(({ matchingFiles }) => matchingFiles.length === 1)
+  const hasEveryAgentOneFile = agentsWithFiles.every(
+    ({ validFilesWithAgentId }) => validFilesWithAgentId.length === 1
+  )
 
-  if (problems.length > 0 || !isEveryAgentMatched) {
+  if (problems.length > 0 || !hasEveryAgentOneFile) {
     return { problems: [...problems, ...invalidAgents], state: ResolveAgentFilesState.Unresolved }
   }
 
-  // Every agent has exactly one matching file.
-  const namedFiles = agentMatches
-    .flatMap(({ matchingFiles }) => matchingFiles)
+  // Every agent has exactly one valid file with its id.
+  const stageAgentFiles = agentsWithFiles
+    .flatMap(({ validFilesWithAgentId }) => validFilesWithAgentId)
     .map(({ fileName, text }) => [fileName, text])
 
-  return { agentFiles: Object.fromEntries(namedFiles), state: ResolveAgentFilesState.Resolved }
+  return { agentFiles: Object.fromEntries(stageAgentFiles), state: ResolveAgentFilesState.Resolved }
 }

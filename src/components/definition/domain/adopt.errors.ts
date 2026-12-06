@@ -23,6 +23,8 @@ export class AdoptionRefusedError extends AppError {
       }
       case AgentProblem.Missing:
         return `agent ${agentFileProblem.agent} has no file with that id`
+      case AgentProblem.UnlistedHarness:
+        return `agent ${agentFileProblem.agent} runs on ${agentFileProblem.harness}, which config.yaml does not list under harnesses`
       default:
         return agentFileProblem satisfies never
     }

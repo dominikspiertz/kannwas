@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
+import { HarnessId } from '../../agent'
 import { findCurrentDefinition } from '../data-access'
 import { adoptConfig } from './adopt-definition-use-case'
 import { AdoptionState } from './adopt-definition-use-case.types'
@@ -231,6 +232,34 @@ describe('adopt-definition-use-case', () => {
 
       expect(adoption).toEqual({
         problems: [{ agent: agent.id, problem: AgentProblem.Missing }],
+        state: AdoptionState.AgentsRefused,
+      })
+    })
+
+    it('refuses an agent that runs on a harness the config does not list', () => {
+      const opencodeAgent = createTestAgent({ harness: HarnessId.Opencode })
+      const configText = YAML.stringify(
+        createTestConfig({
+          harnesses: [{ id: HarnessId.ClaudeCode }],
+          stages: [{ agent: opencodeAgent.id, id: 'doing', label: 'Doing' }],
+        })
+      )
+
+      const adoption = adoptConfig(db, {
+        agentFiles: [createTestAgentFile(opencodeAgent)],
+        configText,
+        now,
+        systemPrompt: testSystemPrompt,
+      })
+
+      expect(adoption).toEqual({
+        problems: [
+          {
+            agent: opencodeAgent.id,
+            harness: HarnessId.Opencode,
+            problem: AgentProblem.UnlistedHarness,
+          },
+        ],
         state: AdoptionState.AgentsRefused,
       })
     })

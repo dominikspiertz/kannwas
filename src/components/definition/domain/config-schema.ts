@@ -111,7 +111,7 @@ export const configSchema = z.strictObject({
   board: boardSchema,
   harnesses: z
     .array(harnessSchema)
-    .min(1, 'List at least one harness: Kannwas has no harness to run without one.')
+    .min(1, 'The config lists no harness: Kannwas has no harness to run without one.')
     .superRefine((harnesses, context) => {
       const duplicateId = harnesses
         .map(({ id }) => id)
@@ -120,7 +120,7 @@ export const configSchema = z.strictObject({
       if (duplicateId) {
         context.addIssue({
           code: 'custom',
-          message: `The harness "${duplicateId}" is listed more than once. List each harness once.`,
+          message: `The harness "${duplicateId}" is listed more than once.`,
         })
       }
     })

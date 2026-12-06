@@ -1,7 +1,7 @@
 import type { HarnessId } from '../../agent'
 
 /**
- * A harness an agent runs on, and the executable it lacks.
+ * A harness the config lists, and the executable it lacks.
  */
 export interface HarnessLookup {
   /**
