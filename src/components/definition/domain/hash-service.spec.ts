@@ -56,10 +56,10 @@ describe('hash-service', () => {
     })
 
     it('returns the same hash for the same definition', () => {
-      const first = hashDefinition({ agentFiles, config, systemPrompt })
-      const second = hashDefinition({ agentFiles, config, systemPrompt })
+      const firstHash = hashDefinition({ agentFiles, config, systemPrompt })
+      const secondHash = hashDefinition({ agentFiles, config, systemPrompt })
 
-      expect(second).toBe(first)
+      expect(secondHash).toBe(firstHash)
     })
 
     it('ignores the order of keys in the config and in the agent files', () => {

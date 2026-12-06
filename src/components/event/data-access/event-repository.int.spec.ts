@@ -49,9 +49,9 @@ describe('event-repository', () => {
       const payload = createTestEvent({ runId })
 
       createEvent(db, payload)
-      const found = findEventsByRunId(db, runId)
+      const eventsByRunId = findEventsByRunId(db, runId)
 
-      expect(found).toEqual([payload])
+      expect(eventsByRunId).toEqual([payload])
     })
   })
 
@@ -63,14 +63,14 @@ describe('event-repository', () => {
 
       createEvent(db, second)
       createEvent(db, first)
-      const found = findEventsByRunId(db, runId)
+      const eventsByRunId = findEventsByRunId(db, runId)
 
-      expect(found).toEqual([first, second])
+      expect(eventsByRunId).toEqual([first, second])
     })
 
     it('finds no events for a run that never had one', () => {
-      const found = findEventsByRunId(db, 'missing')
-      expect(found).toEqual([])
+      const eventsByRunId = findEventsByRunId(db, 'missing')
+      expect(eventsByRunId).toEqual([])
     })
   })
 
@@ -80,16 +80,16 @@ describe('event-repository', () => {
       const payload = createTestEvent({ kind: EventKind.ToolDenied, runId })
 
       createEvent(db, payload)
-      const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
+      const eventByRunIdAndKind = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
 
-      expect(found).toEqual(payload)
+      expect(eventByRunIdAndKind).toEqual(payload)
     })
 
     it('finds no event of a kind the run never had', () => {
       createEvent(db, createTestEvent({ kind: EventKind.Message, runId }))
-      const found = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
+      const eventByRunIdAndKind = findEventByRunIdAndKind(db, runId, EventKind.ToolDenied)
 
-      expect(found).toBeUndefined()
+      expect(eventByRunIdAndKind).toBeUndefined()
     })
   })
 
@@ -98,8 +98,8 @@ describe('event-repository', () => {
       createEvent(db, createTestEvent({ at: firstOffset, runId }))
       createEvent(db, createTestEvent({ at: secondOffset, runId }))
 
-      const found = findLatestEvents(db, {}, manyRows)
-      const times = found.map(({ at }) => at)
+      const latestEvents = findLatestEvents(db, {}, manyRows)
+      const times = latestEvents.map(({ at }) => at)
 
       expect(times).toEqual([secondOffset, firstOffset])
     })
@@ -118,8 +118,8 @@ describe('event-repository', () => {
       createEvent(db, createTestEvent({ runId }))
       createEvent(db, createTestEvent({ runId: otherRun.id }))
 
-      const found = findLatestEvents(db, { ticketId: otherTicket.id }, manyRows)
-      const runIds = found.map(({ runId: foundRunId }) => foundRunId)
+      const latestEventsOfTicket = findLatestEvents(db, { ticketId: otherTicket.id }, manyRows)
+      const runIds = latestEventsOfTicket.map(({ runId: eventRunId }) => eventRunId)
 
       expect(runIds).toEqual([otherRun.id])
     })
@@ -129,8 +129,8 @@ describe('event-repository', () => {
       createEvent(db, createTestEvent({ runId }))
       createEvent(db, createTestEvent({ runId: otherRun.id }))
 
-      const found = findLatestEvents(db, { runId }, manyRows)
-      const runIds = found.map(({ runId: foundRunId }) => foundRunId)
+      const latestEventsOfRun = findLatestEvents(db, { runId }, manyRows)
+      const runIds = latestEventsOfRun.map(({ runId: eventRunId }) => eventRunId)
 
       expect(runIds).toEqual([runId])
     })
@@ -139,8 +139,8 @@ describe('event-repository', () => {
       createEvent(db, createTestEvent({ kind: EventKind.ToolCall, runId }))
       createEvent(db, createTestEvent({ kind: EventKind.ToolDenied, runId }))
 
-      const found = findLatestEvents(db, { kinds: [EventKind.ToolDenied] }, manyRows)
-      const kinds = found.map(({ kind }) => kind)
+      const latestEvents = findLatestEvents(db, { kinds: [EventKind.ToolDenied] }, manyRows)
+      const kinds = latestEvents.map(({ kind }) => kind)
 
       expect(kinds).toEqual([EventKind.ToolDenied])
     })
@@ -149,8 +149,13 @@ describe('event-repository', () => {
       createEvent(db, createTestEvent({ at: firstOffset, runId }))
       createEvent(db, createTestEvent({ at: thirdOffset, runId }))
 
-      const found = findLatestEvents(db, { happenedFrom: secondOffset }, manyRows)
-      const times = found.map(({ at }) => at)
+      const latestEventsHappenedFrom = findLatestEvents(
+        db,
+        { happenedFrom: secondOffset },
+        manyRows
+      )
+
+      const times = latestEventsHappenedFrom.map(({ at }) => at)
 
       expect(times).toEqual([thirdOffset])
     })
@@ -159,8 +164,8 @@ describe('event-repository', () => {
       createEvent(db, createTestEvent({ at: firstOffset, runId }))
       createEvent(db, createTestEvent({ at: secondOffset, runId }))
 
-      const found = findLatestEvents(db, {}, 1)
-      const times = found.map(({ at }) => at)
+      const latestEvents = findLatestEvents(db, {}, 1)
+      const times = latestEvents.map(({ at }) => at)
 
       expect(times).toEqual([secondOffset])
     })
@@ -170,12 +175,13 @@ describe('event-repository', () => {
       createEvent(db, createTestEvent({ at: thirdOffset, kind: EventKind.ToolCall, runId }))
       createEvent(db, createTestEvent({ at: thirdOffset, kind: EventKind.ToolDenied, runId }))
 
-      const found = findLatestEvents(
+      const latestEvents = findLatestEvents(
         db,
         { happenedFrom: secondOffset, kinds: [EventKind.ToolCall], ticketId: ticket.id },
         manyRows
       )
-      const times = found.map(({ at }) => at)
+
+      const times = latestEvents.map(({ at }) => at)
 
       expect(times).toEqual([thirdOffset])
     })
@@ -185,12 +191,13 @@ describe('event-repository', () => {
       createEvent(db, createTestEvent({ kind: EventKind.Report, runId }))
       createEvent(db, createTestEvent({ kind: EventKind.Message, runId }))
 
-      const found = findLatestEvents(
+      const latestEventsOfKinds = findLatestEvents(
         db,
         { kinds: [EventKind.ToolCall, EventKind.Report] },
         manyRows
       )
-      const kinds = found.map(({ kind }) => kind).toSorted()
+
+      const kinds = latestEventsOfKinds.map(({ kind }) => kind).toSorted()
 
       expect(kinds).toEqual([EventKind.Report, EventKind.ToolCall])
     })
@@ -198,8 +205,8 @@ describe('event-repository', () => {
     it('finds the events of the runs under the definition', () => {
       createEvent(db, createTestEvent({ runId }))
 
-      const found = findLatestEvents(db, { definitionHash }, manyRows)
-      const runIds = found.map(({ runId: foundRunId }) => foundRunId)
+      const latestEventsOfDefinition = findLatestEvents(db, { definitionHash }, manyRows)
+      const runIds = latestEventsOfDefinition.map(({ runId: eventRunId }) => eventRunId)
 
       expect(runIds).toEqual([runId])
     })

@@ -69,7 +69,7 @@ describe('inspect-project-use-case', () => {
       const inspectionResult = await inspectProject(projectDir)
 
       expect(inspectionResult).toMatchObject({
-        existingDefinition: { adoptedAt: now, configFile: configText },
+        currentDefinition: { adoptedAt: now, configFile: configText },
         state: ProjectState.Damaged,
       })
     })

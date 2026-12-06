@@ -11,19 +11,19 @@ const tenRows = 10
 describe('stats-command-schema', () => {
   describe('statsCommandSchema', () => {
     it('accepts no filter', () => {
-      const { data } = statsCommandSchema.safeParse({})
-      expect(data).toEqual({ all: false, json: false })
+      const { data: statsCommandValues } = statsCommandSchema.safeParse({})
+      expect(statsCommandValues).toEqual({ all: false, json: false })
     })
 
     it('takes every filter as given', () => {
-      const { data } = statsCommandSchema.safeParse({
+      const { data: statsCommandValues } = statsCommandSchema.safeParse({
         agent: 'coder',
         definition: 'abc',
         stage: 'doing',
         ticket: 'TASK-1',
       })
 
-      expect(data).toEqual({
+      expect(statsCommandValues).toEqual({
         agent: 'coder',
         all: false,
         definition: 'abc',
@@ -41,8 +41,8 @@ describe('stats-command-schema', () => {
     })
 
     it('turns the duration of since into milliseconds', () => {
-      const { data } = statsCommandSchema.safeParse({ since: '7d' })
-      const since = data?.since
+      const { data: statsCommandValues } = statsCommandSchema.safeParse({ since: '7d' })
+      const since = statsCommandValues?.since
 
       expect(since).toBe(sevenDaysMs)
     })
@@ -55,8 +55,8 @@ describe('stats-command-schema', () => {
     })
 
     it('accepts a view stats has', () => {
-      const { data } = statsCommandSchema.safeParse({ view: StatsView.Runs })
-      const view = data?.view
+      const { data: statsCommandValues } = statsCommandSchema.safeParse({ view: StatsView.Runs })
+      const view = statsCommandValues?.view
 
       expect(view).toBe(StatsView.Runs)
     })
@@ -110,8 +110,12 @@ describe('stats-command-schema', () => {
     })
 
     it('takes a limit for a view that lists rows', () => {
-      const { data } = statsCommandSchema.safeParse({ limit: listLimit, view: StatsView.Events })
-      const limit = data?.limit
+      const { data: statsCommandValues } = statsCommandSchema.safeParse({
+        limit: listLimit,
+        view: StatsView.Events,
+      })
+
+      const limit = statsCommandValues?.limit
 
       expect(limit).toBe(listLimit)
     })
@@ -153,25 +157,34 @@ describe('stats-command-schema', () => {
     })
 
     it('accepts the kind report for the view events', () => {
-      const { data } = statsCommandSchema.safeParse({
+      const { data: statsCommandValues } = statsCommandSchema.safeParse({
         kind: StatsEventKind.Report,
         view: StatsView.Events,
       })
-      const kind = data?.kind
+
+      const kind = statsCommandValues?.kind
 
       expect(kind).toBe(StatsEventKind.Report)
     })
 
     it('takes a limit that arrives as text', () => {
-      const { data } = statsCommandSchema.safeParse({ limit: '10', view: StatsView.Runs })
-      const limit = data?.limit
+      const { data: statsCommandValues } = statsCommandSchema.safeParse({
+        limit: '10',
+        view: StatsView.Runs,
+      })
+
+      const limit = statsCommandValues?.limit
 
       expect(limit).toBe(tenRows)
     })
 
     it('takes an id that arrives as a number back as text', () => {
-      const { data } = statsCommandSchema.safeParse({ run: 123, view: StatsView.Events })
-      const run = data?.run
+      const { data: statsCommandValues } = statsCommandSchema.safeParse({
+        run: 123,
+        view: StatsView.Events,
+      })
+
+      const run = statsCommandValues?.run
 
       expect(run).toBe('123')
     })

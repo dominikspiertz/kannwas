@@ -57,8 +57,8 @@ describe('stats-service', () => {
 
   describe('calculateStatsRows', () => {
     it('gives no row for no run', () => {
-      const rows = calculateStatsRows([])
-      expect(rows).toEqual([])
+      const statsRows = calculateStatsRows([])
+      expect(statsRows).toEqual([])
     })
 
     it('gives one row per stage and agent, ordered by stage then agent', () => {
@@ -69,8 +69,8 @@ describe('stats-service', () => {
         createClosedRun(secondMs, { agent: 'coder', stageId: 'doing' }),
       ]
 
-      const rows = calculateStatsRows(runs)
-      const stagesAndAgents = rows.map(({ agent, stageId }) => [stageId, agent])
+      const statsRows = calculateStatsRows(runs)
+      const stagesAndAgents = statsRows.map(({ agent, stageId }) => [stageId, agent])
 
       expect(stagesAndAgents).toEqual([
         ['doing', 'coder'],
@@ -82,17 +82,17 @@ describe('stats-service', () => {
     it('counts the runs of a row', () => {
       const runs = [createClosedRun(secondMs), createClosedRun(secondMs), createOpenRun()]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ runCount: 3 })
+      expect(statsRow).toMatchObject({ runCount: 3 })
     })
 
     it('counts the runs that are not closed apart', () => {
       const runs = [createClosedRun(secondMs), createOpenRun()]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ openCount: 1 })
+      expect(statsRow).toMatchObject({ openCount: 1 })
     })
 
     it('counts the runs by outcome', () => {
@@ -102,9 +102,9 @@ describe('stats-service', () => {
         createClosedRun(secondMs, { outcome: RunOutcome.Failed }),
       ]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({
+      expect(statsRow).toMatchObject({
         outcomeCounts: {
           [RunOutcome.Advanced]: 1,
           [RunOutcome.Failed]: 1,
@@ -120,9 +120,9 @@ describe('stats-service', () => {
         createClosedRun(secondMs, { stopReason: RunStopReason.Error }),
       ]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({
+      expect(statsRow).toMatchObject({
         stopReasonCounts: { [RunStopReason.EndTurn]: 2, [RunStopReason.Error]: 1 },
       })
     })
@@ -134,9 +134,9 @@ describe('stats-service', () => {
         createOpenRun(),
       ]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ reworkRate: halfRate })
+      expect(statsRow).toMatchObject({ reworkRate: halfRate })
     })
 
     it('takes the strand rate over all runs', () => {
@@ -147,39 +147,39 @@ describe('stats-service', () => {
         createClosedRun(secondMs),
       ]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ strandRate: quarterRate })
+      expect(statsRow).toMatchObject({ strandRate: quarterRate })
     })
 
     it('reads the median by nearest rank', () => {
       const durationsInSeconds = Array.from({ length: rankedRunCount }, (_, index) => index + 1)
       const runs = durationsInSeconds.map(seconds => createClosedRun(seconds * secondMs))
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ durationP50Ms: medianRank * secondMs })
+      expect(statsRow).toMatchObject({ durationP50Ms: medianRank * secondMs })
     })
 
     it('reads the slow percentile by nearest rank', () => {
       const durationsInSeconds = Array.from({ length: rankedRunCount }, (_, index) => index + 1)
       const runs = durationsInSeconds.map(seconds => createClosedRun(seconds * secondMs))
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ durationP95Ms: slowRank * secondMs })
+      expect(statsRow).toMatchObject({ durationP95Ms: slowRank * secondMs })
     })
 
     it('gives no duration while no run has stopped', () => {
-      const [row] = calculateStatsRows([createOpenRun()])
-      const durationP50Ms = row?.durationP50Ms
+      const [statsRow] = calculateStatsRows([createOpenRun()])
+      const durationP50Ms = statsRow?.durationP50Ms
 
       expect(durationP50Ms).toBeUndefined()
     })
 
     it('gives no rework rate while no run has an outcome', () => {
-      const [row] = calculateStatsRows([createOpenRun()])
-      const reworkRate = row?.reworkRate
+      const [statsRow] = calculateStatsRows([createOpenRun()])
+      const reworkRate = statsRow?.reworkRate
 
       expect(reworkRate).toBeUndefined()
     })
@@ -190,8 +190,8 @@ describe('stats-service', () => {
         createClosedRun(secondMs, { agent: 'coder', stageId: 'review' }),
       ]
 
-      const rows = calculateStatsRows(runs)
-      const stageIds = rows.map(({ stageId }) => stageId)
+      const statsRows = calculateStatsRows(runs)
+      const stageIds = statsRows.map(({ stageId }) => stageId)
 
       expect(stageIds).toEqual(['doing', 'review'])
     })
@@ -199,9 +199,9 @@ describe('stats-service', () => {
     it('gives the duration of a single run as both percentiles', () => {
       const runs = [createClosedRun(secondMs)]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ durationP50Ms: secondMs, durationP95Ms: secondMs })
+      expect(statsRow).toMatchObject({ durationP50Ms: secondMs, durationP95Ms: secondMs })
     })
 
     it('takes the lower of the two middle runs as the median of an even number', () => {
@@ -209,33 +209,33 @@ describe('stats-service', () => {
         createClosedRun((index + 1) * secondMs)
       )
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ durationP50Ms: 2 * secondMs })
+      expect(statsRow).toMatchObject({ durationP50Ms: 2 * secondMs })
     })
 
     it('leaves the runs that have not stopped out of the percentiles', () => {
       const runs = [createClosedRun(secondMs), createOpenRun()]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ durationP50Ms: secondMs, durationP95Ms: secondMs })
+      expect(statsRow).toMatchObject({ durationP50Ms: secondMs, durationP95Ms: secondMs })
     })
 
     it('gives a rework rate of 0 when runs have an outcome and none was reworked', () => {
       const runs = [createClosedRun(secondMs), createClosedRun(secondMs)]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ reworkRate: 0 })
+      expect(statsRow).toMatchObject({ reworkRate: 0 })
     })
 
     it('gives a strand rate of 0 when no run was stranded', () => {
       const runs = [createClosedRun(secondMs)]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({ strandRate: 0 })
+      expect(statsRow).toMatchObject({ strandRate: 0 })
     })
 
     it('counts every stop reason that occurred, including the ones that are not an end of turn', () => {
@@ -245,9 +245,9 @@ describe('stats-service', () => {
         createClosedRun(secondMs, { stopReason: RunStopReason.LeaseLost }),
       ]
 
-      const [row] = calculateStatsRows(runs)
+      const [statsRow] = calculateStatsRows(runs)
 
-      expect(row).toMatchObject({
+      expect(statsRow).toMatchObject({
         stopReasonCounts: { [RunStopReason.Cancelled]: 2, [RunStopReason.LeaseLost]: 1 },
       })
     })
@@ -292,16 +292,16 @@ describe('stats-service', () => {
     it('takes the duration from the start to the stop of the run', () => {
       const listing = createTestRunListing({ startedAt: now, stoppedAt: now + runMs })
 
-      const [row] = createStatsRunRows([listing])
+      const [statsRunRow] = createStatsRunRows([listing])
 
-      expect(row).toMatchObject({ durationMs: runMs })
+      expect(statsRunRow).toMatchObject({ durationMs: runMs })
     })
 
     it('gives no duration while the run has not stopped', () => {
       const listing = createTestRunListing({ stoppedAt: null })
 
-      const [row] = createStatsRunRows([listing])
-      const durationMs = row?.durationMs
+      const [statsRunRow] = createStatsRunRows([listing])
+      const durationMs = statsRunRow?.durationMs
 
       expect(durationMs).toBeUndefined()
     })
@@ -309,23 +309,23 @@ describe('stats-service', () => {
     it('keeps the definition the run ran under and the ticket it worked on', () => {
       const listing = createTestRunListing({ definitionHash: 'hash-1', ticketExternalId: 'TASK-9' })
 
-      const [row] = createStatsRunRows([listing])
+      const [statsRunRow] = createStatsRunRows([listing])
 
-      expect(row).toMatchObject({ definitionHash: 'hash-1', ticketExternalId: 'TASK-9' })
+      expect(statsRunRow).toMatchObject({ definitionHash: 'hash-1', ticketExternalId: 'TASK-9' })
     })
 
     it('gives one row per listing, in the order it got them', () => {
       const listings = [createTestRunListing(), createTestRunListing(), createTestRunListing()]
 
-      const rows = createStatsRunRows(listings)
-      const ids = rows.map(({ id }) => id)
+      const statsRunRows = createStatsRunRows(listings)
+      const runIds = statsRunRows.map(({ id }) => id)
 
-      expect(ids).toEqual(listings.map(({ id }) => id))
+      expect(runIds).toEqual(listings.map(({ id }) => id))
     })
 
     it('leaves the closing time out of the row', () => {
-      const [row] = createStatsRunRows([createTestRunListing()])
-      const hasClosedAt = !!row && 'closedAt' in row
+      const [statsRunRow] = createStatsRunRows([createTestRunListing()])
+      const hasClosedAt = !!statsRunRow && 'closedAt' in statsRunRow
 
       expect(hasClosedAt).toBe(false)
     })
@@ -338,24 +338,24 @@ describe('stats-service', () => {
         payload: JSON.stringify({ title: 'Read file' }),
       })
 
-      const [row] = createStatsEventRows([listing])
+      const [statsEventRow] = createStatsEventRows([listing])
 
-      expect(row).toMatchObject({ summary: 'Read file' })
+      expect(statsEventRow).toMatchObject({ summary: 'Read file' })
     })
 
     it('leaves out an event that has no line a person can read', () => {
       const listing = createTestEventListing({ kind: EventKind.Message })
 
-      const rows = createStatsEventRows([listing])
+      const statsEventRows = createStatsEventRows([listing])
 
-      expect(rows).toEqual([])
+      expect(statsEventRows).toEqual([])
     })
 
     it('leaves the payload out of the row', () => {
       const listing = createTestEventListing({ kind: EventKind.ToolCall })
 
-      const [row] = createStatsEventRows([listing])
-      const hasPayload = !!row && 'payload' in row
+      const [statsEventRow] = createStatsEventRows([listing])
+      const hasPayload = !!statsEventRow && 'payload' in statsEventRow
 
       expect(hasPayload).toBe(false)
     })
@@ -373,8 +373,8 @@ describe('stats-service', () => {
         }),
       ]
 
-      const rows = createStatsEventRows(listings)
-      const summaries = rows.map(({ summary }) => summary)
+      const statsEventRows = createStatsEventRows(listings)
+      const summaries = statsEventRows.map(({ summary }) => summary)
 
       expect(summaries).toEqual(['first', 'third'])
     })
@@ -387,9 +387,13 @@ describe('stats-service', () => {
         ticketExternalId: 'TASK-9',
       })
 
-      const [row] = createStatsEventRows([listing])
+      const [statsEventRow] = createStatsEventRows([listing])
 
-      expect(row).toMatchObject({ agent: 'tester', stageId: 'review', ticketExternalId: 'TASK-9' })
+      expect(statsEventRow).toMatchObject({
+        agent: 'tester',
+        stageId: 'review',
+        ticketExternalId: 'TASK-9',
+      })
     })
   })
 

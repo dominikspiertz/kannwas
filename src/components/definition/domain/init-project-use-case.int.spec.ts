@@ -63,7 +63,7 @@ describe('init-project-use-case', () => {
     let projectDir: FilePath
     let now: number
 
-    const readExistingDefinition = () => {
+    const readCurrentDefinition = () => {
       const store = openStore(projectDir)
 
       try {
@@ -103,9 +103,9 @@ describe('init-project-use-case', () => {
 
       await initProject({ chooseBoard, now, projectDir })
 
-      const existingDefinition = readExistingDefinition()
+      const currentDefinition = readCurrentDefinition()
 
-      expect(existingDefinition).toMatchObject({ agentFiles: {} })
+      expect(currentDefinition).toMatchObject({ agentFiles: {} })
     })
 
     it('initializes an empty directory', async () => {
@@ -190,17 +190,17 @@ describe('init-project-use-case', () => {
     it('keeps the first definition in the store it creates', async () => {
       await initProject({ chooseBoard, now, projectDir })
 
-      const existingDefinition = readExistingDefinition()
+      const currentDefinition = readCurrentDefinition()
 
-      expect(existingDefinition).toMatchObject({ adoptedAt: now, firstSeenAt: now })
+      expect(currentDefinition).toMatchObject({ adoptedAt: now, firstSeenAt: now })
     })
 
     it('does nothing in a project that is already initialized', async () => {
       await initProject({ chooseBoard, now, projectDir })
 
-      const second = await initProject({ chooseBoard, now, projectDir })
+      const secondInitResult = await initProject({ chooseBoard, now, projectDir })
 
-      expect(second).toEqual({ state: InitState.AlreadyInitialized })
+      expect(secondInitResult).toEqual({ state: InitState.AlreadyInitialized })
     })
 
     it('finishes an interrupted init, keeping the files that are already there', async () => {

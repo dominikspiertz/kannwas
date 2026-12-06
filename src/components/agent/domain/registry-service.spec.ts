@@ -5,8 +5,8 @@ import { findHarnessById, harnesses } from './registry-service'
 describe('registry-service', () => {
   describe('harnesses', () => {
     it('names every harness of the fixed set once', () => {
-      const ids = harnesses.map(({ id }) => id)
-      expect(ids).toEqual(Object.values(HarnessId))
+      const harnessIds = harnesses.map(({ id }) => id)
+      expect(harnessIds).toEqual(Object.values(HarnessId))
     })
   })
 

@@ -103,9 +103,11 @@ describe('dispatch-tickets-use-case', () => {
       )
 
     const loadDefinitionHash = () => {
-      const row = db.$client.query<{ hash: string }, []>('select hash from definition').get()
+      const definitionRow = db.$client
+        .query<{ hash: string }, []>('select hash from definition')
+        .get()
 
-      return row?.hash ?? ''
+      return definitionRow?.hash ?? ''
     }
 
     const finishRuns = async () => {

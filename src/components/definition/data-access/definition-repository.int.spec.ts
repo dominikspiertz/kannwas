@@ -26,9 +26,9 @@ describe('definition-repository', () => {
       const payload = createTestDefinition({ adoptedAt: now, firstSeenAt: now })
 
       adoptDefinition(db, payload)
-      const current = findCurrentDefinition(db)
+      const currentDefinition = findCurrentDefinition(db)
 
-      expect(current).toEqual(payload)
+      expect(currentDefinition).toEqual(payload)
     })
 
     it('bumps adoptedAt when a definition is adopted again, and keeps the rest', () => {
@@ -59,16 +59,16 @@ describe('definition-repository', () => {
       adoptDefinition(db, first)
       adoptDefinition(db, second)
       adoptDefinition(db, { ...first, adoptedAt: rollbackAdoptedAt })
-      const current = findCurrentDefinition(db)
+      const currentDefinition = findCurrentDefinition(db)
 
-      expect(current).toEqual({ ...first, adoptedAt: rollbackAdoptedAt })
+      expect(currentDefinition).toEqual({ ...first, adoptedAt: rollbackAdoptedAt })
     })
   })
 
   describe('findCurrentDefinition', () => {
     it('finds no current definition before anything was adopted', () => {
-      const current = findCurrentDefinition(db)
-      expect(current).toBeUndefined()
+      const currentDefinition = findCurrentDefinition(db)
+      expect(currentDefinition).toBeUndefined()
     })
   })
 })

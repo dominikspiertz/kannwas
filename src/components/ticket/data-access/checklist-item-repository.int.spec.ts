@@ -36,9 +36,9 @@ describe('checklist-item-repository', () => {
       const checklistItem = createTestChecklistItem({ ticketId: ticket.id })
 
       createChecklistItem(db, checklistItem)
-      const found = findChecklistItemsByTicketId(db, ticket.id)
+      const checklistItemsByTicketId = findChecklistItemsByTicketId(db, ticket.id)
 
-      expect(found).toEqual([checklistItem])
+      expect(checklistItemsByTicketId).toEqual([checklistItem])
     })
   })
 
@@ -50,14 +50,14 @@ describe('checklist-item-repository', () => {
 
       createChecklistItem(db, second)
       createChecklistItem(db, first)
-      const found = findChecklistItemsByTicketId(db, ticket.id)
+      const checklistItemsByTicketId = findChecklistItemsByTicketId(db, ticket.id)
 
-      expect(found).toEqual([first, second])
+      expect(checklistItemsByTicketId).toEqual([first, second])
     })
 
     it('finds no checklist items for a ticket that has none', () => {
-      const found = findChecklistItemsByTicketId(db, 'missing')
-      expect(found).toEqual([])
+      const checklistItemsByTicketId = findChecklistItemsByTicketId(db, 'missing')
+      expect(checklistItemsByTicketId).toEqual([])
     })
   })
 

@@ -47,7 +47,7 @@ export const inspectProject = async (
   }
 
   if (currentDefinition) {
-    return { existingDefinition: currentDefinition, state: ProjectState.Damaged }
+    return { currentDefinition, state: ProjectState.Damaged }
   }
 
   if (await isAgentsDirBlocked(projectDir)) {

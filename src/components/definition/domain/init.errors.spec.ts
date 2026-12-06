@@ -120,7 +120,7 @@ describe('init.errors', () => {
       ],
       [
         'a damaged project',
-        { existingDefinition: createTestDefinition(), state: ProjectState.Damaged },
+        { currentDefinition: createTestDefinition(), state: ProjectState.Damaged },
         'Restore config.yaml from version control',
       ],
       [

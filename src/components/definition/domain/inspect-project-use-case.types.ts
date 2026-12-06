@@ -33,7 +33,7 @@ export interface UnadoptedProject {
 }
 
 export interface DamagedProject {
-  existingDefinition: Definition
+  currentDefinition: Definition
   state: typeof ProjectState.Damaged
 }
 

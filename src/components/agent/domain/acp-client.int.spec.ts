@@ -19,7 +19,7 @@ describe('acp-client', () => {
       createSessionMeta: ({ tools }) => ({ fake: { tools } }),
     })
 
-    const run = (overrides: Partial<RunAcpSessionInput> = {}) =>
+    const runTestAcpSession = (overrides: Partial<RunAcpSessionInput> = {}) =>
       runAcpSession({
         agent: { model: 'b', tools: ['Read'] },
         cwd,
@@ -41,42 +41,42 @@ describe('acp-client', () => {
     })
 
     it('ends the turn and says how it ended', async () => {
-      const result = await run()
+      const result = await runTestAcpSession()
       expect(result).toMatchObject({ sessionId: 'fake-session', stopReason: 'end_turn' })
     })
 
     it('hands the prompt to the agent', async () => {
-      const result = await run({ prompts: ['reverse the word'] })
+      const result = await runTestAcpSession({ prompts: ['reverse the word'] })
       expect(result.message).toContain('prompt=reverse the word')
     })
 
     it('asks the follow-up in the same session when the first turn ends on its own', async () => {
-      const result = await run({ prompts: ['work first', 'now report'] })
+      const result = await runTestAcpSession({ prompts: ['work first', 'now report'] })
       expect(result.message).toContain('prompt=now report')
     })
 
     it('answers with the follow-up alone, not with the first turn', async () => {
-      const result = await run({ prompts: ['work first', 'now report'] })
+      const result = await runTestAcpSession({ prompts: ['work first', 'now report'] })
       expect(result.message).not.toContain('work first')
     })
 
     it('sends one prompt when there is no other', async () => {
-      const result = await run({ prompts: ['work first'] })
+      const result = await runTestAcpSession({ prompts: ['work first'] })
       expect(result.message).toContain('prompt=work first')
     })
 
     it('sends no prompt when the signal aborted while the harness started', async () => {
-      const result = await run({ signal: AbortSignal.abort() })
+      const result = await runTestAcpSession({ signal: AbortSignal.abort() })
       expect(result).toMatchObject({ message: '', stopReason: 'cancelled' })
     })
 
     it('sets the model of the agent file and the options of the harness', async () => {
-      const result = await run()
+      const result = await runTestAcpSession()
       expect(result.message).toContain('options={"mode":"default","model":"b"}')
     })
 
     it('sets an option the agent offers inside a group', async () => {
-      const result = await run({
+      const result = await runTestAcpSession({
         harness: { ...testHarness, configOptions: [{ id: 'theme', value: 'dark' }] },
       })
 
@@ -84,37 +84,37 @@ describe('acp-client', () => {
     })
 
     it('hands the grants to the session in the spelling of the harness', async () => {
-      const result = await run({ agent: { model: 'a', tools: ['Read', 'Write'] } })
+      const result = await runTestAcpSession({ agent: { model: 'a', tools: ['Read', 'Write'] } })
       expect(result.message).toContain('meta={"fake":{"tools":["Read","Write"]}}')
     })
 
     it('hands the environment of the harness to the executable', async () => {
-      const result = await run({ agent: { model: 'a', tools: ['Read', 'Write'] } })
+      const result = await runTestAcpSession({ agent: { model: 'a', tools: ['Read', 'Write'] } })
       expect(result.message).toContain('env=Read+Write')
     })
 
     it('keeps the rest of the environment of the person from the executable', async () => {
       Bun.env.KANNWAS_SPEC_SECRET = 'leaked'
 
-      const result = await run()
+      const result = await runTestAcpSession()
 
       expect(result.message).toContain('secret=undefined')
     })
 
     it('reports each thing the agent says and does as an event', async () => {
-      await run()
+      await runTestAcpSession()
       const sessionUpdates = events.map(({ sessionUpdate }) => sessionUpdate)
 
       expect(sessionUpdates).toEqual(['tool_call', 'agent_message_chunk'])
     })
 
     it('refuses a tool that was not granted', async () => {
-      const result = await run({ prompts: ['ask'] })
+      const result = await runTestAcpSession({ prompts: ['ask'] })
       expect(result.message).toContain('outcome=reject_once')
     })
 
     it('reports a refused tool as an event, by the name the harness gave it, not by the title of the call', async () => {
-      await run({ prompts: ['ask'] })
+      await runTestAcpSession({ prompts: ['ask'] })
 
       expect(events).toContainEqual(
         expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'Bash' })
@@ -122,7 +122,7 @@ describe('acp-client', () => {
     })
 
     it('reports a refused tool by the name of the call it reported before it asked', async () => {
-      await run({ prompts: ['ask-named'] })
+      await runTestAcpSession({ prompts: ['ask-named'] })
 
       expect(events).toContainEqual(
         expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'bash' })
@@ -130,7 +130,7 @@ describe('acp-client', () => {
     })
 
     it('reports a refused tool by the title of the call when the harness gives no name', async () => {
-      await run({ prompts: ['ask-untold'] })
+      await runTestAcpSession({ prompts: ['ask-untold'] })
 
       expect(events).toContainEqual(
         expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'bash' })
@@ -138,14 +138,14 @@ describe('acp-client', () => {
     })
 
     it('cancels a request that has nothing to refuse it with', async () => {
-      const result = await run({ prompts: ['ask-only'] })
+      const result = await runTestAcpSession({ prompts: ['ask-only'] })
       expect(result.message).toContain('outcome=cancelled')
     })
 
     it('cancels the turn when the signal aborts', async () => {
       const controller = new AbortController()
 
-      const result = await run({
+      const result = await runTestAcpSession({
         onEvent: () => controller.abort(),
         prompts: ['hang'],
         signal: controller.signal,
@@ -155,7 +155,7 @@ describe('acp-client', () => {
     })
 
     it('refuses a model the harness does not offer and lists the ones it does', async () => {
-      const runWithUnknownModel = run({ agent: { model: 'zzz', tools: [] } })
+      const runWithUnknownModel = runTestAcpSession({ agent: { model: 'zzz', tools: [] } })
 
       await expect(runWithUnknownModel).rejects.toThrow(
         expect.objectContaining({
@@ -168,7 +168,7 @@ describe('acp-client', () => {
     })
 
     it('refuses an option that has no values to choose from', async () => {
-      const runWithFlag = run({
+      const runWithFlag = runTestAcpSession({
         harness: { ...testHarness, configOptions: [{ id: 'flag', value: 'on' }] },
       })
 

@@ -61,13 +61,13 @@ describe('config-file-service', () => {
   })
 
   describe('chooseConfigFile', () => {
-    const readable = { path: '/project/.kannwas/config.yaml', text: 'version: 1' }
-    const other = { path: '/project/.kannwas/config.yml', text: 'version: 1' }
-    const unreadable = { message: 'EACCES', path: readable.path }
+    const yamlConfigFile = { path: '/project/.kannwas/config.yaml', text: 'version: 1' }
+    const ymlConfigFile = { path: '/project/.kannwas/config.yml', text: 'version: 1' }
+    const unreadableConfigFile = { message: 'EACCES', path: yamlConfigFile.path }
 
     it('chooses the one file there is', () => {
-      const chosenConfigFile = chooseConfigFile([readable])
-      expect(chosenConfigFile).toEqual(readable)
+      const chosenConfigFile = chooseConfigFile([yamlConfigFile])
+      expect(chosenConfigFile).toEqual(yamlConfigFile)
     })
 
     it('reports that there is no file', () => {
@@ -76,20 +76,20 @@ describe('config-file-service', () => {
     })
 
     it('reports both paths when the project has two files', () => {
-      const chosenConfigFile = chooseConfigFile([readable, other])
+      const chosenConfigFile = chooseConfigFile([yamlConfigFile, ymlConfigFile])
 
       expect(chosenConfigFile).toEqual({
-        paths: [readable.path, other.path],
+        paths: [yamlConfigFile.path, ymlConfigFile.path],
         state: ConfigState.Ambiguous,
       })
     })
 
     it('reports a file that cannot be read with the reason', () => {
-      const chosenConfigFile = chooseConfigFile([unreadable])
+      const chosenConfigFile = chooseConfigFile([unreadableConfigFile])
 
       expect(chosenConfigFile).toEqual({
         message: 'EACCES',
-        path: readable.path,
+        path: yamlConfigFile.path,
         state: ConfigState.Unreadable,
       })
     })

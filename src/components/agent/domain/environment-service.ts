@@ -36,9 +36,9 @@ export const createHarnessEnv = (
 ) => ({
   ...Object.fromEntries(
     baselineNames.flatMap(name => {
-      const value = source[name]
+      const envValue = source[name]
 
-      return value === undefined ? [] : [[name, value]]
+      return envValue === undefined ? [] : [[name, envValue]]
     })
   ),
   ...harnessEnv,

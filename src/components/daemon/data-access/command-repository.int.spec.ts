@@ -51,9 +51,9 @@ describe('command-repository', () => {
 
       createCommand(db, payload)
       dequeueNextCommand(db, firstClaim)
-      const second = dequeueNextCommand(db, secondClaim)
+      const secondDequeuedCommand = dequeueNextCommand(db, secondClaim)
 
-      expect(second).toBeUndefined()
+      expect(secondDequeuedCommand).toBeUndefined()
     })
 
     it('dequeues nothing when the queue is empty', () => {

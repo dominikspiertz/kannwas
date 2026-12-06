@@ -48,9 +48,9 @@ describe('lease-repository', () => {
     it('claims a lease for a run', () => {
       const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
 
-      const claimed = claimLease(db, payload)
+      const claimedLease = claimLease(db, payload)
 
-      expect(claimed).toEqual(payload)
+      expect(claimedLease).toEqual(payload)
     })
 
     it('refuses a second lease on the same ticket', () => {
@@ -78,14 +78,14 @@ describe('lease-repository', () => {
       const payload = createTestLease({ runId: run.id, ticketId: run.ticketId })
 
       claimLease(db, payload)
-      const found = findLeaseByTicketId(db, run.ticketId)
+      const leaseByTicketId = findLeaseByTicketId(db, run.ticketId)
 
-      expect(found).toEqual(payload)
+      expect(leaseByTicketId).toEqual(payload)
     })
 
     it('finds nothing for a ticket with no lease', () => {
-      const found = findLeaseByTicketId(db, run.ticketId)
-      expect(found).toBeUndefined()
+      const leaseByTicketId = findLeaseByTicketId(db, run.ticketId)
+      expect(leaseByTicketId).toBeUndefined()
     })
   })
 
@@ -164,9 +164,9 @@ describe('lease-repository', () => {
       claimLease(db, stale)
 
       findExpiredLeases(db, now)
-      const found = findLeaseByTicketId(db, run.ticketId)
+      const leaseByTicketId = findLeaseByTicketId(db, run.ticketId)
 
-      expect(found).toEqual(stale)
+      expect(leaseByTicketId).toEqual(stale)
     })
   })
 

@@ -26,17 +26,17 @@ describe('ticket-repository', () => {
       const payload = createTestTicket()
 
       createTicket(db, payload)
-      const found = findTicketById(db, payload.id)
+      const ticketById = findTicketById(db, payload.id)
 
-      expect(found).toEqual(payload)
+      expect(ticketById).toEqual(payload)
     })
   })
 
   // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
   describe('findTicketById', () => {
     it('finds no ticket for an id that was never created', () => {
-      const found = findTicketById(db, 'missing')
-      expect(found).toBeUndefined()
+      const ticketById = findTicketById(db, 'missing')
+      expect(ticketById).toBeUndefined()
     })
   })
 
@@ -46,31 +46,31 @@ describe('ticket-repository', () => {
       const payload = createTestTicket()
       createTicket(db, payload)
 
-      const found = findTicketByExternalId(db, payload.externalId)
+      const ticketByExternalId = findTicketByExternalId(db, payload.externalId)
 
-      expect(found).toEqual(payload)
+      expect(ticketByExternalId).toEqual(payload)
     })
 
     it('finds no ticket for an external id that was never linked', () => {
-      const found = findTicketByExternalId(db, 'TASK-0')
-      expect(found).toBeUndefined()
+      const ticketByExternalId = findTicketByExternalId(db, 'TASK-0')
+      expect(ticketByExternalId).toBeUndefined()
     })
 
     it('finds a ticket by an id that differs from the one its board gave it only in case', () => {
       const payload = createTestTicket({ externalId: 'TASK-7' })
       createTicket(db, payload)
 
-      const found = findTicketByExternalId(db, 'task-7')
+      const ticketByExternalId = findTicketByExternalId(db, 'task-7')
 
-      expect(found).toEqual(payload)
+      expect(ticketByExternalId).toEqual(payload)
     })
 
     it('finds no ticket for an id that is only part of one', () => {
       createTicket(db, createTestTicket({ externalId: 'TASK-7' }))
 
-      const found = findTicketByExternalId(db, '7')
+      const ticketByExternalId = findTicketByExternalId(db, '7')
 
-      expect(found).toBeUndefined()
+      expect(ticketByExternalId).toBeUndefined()
     })
   })
 
@@ -99,9 +99,9 @@ describe('ticket-repository', () => {
       createTicket(db, older)
       createTicket(db, createTestTicket({ stageId: 'done' }))
 
-      const found = findTicketsByStageIds(db, ['doing', 'review'])
+      const ticketsByStageIds = findTicketsByStageIds(db, ['doing', 'review'])
 
-      expect(found).toEqual([older, newer])
+      expect(ticketsByStageIds).toEqual([older, newer])
     })
   })
 })

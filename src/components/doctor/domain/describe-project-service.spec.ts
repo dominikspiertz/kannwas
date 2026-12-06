@@ -56,7 +56,7 @@ describe('describe-project-service', () => {
 
     it('fails for a store that holds an adopted config while config.yaml is gone', () => {
       const checkResult = describeProject({
-        existingDefinition: createTestDefinition(),
+        currentDefinition: createTestDefinition(),
         state: ProjectState.Damaged,
       })
 

@@ -25,7 +25,7 @@ const runCheck = async ({ area, id, run }: Check, projectDir: RunDoctorInput['pr
  * no check waits for another.
  */
 export const runDoctor = async ({ area, projectDir }: RunDoctorInput): Promise<CheckedResult[]> => {
-  const selectedChecks = area ? checks.filter(check => check.area === area) : checks
+  const checksToRun = area ? checks.filter(check => check.area === area) : checks
 
-  return await Promise.all(selectedChecks.map(check => runCheck(check, projectDir)))
+  return await Promise.all(checksToRun.map(check => runCheck(check, projectDir)))
 }

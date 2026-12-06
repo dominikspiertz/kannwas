@@ -22,25 +22,25 @@ describe('board-repository', () => {
       const payload = createTestBoardState()
 
       saveBoardState(db, payload)
-      const found = getBoardState(db)
+      const savedBoardState = getBoardState(db)
 
-      expect(found).toEqual(payload)
+      expect(savedBoardState).toEqual(payload)
     })
 
     it('replaces the previous state rather than keeping a second row', () => {
       saveBoardState(db, createTestBoardState())
       saveBoardState(db, createTestBoardState())
 
-      const [result] = db.select({ count: count() }).from(board).all()
+      const [countRow] = db.select({ count: count() }).from(board).all()
 
-      expect(result?.count).toBe(1)
+      expect(countRow?.count).toBe(1)
     })
   })
 
   describe('getBoardState', () => {
     it('returns nothing when no board state has ever been saved', () => {
-      const found = getBoardState(db)
-      expect(found).toBeUndefined()
+      const savedBoardState = getBoardState(db)
+      expect(savedBoardState).toBeUndefined()
     })
   })
 })

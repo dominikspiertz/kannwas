@@ -9,7 +9,7 @@ import { ConfigState } from './config.types'
 import { inspectConfig, loadConfig } from './load-config-use-case'
 
 const testConfig = createTestConfig()
-const validConfig = YAML.stringify(testConfig)
+const testConfigText = YAML.stringify(testConfig)
 
 describe('load-config-use-case', () => {
   let projectDir: FilePath
@@ -27,7 +27,7 @@ describe('load-config-use-case', () => {
 
   describe('inspectConfig', () => {
     it('loads a config file from disk', async () => {
-      await writeKannwasFile('config.yaml', validConfig)
+      await writeKannwasFile('config.yaml', testConfigText)
 
       const { state } = await inspectConfig(projectDir)
 
@@ -53,7 +53,7 @@ describe('load-config-use-case', () => {
 
   describe('loadConfig', () => {
     it('returns the resolved config of a file on disk', async () => {
-      await writeKannwasFile('config.yaml', validConfig)
+      await writeKannwasFile('config.yaml', testConfigText)
 
       const { board } = await loadConfig(projectDir)
 

@@ -5,18 +5,21 @@ import { doctorCommandSchema } from './doctor-command-schema'
 describe('doctor-command-schema', () => {
   describe('doctorCommandSchema', () => {
     it('accepts an area doctor has', () => {
-      const { data } = doctorCommandSchema.safeParse({ area: DoctorArea.Board })
-      expect(data).toEqual({ area: DoctorArea.Board, json: false })
+      const { data: doctorCommandValues } = doctorCommandSchema.safeParse({
+        area: DoctorArea.Board,
+      })
+
+      expect(doctorCommandValues).toEqual({ area: DoctorArea.Board, json: false })
     })
 
     it('accepts no area', () => {
-      const { data } = doctorCommandSchema.safeParse({})
-      expect(data).toEqual({ json: false })
+      const { data: doctorCommandValues } = doctorCommandSchema.safeParse({})
+      expect(doctorCommandValues).toEqual({ json: false })
     })
 
     it('takes the JSON flag as given', () => {
-      const { data } = doctorCommandSchema.safeParse({ json: true })
-      expect(data).toEqual({ json: true })
+      const { data: doctorCommandValues } = doctorCommandSchema.safeParse({ json: true })
+      expect(doctorCommandValues).toEqual({ json: true })
     })
 
     it('names the areas doctor has when the area is none of them', () => {

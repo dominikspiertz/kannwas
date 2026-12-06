@@ -25,8 +25,8 @@ export const migrateStore = async (store: Store) => {
  * none when the store is sound.
  */
 export const checkStoreIntegrity = (store: Store) => {
-  const rows = store.$client.query('PRAGMA integrity_check').values()
-  const findings = rows.flat().map(finding => `${finding}`)
+  const integrityCheckRows = store.$client.query('PRAGMA integrity_check').values()
+  const findings = integrityCheckRows.flat().map(finding => `${finding}`)
 
   return findings.filter(finding => finding !== 'ok')
 }

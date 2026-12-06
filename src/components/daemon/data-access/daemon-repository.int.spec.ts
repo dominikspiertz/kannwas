@@ -35,18 +35,18 @@ describe('daemon-repository', () => {
     it('takes the lock when no daemon holds it', () => {
       const payload = createLiveDaemon()
 
-      const claimed = claimDaemon(db, payload)
+      const claimedDaemon = claimDaemon(db, payload)
 
-      expect(claimed).toEqual(payload)
+      expect(claimedDaemon).toEqual(payload)
     })
 
     it('leaves the lock with a daemon that is alive', () => {
       const holder = createLiveDaemon()
       claimDaemon(db, holder)
 
-      const claimed = claimDaemon(db, createLiveDaemon())
+      const claimedDaemon = claimDaemon(db, createLiveDaemon())
 
-      expect(claimed).toBeUndefined()
+      expect(claimedDaemon).toBeUndefined()
     })
 
     it('keeps the live daemon in the lock when it refuses a second one', () => {
@@ -68,25 +68,25 @@ describe('daemon-repository', () => {
         startedAt: later,
       })
 
-      const claimed = claimDaemon(db, newcomer)
+      const claimedDaemon = claimDaemon(db, newcomer)
 
-      expect(claimed).toEqual(newcomer)
+      expect(claimedDaemon).toEqual(newcomer)
     })
   })
 
   describe('findDaemon', () => {
     it('finds no daemon when none holds the lock', () => {
-      const found = findDaemon(db)
-      expect(found).toBeUndefined()
+      const daemon = findDaemon(db)
+      expect(daemon).toBeUndefined()
     })
 
     it('finds the daemon that holds the lock', () => {
       const payload = createLiveDaemon()
       claimDaemon(db, payload)
 
-      const found = findDaemon(db)
+      const daemon = findDaemon(db)
 
-      expect(found).toEqual(payload)
+      expect(daemon).toEqual(payload)
     })
   })
 
@@ -95,17 +95,17 @@ describe('daemon-repository', () => {
       const holder = createTestDaemon({ expiresAt: now })
       claimDaemon(db, holder)
 
-      const found = findDaemonWithLock(db, now)
+      const daemonWithLock = findDaemonWithLock(db, now)
 
-      expect(found).toEqual(holder)
+      expect(daemonWithLock).toEqual(holder)
     })
 
     it('finds no daemon whose lock has expired', () => {
       claimDaemon(db, createTestDaemon({ expiresAt: now - 1 }))
 
-      const found = findDaemonWithLock(db, now)
+      const daemonWithLock = findDaemonWithLock(db, now)
 
-      expect(found).toBeUndefined()
+      expect(daemonWithLock).toBeUndefined()
     })
   })
 

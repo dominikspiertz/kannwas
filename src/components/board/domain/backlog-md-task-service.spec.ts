@@ -18,9 +18,9 @@ describe('backlog-md-task-service', () => {
         labels: ['api', 'ui'],
         status: 'In Progress',
       })
-      const output = createTaskListOutput([task, createTestBacklogMdTask()])
+      const taskListOutput = createTaskListOutput([task, createTestBacklogMdTask()])
 
-      const result = parseBacklogMdTaskList(output)
+      const result = parseBacklogMdTaskList(taskListOutput)
 
       expect(result).toMatchObject({
         tickets: [
@@ -49,13 +49,13 @@ describe('backlog-md-task-service', () => {
     })
 
     it('drops the keys it does not read', () => {
-      const output = JSON.stringify({
+      const taskListOutput = JSON.stringify({
         kind: 'task-list',
         schemaVersion: 1,
         tasks: [{ ...createTestBacklogMdTask(), isReady: true, ordinal: 1000 }],
       })
 
-      const result = parseBacklogMdTaskList(output)
+      const result = parseBacklogMdTaskList(taskListOutput)
 
       expect(result).toEqual({
         state: BacklogMdTaskListState.Parsed,
