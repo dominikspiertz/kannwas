@@ -323,5 +323,6 @@ version up rather than guessing. Bun is the runtime, not a dependency.
 - **The technology budget is nearly spent**: the binary, an embedded SQLite file, and the board
   tool. No queue, no cache, no second database, no process manager.
 - **Agents report; the daemon writes.** No agent mutates board state directly.
-- Never commit a secret, and never put one in a config file — configuration names environment
-  variables, it does not hold values.
+- Never commit a secret, and never put one in a config file. A config may hold plain settings, such
+  as `options.env` of a harness; a secret reaches a harness through the daemon's environment
+  (`forwardEnv`).
