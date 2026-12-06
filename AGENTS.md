@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Kannwas is a supervised, provider-agnostic runner for an agentic **ticket** pipeline. Tickets move
+Kannwas is a supervised, harness-agnostic runner for an agentic **ticket** pipeline. Tickets move
 through stages; each transition runs a narrow agent that does one job and reports. A supervising
 daemon owns all state. It is not a Kanban tool: the core has no concept of a column or a swimlane.
 
@@ -157,6 +157,10 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Name an operation with the verb its siblings use for that effect (`create*`, `update*`, `find*By*`);
   keep one word per concept across type, function, callback and spec title, and never reuse a taken
   word (`dispatch`, `event`, `judgment`).
+- Use these words for the domain, in code, config, messages and docs, and none of their synonyms: an
+  **agent** is one narrow job a stage runs; a **harness** is the program that runs an agent
+  (`claude-code`, `opencode`), never "provider", "runner" or "adapter"; a **board** is where the
+  tickets live; a **ticket** moves through **stages**; a **run** is one agent working on one ticket.
 - Record each fact in one field with one set of values; a new case is a new value
   (`RunStopReason.Stranded`), never a second field beside it.
 - Name a step for what the code does to data (`capture`, `record`, `return`), never for a human act
@@ -176,7 +180,7 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   (`` `${value}` ``), never `String(value)`.
 - Write "one or more" as a non-empty tuple and one loop, never a first element plus a special case.
 - Inline a value used once, unless its name says what the literal does not (a magic value, a long
-  message). Inline a small function used once in data or configuration, such as a provider entry; the
+  message). Inline a small function used once in data or configuration, such as a harness entry; the
   named steps of a use case stay.
 - A number that follows from a query's shape lives in that query (`.limit(2)` with a pair as its return
   type); callers read it from the result (`latestRuns.length`). A named constant is for a number that
@@ -280,7 +284,7 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   a direct `setSystemTime`.
 - Build a test's data from the fixtures (`createTestConfig()`); write a literal only for the value the
   test is about.
-- Fake every provider, network and model in a test.
+- Fake every harness, network and model in a test.
 
 ## Dependencies
 
