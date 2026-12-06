@@ -1,20 +1,9 @@
-import type {
-  NewSessionRequest,
-  PromptResponse,
-  SessionConfigOption,
-  SessionId,
-} from '@agentclientprotocol/sdk'
-import type {
-  AgentEvent,
-  AgentSetup,
-  ConfigOptionSetting,
-  Harness,
-  HarnessSetup,
-} from './harness.types'
+import type { PromptResponse, SessionConfigOption, SessionId } from '@agentclientprotocol/sdk'
+import type { FindExecutablesInput } from './executable-client.types'
+import type { AgentEvent, AgentSetup, ConfigOptionSetting, Harness } from './harness.types'
 
-export interface RunAcpSessionInput extends Pick<HarnessSetup, 'drivenExecutablePath'> {
+export interface RunAcpSessionInput extends Pick<FindExecutablesInput, 'options' | 'projectDir'> {
   agent: AgentSetup
-  cwd: NewSessionRequest['cwd']
   onEvent: (event: AgentEvent) => void
   /**
    * Sent in order, each in the same session as the one before, so a later prompt is answered with
@@ -35,6 +24,9 @@ export interface RunAcpSessionResult {
   stopReason: PromptResponse['stopReason']
 }
 
+export interface StartHarnessInput
+  extends Pick<RunAcpSessionInput, 'agent' | 'harness' | 'options' | 'projectDir'> {}
+
 export interface SetConfigOptionsInput {
   offeredOptions: SessionConfigOption[]
   harnessId: Harness['id']
@@ -42,7 +34,7 @@ export interface SetConfigOptionsInput {
   settings: ConfigOptionSetting[]
 }
 
-export interface TalkToHarnessInput extends Omit<RunAcpSessionInput, 'onEvent'> {
+export interface TalkToHarnessInput extends Omit<RunAcpSessionInput, 'onEvent' | 'options'> {
   /**
    * Called before each prompt, so the caller can start collecting what the agent says anew.
    */

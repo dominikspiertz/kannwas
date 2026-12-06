@@ -140,7 +140,7 @@ const takeTurn = async (client: AgentContext, text: string): Promise<PromptRespo
 
   await say(
     client,
-    `prompt=${text} options=${JSON.stringify(chosenOptions)} meta=${JSON.stringify(sessionMeta)} env=${Bun.env.FAKE_ENV} secret=${Bun.env.KANNWAS_SPEC_SECRET} `
+    `prompt=${text} options=${JSON.stringify(chosenOptions)} meta=${JSON.stringify(sessionMeta)} env=${Bun.env.FAKE_ENV} secret=${Bun.env.KANNWAS_SPEC_SECRET} setting=${Bun.env.KANNWAS_SPEC_SETTING} `
   )
 
   if (text.includes('ask-only')) {

@@ -14,7 +14,7 @@ export const runAgent = async ({
   prompts,
   signal,
 }: RunAgentInput) => {
-  const { drivenExecutablePath, harness } = requireHarness({
+  const { harness, options } = requireHarness({
     harnesses,
     harnessId: agent.harness,
     projectDir,
@@ -22,10 +22,10 @@ export const runAgent = async ({
 
   return await runAcpSession({
     agent,
-    cwd: projectDir,
-    drivenExecutablePath,
     harness,
     onEvent,
+    options,
+    projectDir,
     prompts,
     signal,
   })

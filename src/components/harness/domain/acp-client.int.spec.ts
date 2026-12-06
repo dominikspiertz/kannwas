@@ -9,7 +9,7 @@ import { HarnessProblem } from './harness.types'
 
 describe('acp-client', () => {
   describe('runAcpSession', () => {
-    let cwd: string
+    let projectDir: string
     let events: AgentEvent[]
 
     const testHarness = createTestHarness({
@@ -22,22 +22,22 @@ describe('acp-client', () => {
     const runTestAcpSession = (overrides: Partial<RunAcpSessionInput> = {}) =>
       runAcpSession({
         agent: { model: 'b', tools: ['Read'] },
-        cwd,
         harness: testHarness,
         onEvent: event => events.push(event),
+        projectDir,
         prompts: ['hello'],
         signal: new AbortController().signal,
         ...overrides,
       })
 
     beforeEach(() => {
-      cwd = createTempDir()
+      projectDir = createTempDir()
       events = []
     })
 
     afterEach(async () => {
       Reflect.deleteProperty(Bun.env, 'KANNWAS_SPEC_SECRET')
-      await destroyTempDir(cwd)
+      await destroyTempDir(projectDir)
     })
 
     it('ends the turn and says how it ended', async () => {
@@ -99,6 +99,67 @@ describe('acp-client', () => {
       const result = await runTestAcpSession()
 
       expect(result.message).toContain('secret=undefined')
+    })
+
+    it('hands the whole environment of the daemon to the executable when forwardEnv is true', async () => {
+      Bun.env.KANNWAS_SPEC_SECRET = 'forwarded'
+
+      const result = await runTestAcpSession({ options: { forwardEnv: true } })
+
+      expect(result.message).toContain('secret=forwarded')
+    })
+
+    it('hands the env of the harness options to the executable', async () => {
+      const result = await runTestAcpSession({
+        // biome-ignore lint/style/useNamingConvention: the name of an environment variable
+        options: { env: { KANNWAS_SPEC_SETTING: 'from-config' } },
+      })
+
+      expect(result.message).toContain('setting=from-config')
+    })
+
+    it('lets the env of the harness options win over a forwarded variable', async () => {
+      Bun.env.KANNWAS_SPEC_SECRET = 'forwarded'
+
+      const result = await runTestAcpSession({
+        // biome-ignore lint/style/useNamingConvention: the name of an environment variable
+        options: { env: { KANNWAS_SPEC_SECRET: 'from-config' }, forwardEnv: true },
+      })
+
+      expect(result.message).toContain('secret=from-config')
+    })
+
+    it('lets the environment the harness sets win over the env of the harness options', async () => {
+      // biome-ignore lint/style/useNamingConvention: the name of an environment variable
+      const result = await runTestAcpSession({ options: { env: { FAKE_ENV: 'from-config' } } })
+      expect(result.message).toContain('env=Read ')
+    })
+
+    it('hands the harness the path of the executable it drives, where options.binary points', async () => {
+      const shPath = `${Bun.which('sh')}`
+
+      const result = await runTestAcpSession({
+        harness: createTestHarness({
+          // biome-ignore lint/style/useNamingConvention: the name of an environment variable
+          createEnv: ({ drivenExecutablePath }) => ({ FAKE_ENV: `${drivenExecutablePath}` }),
+          drivenExecutable: 'claude',
+        }),
+        options: { binary: shPath },
+      })
+
+      expect(result.message).toContain(`env=${shPath} `)
+    })
+
+    it('leaves the executable to the harness when it is not found', async () => {
+      const result = await runTestAcpSession({
+        harness: createTestHarness({
+          // biome-ignore lint/style/useNamingConvention: the name of an environment variable
+          createEnv: ({ drivenExecutablePath }) => ({ FAKE_ENV: `${drivenExecutablePath}` }),
+          drivenExecutable: 'kannwas-spec-missing-executable',
+        }),
+      })
+
+      expect(result.message).toContain('env=undefined ')
     })
 
     it('reports each thing the agent says and does as an event', async () => {

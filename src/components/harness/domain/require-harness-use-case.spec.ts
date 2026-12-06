@@ -5,6 +5,7 @@ import * as Registry from './registry-service'
 import { requireHarness } from './require-harness-use-case'
 
 const projectDir = '/project'
+const disableLspName = 'OPENCODE_DISABLE_LSP'
 const harnesses = [{ id: HarnessId.ClaudeCode }, { id: HarnessId.Opencode }]
 
 describe('require-harness-use-case', () => {
@@ -23,18 +24,25 @@ describe('require-harness-use-case', () => {
       expect(harness).toMatchObject({ command: 'claude-agent-acp', id: HarnessId.ClaudeCode })
     })
 
-    it('hands back where the executable the harness drives is', () => {
-      spyOn(Bun, 'which')
-        .mockReturnValueOnce('/usr/bin/claude-agent-acp')
-        .mockReturnValueOnce('/opt/claude')
+    it('hands back the options the config sets for the harness', () => {
+      spyOn(Bun, 'which').mockReturnValueOnce('/usr/bin/opencode')
 
-      const { drivenExecutablePath } = requireHarness({
-        harnesses: [{ id: HarnessId.ClaudeCode, options: { binary: 'tools/claude' } }],
-        harnessId: HarnessId.ClaudeCode,
+      const options = { env: { [disableLspName]: '1' }, forwardEnv: true }
+
+      const result = requireHarness({
+        harnesses: [{ id: HarnessId.Opencode, options }],
+        harnessId: HarnessId.Opencode,
         projectDir,
       })
 
-      expect(drivenExecutablePath).toBe('/opt/claude')
+      expect(result.options).toEqual(options)
+    })
+
+    it('hands back no options when the config sets none', () => {
+      spyOn(Bun, 'which').mockReturnValueOnce('/usr/bin/opencode')
+
+      const result = requireHarness({ harnesses, harnessId: HarnessId.Opencode, projectDir })
+      expect(result.options).toBeUndefined()
     })
 
     it('looks the binary of claude-code up from the project folder', () => {

@@ -1,7 +1,9 @@
+import type { CreateHarnessEnvInput } from './environment-service.types'
+
 /**
- * What a harness needs from the environment Kannwas runs in to find the login, the configuration
- * and the executables of the person, and nothing else: no keys or tokens that the person did not
- * choose to give it. A key a harness needs is named by its registry entry, not passed on by default.
+ * What a harness needs from the environment of the daemon to find the login, the configuration and
+ * the executables of the person, and nothing else: no keys or tokens. A key or token reaches a
+ * harness only when forwardEnv of the harness is true.
  */
 const baselineNames = [
   'HOME',
@@ -27,19 +29,22 @@ const baselineNames = [
 ]
 
 /**
- * The environment of a harness: the baseline names that exist in the source, then what the harness
- * adds, which wins.
+ * The environment of a harness, each part winning over the one before: the baseline names that are
+ * set in the daemon environment, the whole daemon environment when forwardEnv is true, the env of the harness options, and
+ * last what the harness itself sets, so the variables Kannwas runs it with always win.
  */
-export const createHarnessEnv = (
-  source: Record<string, string | undefined>,
-  harnessEnv: Record<string, string> = {}
-) => ({
+export const createHarnessEnv = ({
+  harnessEnv,
+  options,
+}: CreateHarnessEnvInput): Record<string, string> => ({
+  // The whole environment holds the baseline, so it takes the place of the baseline.
   ...Object.fromEntries(
-    baselineNames.flatMap(name => {
-      const envValue = source[name]
+    (options?.forwardEnv ? Object.keys(Bun.env) : baselineNames).flatMap(name => {
+      const envValue = Bun.env[name]
 
       return envValue === undefined ? [] : [[name, envValue]]
     })
   ),
+  ...options?.env,
   ...harnessEnv,
 })

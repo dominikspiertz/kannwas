@@ -12,9 +12,12 @@ import type {
   RunAcpSessionInput,
   RunAcpSessionResult,
   SetConfigOptionsInput,
+  StartHarnessInput,
   TalkToHarnessInput,
 } from './acp-client.types'
 import { createHarnessEnv } from './environment-service'
+import { findExecutables } from './executable-client'
+import { ExecutableState } from './executable-client.types'
 import { HarnessUnavailableError } from './harness.errors'
 import { HarnessProblem } from './harness.types'
 import { refusePermission } from './permission-service'
@@ -73,7 +76,7 @@ const promptSession = async (
 
 const talkToHarness = async (
   context: ClientContext,
-  { agent, cwd, prompts, harness, signal, startTurn }: TalkToHarnessInput
+  { agent, projectDir, prompts, harness, signal, startTurn }: TalkToHarnessInput
 ) => {
   const { configOptions: harnessOptions = [], createSessionMeta, id: harnessId } = harness
 
@@ -86,7 +89,7 @@ const talkToHarness = async (
   const { configOptions, sessionId } = await context.request(methods.agent.session.new, {
     // biome-ignore lint/style/useNamingConvention: ACP reserves the _meta key for extension
     _meta: createSessionMeta?.(agent),
-    cwd,
+    cwd: projectDir,
     mcpServers: [],
   })
 
@@ -145,6 +148,32 @@ const recordToolName = (toolNames: Map<ToolCallId, string>, update: SessionUpdat
 }
 
 /**
+ * Starts the process of a harness in the project folder, with its environment and the path of the
+ * executable it drives, and reads and writes its standard output and input.
+ */
+const startHarness = ({ agent, harness, options, projectDir }: StartHarnessInput) => {
+  const { args, command, createEnv } = harness
+  const findExecutablesResult = findExecutables({ harness, options, projectDir })
+  // requireHarness refuses a run whose executables are missing, so a driven executable that is gone
+  // since is left to the harness to look up.
+  const drivenExecutablePath =
+    findExecutablesResult.state === ExecutableState.Found
+      ? findExecutablesResult.drivenExecutablePath
+      : undefined
+
+  return Bun.spawn([command, ...args], {
+    cwd: projectDir,
+    env: createHarnessEnv({
+      harnessEnv: createEnv?.({ ...agent, drivenExecutablePath }),
+      options,
+    }),
+    stderr: 'ignore',
+    stdin: 'pipe',
+    stdout: 'pipe',
+  })
+}
+
+/**
  * Starts a harness, talks ACP to it over its standard input and output for its
  * prompts in turn, and ends it again. The model and the grants of the agent file go into
  * the session, and the signal cancels the turn. A tool that still asks for permission is refused
@@ -153,21 +182,14 @@ const recordToolName = (toolNames: Map<ToolCallId, string>, update: SessionUpdat
  */
 export const runAcpSession = async ({
   agent,
-  cwd,
   onEvent,
+  options,
+  projectDir,
   prompts,
   harness,
-  drivenExecutablePath,
   signal,
 }: RunAcpSessionInput): Promise<RunAcpSessionResult> => {
-  const { args, command, createEnv } = harness
-  const harnessProcess = Bun.spawn([command, ...args], {
-    cwd,
-    env: createHarnessEnv(Bun.env, createEnv?.({ ...agent, drivenExecutablePath })),
-    stderr: 'ignore',
-    stdin: 'pipe',
-    stdout: 'pipe',
-  })
+  const harnessProcess = startHarness({ agent, harness, options, projectDir })
   // A harness may name the tool only where it reports the call, before it asks for permission.
   const toolNames = new Map<ToolCallId, string>()
   let message = ''
@@ -203,8 +225,8 @@ export const runAcpSession = async ({
       .connectWith(ndJsonStream(harnessInput, harnessProcess.stdout), context =>
         talkToHarness(context, {
           agent,
-          cwd,
           harness,
+          projectDir,
           prompts,
           signal,
           startTurn: () => {

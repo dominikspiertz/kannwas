@@ -7,7 +7,7 @@ import type { RequireHarnessInput, RequireHarnessResult } from './require-harnes
 
 /**
  * The harness an agent file names, once the config lists it and its executables are found, with
- * the path of the executable the harness drives.
+ * the options the config sets for it.
  */
 export const requireHarness = ({
   harnessId,
@@ -43,5 +43,5 @@ export const requireHarness = ({
     })
   }
 
-  return { drivenExecutablePath: findExecutablesResult.drivenExecutablePath, harness }
+  return { harness, options }
 }

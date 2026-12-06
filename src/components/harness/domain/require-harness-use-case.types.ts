@@ -1,6 +1,6 @@
 import type { z } from 'zod'
 import type { FindExecutablesInput } from './executable-client.types'
-import type { Harness, HarnessSetup } from './harness.types'
+import type { Harness } from './harness.types'
 import type { harnessSchema } from './harness-schema'
 
 export interface RequireHarnessInput extends Pick<FindExecutablesInput, 'projectDir'> {
@@ -11,6 +11,6 @@ export interface RequireHarnessInput extends Pick<FindExecutablesInput, 'project
   harnesses: (Pick<z.output<typeof harnessSchema>, 'id'> & Pick<FindExecutablesInput, 'options'>)[]
 }
 
-export interface RequireHarnessResult extends Pick<HarnessSetup, 'drivenExecutablePath'> {
+export interface RequireHarnessResult extends Pick<FindExecutablesInput, 'options'> {
   harness: Harness
 }

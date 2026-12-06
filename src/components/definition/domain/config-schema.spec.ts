@@ -92,14 +92,14 @@ describe('config-schema', () => {
       ],
       ['a harness Kannwas does not know', { harnesses: [{ id: 'claude-cli' }] }],
       [
-        'options on a harness that takes none',
+        'a binary on opencode, which drives no executable',
         { harnesses: [{ id: 'opencode', options: { binary: 'opencode' } }] },
       ],
       ['an empty binary', { harnesses: [{ id: 'claude-code', options: { binary: '' } }] }],
       ['a binary of whitespace', { harnesses: [{ id: 'claude-code', options: { binary: '  ' } }] }],
       [
         'an option claude-code does not take',
-        { harnesses: [{ id: 'claude-code', options: { env: {} } }] },
+        { harnesses: [{ id: 'claude-code', options: { model: 'sonnet' } }] },
       ],
       ['an unknown repo key', { repo: { branch: 'main' } }],
     ])('refuses %s', (_, change) => {
@@ -189,12 +189,29 @@ describe('config-schema', () => {
       })
     })
 
-    it('publishes no options for opencode', () => {
+    it('publishes forwardEnv and env as the options of opencode, and nothing else', () => {
       const published = z.toJSONSchema(configSchema, { io: 'input' })
 
-      expect(published).not.toMatchObject({
+      expect(published).toMatchObject({
         properties: {
-          harnesses: { items: { oneOf: [{}, { properties: { options: expect.anything() } }] } },
+          harnesses: {
+            items: {
+              oneOf: [
+                {},
+                {
+                  properties: {
+                    options: {
+                      additionalProperties: false,
+                      properties: {
+                        env: { type: 'object' },
+                        forwardEnv: { type: 'boolean' },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          },
         },
       })
     })
