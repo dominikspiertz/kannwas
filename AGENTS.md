@@ -16,7 +16,6 @@ This file is the single source of instruction. Tool-specific files exist only to
 
 ```bash
 bun install            # dependencies
-bun run dev            # run in the foreground, restart on change
 bun test               # tests (a builtin — there is no `test` script)
 bun run lint           # biome: formatting and lint rules in one pass
 bun run lint:fix       # the same, applying every safe fix
