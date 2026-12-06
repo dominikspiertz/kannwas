@@ -156,7 +156,10 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   builds.
 - Name an operation with the verb its siblings use for that effect (`create*`, `update*`, `find*By*`);
   keep one word per concept across type, function, callback and spec title, and never reuse a taken
-  word (`dispatch`, `event`, `judgment`).
+  word (`dispatch`, `event`, `judgment`). Answer a naming question with the codebase's own words first;
+  an outside convention decides only where the code has no word yet. Give the value of one call the
+  same name in code and specs (`latestRuns` from `findLatestRuns`), and several values of one kind the
+  shared name plus a prefix (`lastRun`, `runBefore`).
 - Use these words for the domain, in code, config, messages and docs, and none of their synonyms: an
   **agent** is one narrow job a stage runs; a **harness** is the program that runs an agent
   (`claude-code`, `opencode`), never "provider", "runner" or "adapter"; a **board** is where the
@@ -225,8 +228,16 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   an `Error` with `convertToError` from `shared/utils`.
 - Name an object argument `payload` (data to write), `input` (what a flow is asked), `options`
   (optional tuning) or `command` (a dequeued command).
-- Name a variable for what it holds: `configFiles`, not `existing`. Qualify a result by its process:
-  `inspectionResult`. Start a boolean that states a fact with `is`/`has`/`can`/`should`/`was` and state
+- Name a variable for what it holds: `configFiles`, not `existing`; `existing`, `found` or `valid` may
+  stand in front of a noun, never as the whole name. Never use a noise word as the whole name (`data`,
+  `info`, `value`, `state`, `object`, `entity`, `instance`, `manager`, `item`, `temp`), except where it
+  mirrors a type or a library's key (`statsCommandValues` for `StatsCommandValues`, zod's `data`).
+  Let a name's length follow its scope: short within a few lines, explicit when read far from its
+  declaration. Do not restate what the type or the line beside it says (`latestRuns`, not
+  `latestRunsOfStageAgentAndDefinition`), and never claim what the value is not (`daemon`, not
+  `daemonHoldingLock`, for a row returned also when its lock expired). Qualify a result by its process:
+  `inspectionResult`; the output of a test's act step stays a bare `result`, and two or more such
+  values in one test are qualified. Start a boolean that states a fact with `is`/`has`/`can`/`should`/`was` and state
   the true case: a variable, a parameter, and a member of an entity, result or input
   (`isDaemonRunning`, `hasStageAgent`, `shouldPrintJson`). A switch that tells a callee how to work is
   named for the setting, without a prefix: a key of an `options` object and a flag or config key whose
