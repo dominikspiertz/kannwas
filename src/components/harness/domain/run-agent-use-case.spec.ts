@@ -59,18 +59,6 @@ describe('run-agent-use-case', () => {
       expect(result.stopReason).toBe('cancelled')
     })
 
-    it('cancels the turn when the timeout of the agent file runs out', async () => {
-      const result = await runAgent({
-        agent: { ...agent, timeout: '300ms' },
-        onEvent: () => undefined,
-        projectDir,
-        prompts: ['hang'],
-        signal,
-      })
-
-      expect(result.stopReason).toBe('cancelled')
-    })
-
     it('refuses a harness nobody knows and lists the known ones', async () => {
       // biome-ignore lint/security/noSecrets: the name of a spied function is not a secret
       spyOn(Registry, 'findHarnessById').mockReturnValueOnce(undefined)

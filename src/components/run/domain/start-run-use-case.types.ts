@@ -52,10 +52,14 @@ export interface OpenRunInput extends Pick<Run, 'definitionHash' | 'stageId' | '
 }
 
 export interface ExecuteRunInput
-  extends Pick<RunAgentInput, 'agent' | 'projectDir'>,
+  extends Pick<RunAgentInput, 'projectDir'>,
     Pick<StartRunInput, 'config' | 'onJudgment' | 'ticket'>,
     Pick<JudgedRun, 'agentName'>,
     Pick<RunAgentInput, 'prompts'> {
+  /**
+   * What the harness runs, and the timeout of its agent file: the run falls back to the config's.
+   */
+  agent: RunAgentInput['agent'] & Pick<Agent, 'timeout'>
   run: Run
   signal: AbortSignal
   ttl: number

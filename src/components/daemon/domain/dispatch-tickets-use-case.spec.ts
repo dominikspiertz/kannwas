@@ -290,8 +290,32 @@ describe('dispatch-tickets-use-case', () => {
     })
 
     it('counts a turn that hit the timeout of the agent as a failure', async () => {
-      runAgentSpy.mockReset().mockResolvedValueOnce({ ...turnResult, stopReason: 'cancelled' })
+      const timeoutController = new AbortController()
+      spyOn(AbortSignal, 'timeout').mockReturnValueOnce(timeoutController.signal)
+      runAgentSpy.mockReset().mockImplementationOnce(() => {
+        timeoutController.abort()
+
+        return Promise.resolve({ ...turnResult, stopReason: 'cancelled' })
+      })
       const ticket = createTicketInStage()
+
+      dispatch()
+      await finishRuns()
+      const storedTicket = findTicketById(db, ticket.id)
+
+      expect(storedTicket?.status).toBe(TicketStatus.Errored)
+    })
+
+    it('counts a turn that hit the timeout before a person cancelled it as a failure', async () => {
+      const timeoutController = new AbortController()
+      spyOn(AbortSignal, 'timeout').mockReturnValueOnce(timeoutController.signal)
+      const ticket = createTicketInStage()
+      runAgentSpy.mockReset().mockImplementationOnce(() => {
+        timeoutController.abort()
+        currentRuns.get(ticket.id)?.cancel()
+
+        return Promise.resolve({ ...turnResult, stopReason: 'cancelled' })
+      })
 
       dispatch()
       await finishRuns()

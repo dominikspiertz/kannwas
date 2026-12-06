@@ -37,6 +37,8 @@ const { signal } = new AbortController()
 const projectDir = '/project'
 const msHeartbeatGap = 1000
 const msLeaseTtl = 60_000
+// The run timeout of the test config, two hours.
+const msRunTimeout = 7_200_000
 const prompt = 'Fix the login.'
 const instructions = 'You implement.'
 const messageEvent: Agent.AgentEvent = {
@@ -290,12 +292,80 @@ describe('start-run-use-case', () => {
       )
     })
 
-    it('gives the agent the run timeout of the config when its file names none', async () => {
+    it('times the agent out after the run timeout of the config when its file names none', async () => {
+      const timeoutSpy = spyOn(AbortSignal, 'timeout')
+
       await startForTicket()
 
-      expect(runAgentSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ agent: expect.objectContaining({ timeout: '2h' }) })
-      )
+      expect(timeoutSpy).toHaveBeenNthCalledWith(1, msRunTimeout)
+    })
+
+    describe('when the timeout and a stop of the caller fire', () => {
+      let stopController: AbortController
+      let timeoutController: AbortController
+
+      const startWithStopSignal = () => startForTicket({ signal: stopController.signal })
+
+      const cancelAfter = (...controllers: AbortController[]) => {
+        runAgentSpy.mockReset().mockImplementationOnce(() => {
+          for (const controller of controllers) {
+            controller.abort()
+          }
+
+          return Promise.resolve({ ...turnResult, stopReason: 'cancelled' as const })
+        })
+      }
+
+      beforeEach(() => {
+        stopController = new AbortController()
+        timeoutController = new AbortController()
+        // The timeout fires when the test says, not when the clock runs out.
+        spyOn(AbortSignal, 'timeout').mockReturnValueOnce(timeoutController.signal)
+      })
+
+      it('stores a turn the timeout stopped as interrupted', async () => {
+        cancelAfter(timeoutController)
+
+        await Promise.allSettled([startWithStopSignal()])
+        const stopReasons = findStopReasons()
+
+        expect(stopReasons).toEqual([RunStopReason.Interrupted])
+      })
+
+      it('stores a turn the timeout stopped before the caller did as interrupted', async () => {
+        cancelAfter(timeoutController, stopController)
+
+        await Promise.allSettled([startWithStopSignal()])
+        const stopReasons = findStopReasons()
+
+        expect(stopReasons).toEqual([RunStopReason.Interrupted])
+      })
+
+      it('leaves the ticket errored when the timeout stopped the turn before the caller did', async () => {
+        cancelAfter(timeoutController, stopController)
+
+        await Promise.allSettled([startWithStopSignal()])
+        const storedTicket = findTicketById(db, ticketId)
+
+        expect(storedTicket?.status).toBe(TicketStatus.Errored)
+      })
+
+      it('stores a turn the caller stopped before the timeout fired as cancelled', async () => {
+        cancelAfter(stopController, timeoutController)
+
+        const { run } = await startWithStopSignal()
+
+        expect(run.stopReason).toBe(RunStopReason.Cancelled)
+      })
+
+      it('frees the ticket when the caller stopped the turn before the timeout fired', async () => {
+        cancelAfter(stopController, timeoutController)
+
+        await startWithStopSignal()
+        const storedTicket = findTicketById(db, ticketId)
+
+        expect(storedTicket?.status).toBe(TicketStatus.None)
+      })
     })
 
     it('holds the lease of the ticket while the agent works', async () => {

@@ -121,9 +121,13 @@ const concludeTurn = async (
 // failed and throws again.
 const executeRun = async (
   store: Store,
-  { agent, projectDir, prompts, run, signal, ttl, ...turnInput }: ExecuteRunInput
+  { agent, config, projectDir, prompts, run, signal, ttl, ...turnInput }: ExecuteRunInput
 ) => {
   const leaseLossController = new AbortController()
+  const timeoutSignal = AbortSignal.timeout(
+    convertDurationToMs(agent.timeout ?? config.policy.runs.timeout)
+  )
+  const stopSignal = AbortSignal.any([signal, timeoutSignal, leaseLossController.signal])
   let isLeaseLost = false
 
   // The heartbeat is every event of the run, a refused tool included, so a run that says nothing expires. A lease that
@@ -145,21 +149,26 @@ const executeRun = async (
       onEvent: observeEvent,
       projectDir,
       prompts,
-      signal: AbortSignal.any([signal, leaseLossController.signal]),
+      signal: stopSignal,
     })
 
     if (isLeaseLost) {
       throw new RunStartError({ problem: RunStartProblem.LeaseLost, runId: run.id })
     }
 
+    // The timeout and a stop of the caller may both have fired by now. The combined signal keeps the
+    // reason of the one that fired first, and that one stopped the agent.
+    const isTimedOut = stopSignal.aborted && stopSignal.reason === timeoutSignal.reason
+
     const stopReason = requireStopReason(store, {
       agentStopReason,
-      isStopRequested: signal.aborted,
+      isStopRequested: signal.aborted && !isTimedOut,
       runId: run.id,
     })
 
     const closedRun = await concludeTurn(store, {
       ...turnInput,
+      config,
       message,
       run,
       stopReason,
@@ -196,7 +205,7 @@ export const startRun = async (
   }
 
   const { agent, agentPrompt, systemPrompt } = stageAgentResult
-  const { idleTimeout, timeout } = config.policy.runs
+  const { idleTimeout } = config.policy.runs
   const ttl = convertDurationToMs(idleTimeout)
 
   const run = createRunWithLease(store, {
@@ -209,7 +218,7 @@ export const startRun = async (
   })
 
   return await executeRun(store, {
-    agent: { ...agent, timeout: agent.timeout ?? timeout },
+    agent,
     agentName: agent.name,
     config,
     onJudgment,
