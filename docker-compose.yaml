@@ -9,7 +9,7 @@ x-kannwas: &kannwas
     target: runner
   init: true
   volumes:
-    - ${KANNWAS_PROJECT:-.}:/workspace
+    - .:/workspace
 
 services:
   backlog:
@@ -25,9 +25,11 @@ services:
         "--no-open",
         "--non-interactive",
       ]
+    container_name: backlog-md
     ports:
-      - 127.0.0.1:6420:6420
+      - 6420:6420
   kannwas:
     <<: *kannwas
+    container_name: kannwas
     env_file:
       - .env
