@@ -1,7 +1,7 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import type { Harness } from './agent.types'
-import { HarnessId } from './agent.types'
 import { findMissingExecutable } from './executable-client'
+import type { Harness } from './harness.types'
+import { HarnessId } from './harness.types'
 
 const harness: Harness = {
   args: [],

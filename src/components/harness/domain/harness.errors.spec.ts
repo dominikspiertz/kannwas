@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
 import { foreignValue } from '../../../shared/utils/testing/foreign-value'
-import { AgentRunError } from './agent.errors'
-import { AgentRunProblem, HarnessId } from './agent.types'
+import { AgentRunError } from './harness.errors'
+import { AgentRunProblem, HarnessId } from './harness.types'
 
-describe('agent.errors', () => {
+describe('harness.errors', () => {
   describe('AgentRunError', () => {
     it('lists the known harnesses for one nobody knows', () => {
       const { message } = new AgentRunError({

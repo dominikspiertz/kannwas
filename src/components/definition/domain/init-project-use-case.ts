@@ -1,7 +1,7 @@
 import { closeStore, locateStore, migrateStore, openStore } from '../../../db'
 import { convertToError } from '../../../shared/utils'
-import { findMissingExecutable, HarnessId, harnesses } from '../../agent'
 import { requireBoard } from '../../board'
+import { findMissingExecutable, HarnessId, harnesses } from '../../harness'
 import { AdoptionRefusedError } from './adopt.errors'
 import { adoptConfig } from './adopt-definition-use-case'
 import { AdoptionState } from './adopt-definition-use-case.types'

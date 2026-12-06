@@ -1,5 +1,5 @@
 import { EventKind } from '../../../db'
-import type { AgentEvent } from '../../agent'
+import type { AgentEvent } from '../../harness'
 import type { CreateEventPayloadResult } from './event-service.types'
 
 const eventKinds: Partial<Record<AgentEvent['sessionUpdate'], EventKind>> = {

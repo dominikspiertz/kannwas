@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
 import { foreignValue } from '../../../shared/utils/testing/foreign-value'
-import { HarnessId } from '../../agent'
+import { HarnessId } from '../../harness'
 import { AdoptionRefusedError } from './adopt.errors'
 import type { RefusedAdoption } from './adopt-definition-use-case.types'
 import { AdoptionState } from './adopt-definition-use-case.types'

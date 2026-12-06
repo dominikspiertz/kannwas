@@ -1,7 +1,7 @@
-import { AgentRunError } from './agent.errors'
-import type { Harness } from './agent.types'
-import { AgentRunProblem } from './agent.types'
 import { findMissingExecutable } from './executable-client'
+import { AgentRunError } from './harness.errors'
+import type { Harness } from './harness.types'
+import { AgentRunProblem } from './harness.types'
 import { findHarnessById, harnesses } from './registry-service'
 
 /**

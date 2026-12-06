@@ -1,6 +1,6 @@
 import type { Definition, Run, RunStopReason, Ticket } from '../../../db'
-import type { RunAgentInput } from '../../agent'
 import type { Agent, ResolvedConfig } from '../../definition'
+import type { RunAgentInput } from '../../harness'
 import type { ClassifyRunStopReasonInput } from './run-service.types'
 import type { VerdictJudgment } from './verdict.types'
 

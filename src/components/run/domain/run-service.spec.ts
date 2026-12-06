@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
-import { AgentRunError, AgentRunProblem, HarnessId } from '../../agent'
 import { BoardProblem, BoardUnavailableError } from '../../board'
+import { AgentRunError, AgentRunProblem, HarnessId } from '../../harness'
 import { createTestRun } from '../data-access/run.fixtures'
 import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'

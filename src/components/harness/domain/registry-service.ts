@@ -1,6 +1,6 @@
 import { trailingParenthesesPattern } from '../../../shared/utils'
-import type { Harness } from './agent.types'
-import { HarnessId } from './agent.types'
+import type { Harness } from './harness.types'
+import { HarnessId } from './harness.types'
 
 /**
  * The harnesses Kannwas can drive, one for each id of the fixed set. Both only restrict the tools to

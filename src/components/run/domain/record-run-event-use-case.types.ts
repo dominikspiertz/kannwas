@@ -1,5 +1,5 @@
 import type { Event, Run } from '../../../db'
-import type { AgentEvent } from '../../agent'
+import type { AgentEvent } from '../../harness'
 import type { VerdictJudgment } from './verdict.types'
 
 export interface RunEventInput {

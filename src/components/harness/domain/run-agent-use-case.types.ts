@@ -1,5 +1,5 @@
 import type { RunAcpSessionInput } from './acp-client.types'
-import type { AgentSetup, HarnessId } from './agent.types'
+import type { AgentSetup, HarnessId } from './harness.types'
 
 export interface RunAgentSetup extends AgentSetup {
   harness: HarnessId

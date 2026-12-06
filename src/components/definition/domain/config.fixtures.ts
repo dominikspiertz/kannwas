@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker'
-import { HarnessId } from '../../agent'
+import { HarnessId } from '../../harness'
 import { configVersion } from './config-schema'
 import type { Config } from './config-schema.types'
 

@@ -1,4 +1,4 @@
-import type { runAgent } from '../../agent'
+import type { runAgent } from '../../harness'
 
 type AgentTurn = Awaited<ReturnType<typeof runAgent>>
 

@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { YAML } from 'bun'
 import { resolveInstanceDir } from '../../../shared/utils'
-import { HarnessId } from '../../agent'
+import { HarnessId } from '../../harness'
 import type { ReadableAgentFile } from './agent-file-client.types'
 import type { Agent } from './agent-schema.types'
 

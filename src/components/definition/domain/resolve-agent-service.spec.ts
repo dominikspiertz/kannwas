@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { HarnessId } from '../../agent'
+import { HarnessId } from '../../harness'
 import { createTestAgent, createTestAgentFile, renderTestAgentFile } from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { configSchema } from './config-schema'

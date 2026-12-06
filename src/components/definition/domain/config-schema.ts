@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { durationSchema, lowercaseSlugPattern } from '../../../shared/utils'
-import { HarnessId } from '../../agent'
+import { HarnessId } from '../../harness'
 
 const defaultMaxFailures = 3
 const defaultMaxReworks = 3

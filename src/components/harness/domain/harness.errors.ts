@@ -1,8 +1,8 @@
 import type { AppErrorOptions } from '../../../shared/errors'
 import { AppError } from '../../../shared/errors'
 import { Separator } from '../../../shared/utils'
-import type { AgentRunFailure } from './agent.types'
-import { AgentRunProblem } from './agent.types'
+import type { AgentRunFailure } from './harness.types'
+import { AgentRunProblem } from './harness.types'
 
 export class AgentRunError extends AppError {
   readonly agentRunFailure: AgentRunFailure

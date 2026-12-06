@@ -4,7 +4,7 @@ import type {
   SessionConfigOption,
   SessionId,
 } from '@agentclientprotocol/sdk'
-import type { AgentEvent, AgentSetup, ConfigOptionSetting, Harness } from './agent.types'
+import type { AgentEvent, AgentSetup, ConfigOptionSetting, Harness } from './harness.types'
 
 export interface RunAcpSessionInput {
   agent: AgentSetup

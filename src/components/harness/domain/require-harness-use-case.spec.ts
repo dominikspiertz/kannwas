@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import { AgentRunError } from './agent.errors'
-import { AgentRunProblem, HarnessId } from './agent.types'
+import { AgentRunError } from './harness.errors'
+import { AgentRunProblem, HarnessId } from './harness.types'
 import * as Registry from './registry-service'
 import { requireHarness } from './require-harness-use-case'
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
-import { HarnessId } from '../../agent'
+import { HarnessId } from '../../harness'
 import { ConfigState } from './config.types'
 import { chooseConfigFile, renderConfigFile } from './config-file-service'
 import { configSchema } from './config-schema'

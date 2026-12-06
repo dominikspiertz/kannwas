@@ -6,8 +6,6 @@ import type { FilePath } from '../../../shared/utils'
 import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
-import * as Agent from '../../agent'
-import { HarnessId } from '../../agent'
 import type { BoardTicket } from '../../board'
 import * as Board from '../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../board'
@@ -20,6 +18,8 @@ import {
 } from '../../definition'
 import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
+import * as Harness from '../../harness'
+import { HarnessId } from '../../harness'
 import { claimLease, createRun } from '../../run'
 import { createTestLease } from '../../run/data-access/lease.fixtures'
 import { createTestRun } from '../../run/data-access/run.fixtures'
@@ -524,7 +524,7 @@ describe('run-daemon-use-case', () => {
 
     describe('with an agent in the first stage', () => {
       const agent = createTestAgent({ harness: HarnessId.Opencode })
-      const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
+      const turnResult: Awaited<ReturnType<typeof Harness.runAgent>> = {
         message: 'Done.',
         sessionId: 'session-1',
         stopReason: 'end_turn',
@@ -579,7 +579,7 @@ describe('run-daemon-use-case', () => {
       })
 
       it('starts the agent on a ticket that lands in the stage, and reports the run', async () => {
-        spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
+        spyOn(Harness, 'runAgent').mockResolvedValueOnce(turnResult)
         useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
         await runDaemon({ onNotice, projectDir, signal: controller.signal })
@@ -591,7 +591,7 @@ describe('run-daemon-use-case', () => {
       })
 
       it('starts the agent of the stage on a ticket that lands in it', async () => {
-        const runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
+        const runAgentSpy = spyOn(Harness, 'runAgent').mockResolvedValueOnce(turnResult)
         useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
         await runDaemon({ onNotice, projectDir, signal: controller.signal })
@@ -603,7 +603,7 @@ describe('run-daemon-use-case', () => {
       })
 
       it('starts the agent on a ticket once, not on every tick', async () => {
-        const runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
+        const runAgentSpy = spyOn(Harness, 'runAgent').mockResolvedValueOnce(turnResult)
         useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
         await runDaemon({ onNotice, projectDir, signal: controller.signal })
@@ -612,7 +612,7 @@ describe('run-daemon-use-case', () => {
       })
 
       it('holds the ticket after a run that ended without a verdict', async () => {
-        spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
+        spyOn(Harness, 'runAgent').mockResolvedValueOnce(turnResult)
         useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
         await runDaemon({ onNotice, projectDir, signal: controller.signal })
@@ -628,7 +628,7 @@ describe('run-daemon-use-case', () => {
       })
 
       it('cancels a run that is still working when the daemon stops, and waits for it', async () => {
-        spyOn(Agent, 'runAgent').mockImplementationOnce(
+        spyOn(Harness, 'runAgent').mockImplementationOnce(
           ({ signal }) =>
             new Promise(resolve => {
               signal.addEventListener('abort', () =>
@@ -651,7 +651,7 @@ describe('run-daemon-use-case', () => {
       })
 
       it('reports a run that threw', async () => {
-        spyOn(Agent, 'runAgent').mockRejectedValueOnce(new Error('The harness crashed.'))
+        spyOn(Harness, 'runAgent').mockRejectedValueOnce(new Error('The harness crashed.'))
         useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
         await runDaemon({ onNotice, projectDir, signal: controller.signal })

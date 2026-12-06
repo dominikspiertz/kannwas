@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { runAcpSession } from './acp-client'
 import type { RunAcpSessionInput } from './acp-client.types'
-import { AgentRunError } from './agent.errors'
-import { createTestHarness } from './agent.fixtures'
-import type { AgentEvent } from './agent.types'
-import { AgentRunProblem } from './agent.types'
+import { AgentRunError } from './harness.errors'
+import { createTestHarness } from './harness.fixtures'
+import type { AgentEvent } from './harness.types'
+import { AgentRunProblem } from './harness.types'
 
 describe('acp-client', () => {
   describe('runAcpSession', () => {

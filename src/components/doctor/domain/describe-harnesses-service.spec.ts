@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { HarnessId } from '../../agent'
+import { HarnessId } from '../../harness'
 import { describeHarnesses } from './describe-harnesses-service'
 import { CheckState } from './doctor.types'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import { HarnessId } from './agent.types'
+import { HarnessId } from './harness.types'
 import { findHarnessById, harnesses } from './registry-service'
 
 describe('registry-service', () => {

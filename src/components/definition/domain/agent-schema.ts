@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { appName, durationSchema } from '../../../shared/utils'
-import { HarnessId } from '../../agent'
+import { HarnessId } from '../../harness'
 import { AgentWorkspace } from './agent.types'
 
 export const agentSchema = z.strictObject({

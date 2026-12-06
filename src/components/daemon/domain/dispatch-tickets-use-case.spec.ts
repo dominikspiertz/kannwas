@@ -3,8 +3,6 @@ import { YAML } from 'bun'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import * as Agent from '../../agent'
-import { HarnessId } from '../../agent'
 import { createTestBoard } from '../../board/domain/board.fixtures'
 import { adoptConfig, loadDefinition } from '../../definition'
 import {
@@ -13,6 +11,8 @@ import {
   testSystemPrompt,
 } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
+import * as Harness from '../../harness'
+import { HarnessId } from '../../harness'
 import { claimLease, createRun, findOpenRunsByTicketId } from '../../run'
 import { createTestLease } from '../../run/data-access/lease.fixtures'
 import { createTestRun } from '../../run/data-access/run.fixtures'
@@ -26,7 +26,7 @@ const defaultMaxFailures = 3
 const pid = 4242
 const projectDir = '/project'
 const { signal } = new AbortController()
-const turnResult: Awaited<ReturnType<typeof Agent.runAgent>> = {
+const turnResult: Awaited<ReturnType<typeof Harness.runAgent>> = {
   message: 'Done.',
   sessionId: 'session-1',
   stopReason: 'end_turn',
@@ -44,7 +44,7 @@ describe('dispatch-tickets-use-case', () => {
     let currentRuns: CurrentRuns
     let onRunClosed: ReturnType<typeof mock>
     let onRunError: ReturnType<typeof mock>
-    let runAgentSpy: ReturnType<typeof spyOn<typeof Agent, 'runAgent'>>
+    let runAgentSpy: ReturnType<typeof spyOn<typeof Harness, 'runAgent'>>
 
     const adoptStages = (maxConcurrent = 2, maxFailures = defaultMaxFailures) =>
       adoptConfig(db, {
@@ -122,7 +122,7 @@ describe('dispatch-tickets-use-case', () => {
       onRunClosed = mock()
       onRunError = mock()
       adoptStages()
-      runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValue(turnResult)
+      runAgentSpy = spyOn(Harness, 'runAgent').mockResolvedValue(turnResult)
     })
 
     afterEach(async () => {

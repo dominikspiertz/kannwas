@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { EventKind } from '../../../db'
-import type { AgentEvent } from '../../agent'
+import type { AgentEvent } from '../../harness'
 import { createEventPayload } from './event-service'
 
 describe('event-service', () => {

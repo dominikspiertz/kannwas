@@ -1,4 +1,4 @@
-import type { HarnessId } from '../../agent'
+import type { HarnessId } from '../../harness'
 
 /**
  * A harness the config lists, and the executable it lacks.

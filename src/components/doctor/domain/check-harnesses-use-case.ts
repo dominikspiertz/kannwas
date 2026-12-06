@@ -1,6 +1,6 @@
-import type { HarnessId } from '../../agent'
-import { findHarnessById, findMissingExecutable } from '../../agent'
 import { ConfigState, inspectConfig } from '../../definition'
+import type { HarnessId } from '../../harness'
+import { findHarnessById, findMissingExecutable } from '../../harness'
 import { describeHarnesses, harnessesNotChecked } from './describe-harnesses-service'
 import type { HarnessLookup } from './describe-harnesses-service.types'
 import type { CheckInput } from './doctor.types'

@@ -14,9 +14,9 @@ import type {
   SetConfigOptionsInput,
   TalkToHarnessInput,
 } from './acp-client.types'
-import { AgentRunError } from './agent.errors'
-import { AgentRunProblem } from './agent.types'
 import { createHarnessEnv } from './environment-service'
+import { AgentRunError } from './harness.errors'
+import { AgentRunProblem } from './harness.types'
 import { refusePermission } from './permission-service'
 import { readToolName } from './tool-call-service'
 

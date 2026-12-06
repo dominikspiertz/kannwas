@@ -6,10 +6,10 @@ import type {
   SessionConfigOption,
 } from '@agentclientprotocol/sdk'
 import { agent, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
-import type { AskForBashInput } from './agent.fixtures.types'
-import { ToolNaming } from './agent.fixtures.types'
-import type { Harness } from './agent.types'
-import { HarnessId } from './agent.types'
+import type { AskForBashInput } from './harness.fixtures.types'
+import { ToolNaming } from './harness.fixtures.types'
+import type { Harness } from './harness.types'
+import { HarnessId } from './harness.types'
 
 const sessionId = 'fake-session'
 // Claude Code titles a call of Bash with the command line, not with the name of the tool.
