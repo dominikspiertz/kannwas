@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { HarnessId } from '../../harness'
 import { AdoptionRefusedError } from './adopt.errors'
 import type { RefusedAdoption } from './adopt-definition-use-case.types'
@@ -92,7 +91,7 @@ describe('adopt.errors', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = { state: foreignValue } as never
+      const foreignInput = { state: 'foreign' } as never
 
       const foreignResult = AdoptionRefusedError.describe(foreignInput)
 
@@ -100,7 +99,7 @@ describe('adopt.errors', () => {
     })
 
     it('hands back an agent problem outside the known set unchanged', () => {
-      const foreignInput = { problem: foreignValue } as never
+      const foreignInput = { problem: 'foreign' } as never
 
       const foreignResult = AdoptionRefusedError.describeAgentProblem(foreignInput)
 

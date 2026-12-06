@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { describeBoardNotFound } from './describe-board-service'
 import { CheckState } from './doctor.types'
 import { ConfiguredBoardState } from './find-configured-board-use-case.types'
@@ -24,7 +23,7 @@ describe('describe-board-service', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = { state: foreignValue } as never
+      const foreignInput = { state: 'foreign' } as never
 
       const foreignResult = describeBoardNotFound(foreignInput)
 

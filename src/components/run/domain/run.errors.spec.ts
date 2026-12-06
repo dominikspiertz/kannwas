@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { StageAgentState } from '../../definition'
 import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'
@@ -46,7 +45,7 @@ describe('run.errors', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = { problem: foreignValue } as never
+      const foreignInput = { problem: 'foreign' } as never
 
       const foreignResult = RunStartError.describe(foreignInput)
 
@@ -54,7 +53,7 @@ describe('run.errors', () => {
     })
 
     it('hands back a stage agent outside the known set unchanged', () => {
-      const foreignInput = { state: foreignValue } as never
+      const foreignInput = { state: 'foreign' } as never
 
       const foreignResult = RunStartError.describeStageAgent(foreignInput, 'doing')
 

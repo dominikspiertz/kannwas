@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { CommandVerb } from '../../../db'
 import { AppError } from '../../../shared/errors'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { CommandQueueError } from './queue.errors'
 import { QueueProblem } from './queue.types'
 
@@ -35,7 +34,7 @@ describe('queue.errors', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = { problem: foreignValue } as never
+      const foreignInput = { problem: 'foreign' } as never
 
       const foreignResult = CommandQueueError.describe(foreignInput)
 

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { createTestBoard, createTestBoardTicket } from './board.fixtures'
 import * as BoardMoveService from './board-move-service'
 import { reconcileBoard } from './reconcile-use-case'
@@ -26,7 +25,7 @@ describe('reconcile-use-case', () => {
 
   describe('reconcileBoard', () => {
     it('counts no ticket for a value outside the known set', async () => {
-      const foreignInput = { state: foreignValue } as never
+      const foreignInput = { state: 'foreign' } as never
       spyOn(BoardMoveService, 'judgeBoardMove').mockReturnValueOnce(foreignInput)
       const board = createTestBoard({ tickets: [createTestBoardTicket()] })
 

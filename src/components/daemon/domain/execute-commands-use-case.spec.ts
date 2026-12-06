@@ -3,7 +3,6 @@ import type { Ticket } from '../../../db'
 import { CommandVerb, TicketStatus } from '../../../db'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { adoptDefinition } from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
@@ -196,7 +195,7 @@ describe('execute-commands-use-case', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = foreignValue as never
+      const foreignInput = 'foreign' as never
       spyOn(DataAccess, 'dequeueNextCommand').mockReturnValueOnce(
         createTestCommand({ createdAt: now, verb: foreignInput })
       )

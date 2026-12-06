@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { InvalidConfigError } from './config.errors'
 import { ConfigState } from './config.types'
 
@@ -77,7 +76,7 @@ describe('config.errors', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = { state: foreignValue } as never
+      const foreignInput = { state: 'foreign' } as never
 
       const foreignResult = InvalidConfigError.describe(foreignInput)
 

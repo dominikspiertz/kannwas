@@ -1,5 +1,4 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { createTestBoard, createTestTool } from './board.fixtures'
 import { BoardProblem, BoardSourceState } from './board.types'
@@ -33,7 +32,7 @@ describe('require-board-use-case', () => {
     })
 
     it('goes on to the source past a tool value outside the known set', async () => {
-      const foreignInput = { state: foreignValue } as never
+      const foreignInput = { state: 'foreign' } as never
       spyOn(InspectBoardToolUseCase, 'inspectBoardTool').mockResolvedValueOnce(foreignInput)
       const source = { state: BoardSourceState.Found, statuses }
       const board = createTestBoard({ source, tool: createTestTool() })
@@ -44,7 +43,7 @@ describe('require-board-use-case', () => {
     })
 
     it('hands back a value outside the known set unchanged', async () => {
-      const foreignInput = { state: foreignValue } as never
+      const foreignInput = { state: 'foreign' } as never
       const board = createTestBoard({ source: foreignInput })
 
       const foreignResult = await requireBoard({ board, projectDir: '/project' })

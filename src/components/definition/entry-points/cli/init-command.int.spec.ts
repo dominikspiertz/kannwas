@@ -6,7 +6,6 @@ import type { FilePath } from '../../../../shared/utils'
 import { resolveAgentsDir, resolveInstanceDir } from '../../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../../shared/utils/testing/dir'
-import { foreignValue } from '../../../../shared/utils/testing/foreign-value'
 import * as Board from '../../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../../board'
 import { createTestBoard } from '../../../board/domain/board.fixtures'
@@ -103,7 +102,7 @@ describe('init-command', () => {
     })
 
     it('hands back a value outside the known set unchanged', async () => {
-      const foreignInput = { state: foreignValue } as never
+      const foreignInput = { state: 'foreign' } as never
       spyOn(Board, 'listBoards').mockReturnValueOnce([createTestBoard({ source: foreignInput })])
       spyOn(ClackPrompts, 'select').mockResolvedValueOnce(ClackPrompts.CANCEL_SYMBOL)
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { HarnessUnavailableError } from './harness.errors'
 import { HarnessId, HarnessProblem } from './harness.types'
 
@@ -63,7 +62,7 @@ describe('harness.errors', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = { problem: foreignValue } as never
+      const foreignInput = { problem: 'foreign' } as never
 
       const foreignResult = HarnessUnavailableError.describe(foreignInput)
 

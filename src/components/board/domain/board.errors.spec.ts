@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { BoardUnavailableError } from './board.errors'
 import { createTestTool } from './board.fixtures'
 import { BoardProblem } from './board.types'
@@ -57,7 +56,7 @@ describe('board.errors', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = { problem: foreignValue } as never
+      const foreignInput = { problem: 'foreign' } as never
 
       const foreignResult = BoardUnavailableError.describe(foreignInput)
 

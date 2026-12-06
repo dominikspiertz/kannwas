@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { locateStore } from '../../../db'
 import { AppError } from '../../../shared/errors'
-import { foreignValue } from '../../../shared/utils/testing/foreign-value'
 import { createTestDefinition } from '../data-access/definition.fixtures'
 import { ConfigState } from './config.types'
 import { InitError } from './init.errors'
@@ -65,7 +64,7 @@ describe('init.errors', () => {
     })
 
     it('hands back a value outside the known set unchanged', () => {
-      const foreignInput = { problem: foreignValue } as never
+      const foreignInput = { problem: 'foreign' } as never
 
       const foreignResult = InitError.describe(foreignInput)
 
