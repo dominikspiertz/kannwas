@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/main/schema/compose-spec.json
+
+name: kannwas
+
+services:
+  kannwas:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    init: true
+    volumes:
+      - ${KANNWAS_PROJECT:-./workspace}:/workspace
+    environment:
+      - ANTHROPIC_API_KEY
+      - CLAUDE_CODE_OAUTH_TOKEN
+      - OPENCODE_API_KEY
