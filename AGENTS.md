@@ -155,15 +155,19 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   functions need lives as state on the row they already load (`ticket.status`), not as a set a caller
   builds.
 - Name an operation with the verb its siblings use for that effect (`create*`, `update*`, `find*By*`);
-  keep one word per concept across type, function, callback and spec title, and never reuse a taken
-  word (`dispatch`, `event`, `judgment`). Answer a naming question with the codebase's own words first;
-  an outside convention decides only where the code has no word yet. Give the value of one call the
-  same name in code and specs (`latestRuns` from `findLatestRuns`), and several values of one kind the
-  shared name plus a prefix (`lastRun`, `runBefore`).
+  keep one word per concept across type, function, callback, result, state and spec title
+  (`findExecutables`, `FindExecutablesResult`, `ExecutableState.Found`), name a union variant adjective
+  first (`MissingCommand`), and never reuse a taken word (`dispatch`, `event`, `judgment`). Answer a
+  naming question with the codebase's own words first; an outside convention decides only where the
+  code has no word yet. Give the value of one call the same name in code and specs (`latestRuns` from
+  `findLatestRuns`), and several values of one kind the shared name plus a prefix (`lastRun`,
+  `runBefore`).
 - Use these words for the domain, in code, config, messages and docs, and none of their synonyms: an
   **agent** is one narrow job a stage runs; a **harness** is the program that runs an agent
   (`claude-code`, `opencode`), never "provider", "runner" or "adapter"; a **board** is where the
   tickets live; a **ticket** moves through **stages**; a **run** is one agent working on one ticket.
+  A file found on the PATH is an **executable**; the one a harness's command drives is its
+  `drivenExecutable`. An outside key keeps its own name (`options.binary`).
 - Record each fact in one field with one set of values; a new case is a new value
   (`RunStopReason.Stranded`), never a second field beside it.
 - Name a step for what the code does to data (`capture`, `record`, `return`), never for a human act
@@ -248,6 +252,10 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   function or from the output of its schema keeps its name (`({ json, projectDir })`); a boolean the
   body derives or binds from something else takes the prefix (`const shouldPrintJson = …`). Name a
   function with a verb and its object: `writeKannwasFile`.
+- Name a value the code has accepted for what it is. A callee takes the registry object plus the
+  member it needs, and a config list goes in plainly under its config name
+  (`requireHarness({ harnessId, harnesses, projectDir })`,
+  `findExecutables({ harness, options, projectDir })`).
 - Spell words out, except the ones people say: `db`, `id`, `ms`, `pid`, `ttl`, `config`, `repo`,
   `env`, `msg`, `req`, `res`, `tmp`, `cb`, `url`, `uuid`, `json`, `yaml`, `cli`, `api`, `http`, `sql`,
   and `Dir` ending a compound name (`projectDir`).
