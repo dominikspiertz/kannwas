@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { runAcpSession } from './acp-client'
 import type { RunAcpSessionInput } from './acp-client.types'
-import { AgentRunError } from './harness.errors'
+import { HarnessUnavailableError } from './harness.errors'
 import { createTestHarness } from './harness.fixtures'
 import type { AgentEvent } from './harness.types'
-import { AgentRunProblem } from './harness.types'
+import { HarnessProblem } from './harness.types'
 
 describe('acp-client', () => {
   describe('runAcpSession', () => {
@@ -159,9 +159,9 @@ describe('acp-client', () => {
 
       await expect(runWithUnknownModel).rejects.toThrow(
         expect.objectContaining({
-          agentRunFailure: expect.objectContaining({
+          unavailableHarness: expect.objectContaining({
             offered: ['a', 'b'],
-            problem: AgentRunProblem.OptionUnavailable,
+            problem: HarnessProblem.OptionUnavailable,
           }),
         })
       )
@@ -172,7 +172,7 @@ describe('acp-client', () => {
         harness: { ...testHarness, configOptions: [{ id: 'flag', value: 'on' }] },
       })
 
-      await expect(runWithFlag).rejects.toThrow(AgentRunError)
+      await expect(runWithFlag).rejects.toThrow(HarnessUnavailableError)
     })
   })
 })

@@ -15,8 +15,8 @@ import type {
   TalkToHarnessInput,
 } from './acp-client.types'
 import { createHarnessEnv } from './environment-service'
-import { AgentRunError } from './harness.errors'
-import { AgentRunProblem } from './harness.types'
+import { HarnessUnavailableError } from './harness.errors'
+import { HarnessProblem } from './harness.types'
 import { refusePermission } from './permission-service'
 import { readToolName } from './tool-call-service'
 
@@ -43,11 +43,11 @@ const setConfigOptions = async (
       .flatMap(listOfferedValues)
 
     if (!offeredValues.includes(value)) {
-      throw new AgentRunError({
+      throw new HarnessUnavailableError({
         configId: id,
         harnessId,
         offered: offeredValues,
-        problem: AgentRunProblem.OptionUnavailable,
+        problem: HarnessProblem.OptionUnavailable,
         value,
       })
     }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
-import { AgentRunError } from './harness.errors'
+import { HarnessUnavailableError } from './harness.errors'
 import { createTestHarness } from './harness.fixtures'
 import { HarnessId } from './harness.types'
 import * as Registry from './registry-service'
@@ -83,7 +83,7 @@ describe('run-agent-use-case', () => {
         signal,
       })
 
-      await expect(runUnknown).rejects.toThrow(AgentRunError)
+      await expect(runUnknown).rejects.toThrow(HarnessUnavailableError)
     })
   })
 })

@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
 import { foreignValue } from '../../../shared/utils/testing/foreign-value'
-import { AgentRunError } from './harness.errors'
-import { AgentRunProblem, HarnessId } from './harness.types'
+import { HarnessUnavailableError } from './harness.errors'
+import { HarnessId, HarnessProblem } from './harness.types'
 
 describe('harness.errors', () => {
-  describe('AgentRunError', () => {
+  describe('HarnessUnavailableError', () => {
     it('lists the known harnesses for one nobody knows', () => {
-      const { message } = new AgentRunError({
+      const { message } = new HarnessUnavailableError({
         harnessId: 'nope',
         known: ['claude-code', 'opencode'],
-        problem: AgentRunProblem.UnknownHarness,
+        problem: HarnessProblem.Unknown,
       })
 
       expect(message).toBe('No harness is called "nope". Known harnesses: claude-code, opencode.')
     })
 
     it('names the executable that is missing', () => {
-      const { message } = new AgentRunError({
+      const { message } = new HarnessUnavailableError({
         command: 'opencode',
         harnessId: HarnessId.Opencode,
-        problem: AgentRunProblem.HarnessUnavailable,
+        problem: HarnessProblem.ExecutableMissing,
       })
 
       expect(message).toBe(
@@ -29,11 +29,11 @@ describe('harness.errors', () => {
     })
 
     it('says what a harness offers instead of an option it does not have', () => {
-      const { message } = new AgentRunError({
+      const { message } = new HarnessUnavailableError({
         configId: 'model',
         harnessId: HarnessId.Opencode,
         offered: ['a', 'b'],
-        problem: AgentRunProblem.OptionUnavailable,
+        problem: HarnessProblem.OptionUnavailable,
         value: 'z',
       })
 
@@ -41,40 +41,40 @@ describe('harness.errors', () => {
     })
 
     it('says so when a harness offers nothing', () => {
-      const { message } = new AgentRunError({
+      const { message } = new HarnessUnavailableError({
         configId: 'model',
         harnessId: HarnessId.Opencode,
         offered: [],
-        problem: AgentRunProblem.OptionUnavailable,
+        problem: HarnessProblem.OptionUnavailable,
         value: 'z',
       })
 
       expect(message).toContain('It offers: nothing.')
     })
 
-    it('is an operational AppError named after the problem', () => {
-      const error = new AgentRunError({
+    it('is an operational AppError named for an unavailable harness', () => {
+      const error = new HarnessUnavailableError({
         command: 'x',
         harnessId: HarnessId.Opencode,
-        problem: AgentRunProblem.HarnessUnavailable,
+        problem: HarnessProblem.ExecutableMissing,
       })
 
-      expect(error).toMatchObject({ isCatastrophic: false, name: 'agent-harness-unavailable' })
+      expect(error).toMatchObject({ isCatastrophic: false, name: 'harness-unavailable' })
     })
 
     it('hands back a value outside the known set unchanged', () => {
       const foreignInput = { problem: foreignValue } as never
 
-      const foreignResult = AgentRunError.describe(foreignInput)
+      const foreignResult = HarnessUnavailableError.describe(foreignInput)
 
       expect(foreignResult).toBe(foreignInput)
     })
 
     it('is an AppError', () => {
-      const error = new AgentRunError({
+      const error = new HarnessUnavailableError({
         command: 'x',
         harnessId: HarnessId.Opencode,
-        problem: AgentRunProblem.HarnessUnavailable,
+        problem: HarnessProblem.ExecutableMissing,
       })
 
       expect(error).toBeInstanceOf(AppError)
@@ -83,11 +83,11 @@ describe('harness.errors', () => {
     it('keeps its cause', () => {
       const cause = new Error('ENOENT')
 
-      const error = new AgentRunError(
+      const error = new HarnessUnavailableError(
         {
           command: 'x',
           harnessId: HarnessId.Opencode,
-          problem: AgentRunProblem.HarnessUnavailable,
+          problem: HarnessProblem.ExecutableMissing,
         },
         { cause }
       )

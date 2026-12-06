@@ -2,7 +2,7 @@ import type { Run } from '../../../db'
 import { RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { numberPattern, pathPattern, Separator, uuidPattern } from '../../../shared/utils'
 import { BoardUnavailableError } from '../../board'
-import { AgentRunError } from '../../harness'
+import { HarnessUnavailableError } from '../../harness'
 import { RunStartError } from './run.errors'
 import { RunStartProblem } from './run.types'
 import type { AgentStopReason, ClassifyRunStopReasonInput } from './run-service.types'
@@ -82,7 +82,7 @@ export const classifyRunFailure = (error: Error): RunStopReason => {
     return runStartStopReasons[error.runStartFailure.problem]
   }
 
-  if (error instanceof AgentRunError) {
+  if (error instanceof HarnessUnavailableError) {
     return RunStopReason.AgentUnavailable
   }
 

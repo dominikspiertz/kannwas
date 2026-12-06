@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from 'bun:test'
-import { AgentRunError } from './harness.errors'
-import { AgentRunProblem, HarnessId } from './harness.types'
+import { HarnessUnavailableError } from './harness.errors'
+import { HarnessId, HarnessProblem } from './harness.types'
 import * as Registry from './registry-service'
 import { requireHarness } from './require-harness-use-case'
 
@@ -26,7 +26,7 @@ describe('require-harness-use-case', () => {
 
       expect(requireWithoutClaude).toThrow(
         expect.objectContaining({
-          agentRunFailure: expect.objectContaining({ command: 'claude' }),
+          unavailableHarness: expect.objectContaining({ command: 'claude' }),
         })
       )
     })
@@ -38,9 +38,9 @@ describe('require-harness-use-case', () => {
 
       expect(requireMissing).toThrow(
         expect.objectContaining({
-          agentRunFailure: expect.objectContaining({
+          unavailableHarness: expect.objectContaining({
             command: 'opencode',
-            problem: AgentRunProblem.HarnessUnavailable,
+            problem: HarnessProblem.ExecutableMissing,
           }),
         })
       )
@@ -54,9 +54,9 @@ describe('require-harness-use-case', () => {
 
       expect(requireUnknown).toThrow(
         expect.objectContaining({
-          agentRunFailure: expect.objectContaining({
+          unavailableHarness: expect.objectContaining({
             known: ['claude-code', 'opencode'],
-            problem: AgentRunProblem.UnknownHarness,
+            problem: HarnessProblem.Unknown,
           }),
         })
       )
@@ -68,7 +68,7 @@ describe('require-harness-use-case', () => {
 
       const requireUnknown = () => requireHarness(HarnessId.Opencode)
 
-      expect(requireUnknown).toThrow(AgentRunError)
+      expect(requireUnknown).toThrow(HarnessUnavailableError)
     })
   })
 })

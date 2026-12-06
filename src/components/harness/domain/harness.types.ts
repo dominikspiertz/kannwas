@@ -13,13 +13,13 @@ export const HarnessId = {
 
 export type HarnessId = (typeof HarnessId)[keyof typeof HarnessId]
 
-export const AgentRunProblem = {
-  HarnessUnavailable: 'harness-unavailable',
+export const HarnessProblem = {
+  ExecutableMissing: 'executable-missing',
   OptionUnavailable: 'option-unavailable',
-  UnknownHarness: 'unknown-harness',
+  Unknown: 'unknown',
 } as const
 
-export type AgentRunProblem = (typeof AgentRunProblem)[keyof typeof AgentRunProblem]
+export type HarnessProblem = (typeof HarnessProblem)[keyof typeof HarnessProblem]
 
 /**
  * What a run asks of the agent file: the model it names and the tools it grants. This component
@@ -80,27 +80,27 @@ export interface ToolDeniedEvent {
  */
 export type AgentEvent = SessionUpdate | ToolDeniedEvent
 
-export interface UnknownHarnessFailure {
+export interface UnknownHarness {
   known: string[]
-  problem: typeof AgentRunProblem.UnknownHarness
+  problem: typeof HarnessProblem.Unknown
   harnessId: string
 }
 
-export interface HarnessUnavailableFailure {
+export interface ExecutableMissingHarness {
   command: Harness['command']
-  problem: typeof AgentRunProblem.HarnessUnavailable
+  problem: typeof HarnessProblem.ExecutableMissing
   harnessId: HarnessId
 }
 
-export interface OptionUnavailableFailure {
+export interface OptionUnavailableHarness {
   configId: SessionConfigId
   offered: SessionConfigValueId[]
-  problem: typeof AgentRunProblem.OptionUnavailable
+  problem: typeof HarnessProblem.OptionUnavailable
   harnessId: HarnessId
   value: SessionConfigValueId
 }
 
-export type AgentRunFailure =
-  | UnknownHarnessFailure
-  | HarnessUnavailableFailure
-  | OptionUnavailableFailure
+export type UnavailableHarness =
+  | UnknownHarness
+  | ExecutableMissingHarness
+  | OptionUnavailableHarness
