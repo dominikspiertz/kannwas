@@ -555,6 +555,7 @@ describe('run-daemon-use-case', () => {
           configPath,
           YAML.stringify({
             ...config,
+            harnesses: Object.values(HarnessId).map(id => ({ id })),
             stages: [{ ...firstStage, agent: agent.id }, ...otherStages],
           })
         )
