@@ -7,6 +7,8 @@ import { emptyCommandSchema } from './parser-schema'
 
 const argvPrefix = ['bun', 'kannwas']
 
+const version = '1.2.3'
+
 const showFlags = [{ description: 'Print JSON', flag: '--json' }]
 
 const ticketSchema = z.object({ ticket: z.string() })
@@ -34,7 +36,7 @@ describe('parser', () => {
         }),
       }
 
-      const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
+      const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands, version })
 
       expect(exitCode).toBe(CliExitCode.Success)
     })
@@ -49,7 +51,7 @@ describe('parser', () => {
         }),
       }
 
-      const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands })
+      const exitCode = await runParser({ argv: [...argvPrefix, 'init'], commands, version })
 
       expect(exitCode).toBe(CliExitCode.Failure)
     })
@@ -63,7 +65,7 @@ describe('parser', () => {
         }),
       }
 
-      const runBrokenCommand = runParser({ argv: [...argvPrefix, 'init'], commands })
+      const runBrokenCommand = runParser({ argv: [...argvPrefix, 'init'], commands, version })
 
       await expect(runBrokenCommand).rejects.toThrow(TypeError)
     })
@@ -79,7 +81,7 @@ describe('parser', () => {
         other: defineCommand({ args: [], handler: runOther, schema: emptyCommandSchema }),
       }
 
-      await runParser({ argv: [...argvPrefix, 'init'], commands })
+      await runParser({ argv: [...argvPrefix, 'init'], commands, version })
 
       expect(runOther).not.toHaveBeenCalled()
     })
@@ -88,7 +90,7 @@ describe('parser', () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
       const commands = { run: defineCommand({ args: ['ticket'], handler, schema: ticketSchema }) }
 
-      await runParser({ argv: [...argvPrefix, 'run', 'TASK-7'], commands })
+      await runParser({ argv: [...argvPrefix, 'run', 'TASK-7'], commands, version })
 
       expect(handler).toHaveBeenCalledWith({ ticket: 'TASK-7' })
     })
@@ -97,7 +99,7 @@ describe('parser', () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
       const commands = { run: defineCommand({ args: ['ticket'], handler, schema: ticketSchema }) }
 
-      await runParser({ argv: [...argvPrefix, 'run', '007'], commands })
+      await runParser({ argv: [...argvPrefix, 'run', '007'], commands, version })
 
       expect(handler).toHaveBeenCalledWith({ ticket: '007' })
     })
@@ -113,7 +115,7 @@ describe('parser', () => {
         }),
       }
 
-      await runParser({ argv: [...argvPrefix, 'doctor', 'agents'], commands })
+      await runParser({ argv: [...argvPrefix, 'doctor', 'agents'], commands, version })
 
       expect(handler).toHaveBeenCalledWith({ area: 'agents' })
     })
@@ -129,7 +131,7 @@ describe('parser', () => {
         }),
       }
 
-      await runParser({ argv: [...argvPrefix, 'doctor'], commands })
+      await runParser({ argv: [...argvPrefix, 'doctor'], commands, version })
 
       expect(handler).toHaveBeenCalledWith({})
     })
@@ -143,7 +145,7 @@ describe('parser', () => {
         }),
       }
 
-      const exitCode = await runParser({ argv: [...argvPrefix, 'doctor'], commands })
+      const exitCode = await runParser({ argv: [...argvPrefix, 'doctor'], commands, version })
 
       expect(exitCode).toBe(CliExitCode.Failure)
     })
@@ -157,6 +159,7 @@ describe('parser', () => {
       await runParser({
         argv: [...argvPrefix, 'show', 'TASK-7', '--json'],
         commands,
+        version,
       })
 
       expect(handler).toHaveBeenCalledWith({ json: true, ticket: 'TASK-7' })
@@ -168,7 +171,7 @@ describe('parser', () => {
         show: defineCommand({ args: ['ticket'], flags: showFlags, handler, schema: showSchema }),
       }
 
-      await runParser({ argv: [...argvPrefix, 'show', 'TASK-7'], commands })
+      await runParser({ argv: [...argvPrefix, 'show', 'TASK-7'], commands, version })
 
       expect(handler).toHaveBeenCalledWith({ json: false, ticket: 'TASK-7' })
     })
@@ -190,7 +193,7 @@ describe('parser', () => {
         }),
       }
 
-      const exitCode = await runParser({ argv: [...argvPrefix, ...words], commands })
+      const exitCode = await runParser({ argv: [...argvPrefix, ...words], commands, version })
 
       expect(exitCode).toBe(CliExitCode.Failure)
     })
@@ -204,7 +207,7 @@ describe('parser', () => {
         show: defineCommand({ args: ['ticket'], flags: showFlags, handler, schema: showSchema }),
       }
 
-      await runParser({ argv: [...argvPrefix, ...words], commands })
+      await runParser({ argv: [...argvPrefix, ...words], commands, version })
 
       expect(handler).not.toHaveBeenCalled()
     })
@@ -224,7 +227,7 @@ describe('parser', () => {
         }),
       }
 
-      await runParser({ argv: [...argvPrefix, 'show', 'TASK-7', ...flags], commands })
+      await runParser({ argv: [...argvPrefix, 'show', 'TASK-7', ...flags], commands, version })
 
       expect(logError).toHaveBeenNthCalledWith(1, message)
     })
@@ -242,7 +245,7 @@ describe('parser', () => {
         }),
       }
 
-      await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands })
+      await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands, version })
 
       expect(logError).toHaveBeenNthCalledWith(1, 'No such area.')
     })
@@ -258,7 +261,11 @@ describe('parser', () => {
         }),
       }
 
-      const exitCode = await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands })
+      const exitCode = await runParser({
+        argv: [...argvPrefix, 'doctor', 'nope'],
+        commands,
+        version,
+      })
 
       expect(exitCode).toBe(CliExitCode.Failure)
     })
@@ -275,7 +282,7 @@ describe('parser', () => {
         }),
       }
 
-      await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands })
+      await runParser({ argv: [...argvPrefix, 'doctor', 'nope'], commands, version })
 
       expect(handler).not.toHaveBeenCalled()
     })
@@ -283,7 +290,7 @@ describe('parser', () => {
     it('fails for a command it does not know', async () => {
       spyOn(console, 'info').mockReturnValueOnce()
 
-      const exitCode = await runParser({ argv: [...argvPrefix, 'nope'], commands: {} })
+      const exitCode = await runParser({ argv: [...argvPrefix, 'nope'], commands: {}, version })
 
       expect(exitCode).toBe(CliExitCode.Failure)
     })
@@ -291,7 +298,7 @@ describe('parser', () => {
     it('prints the help for a command it does not know', async () => {
       const print = spyOn(console, 'info').mockReturnValueOnce()
 
-      await runParser({ argv: [...argvPrefix, 'nope'], commands: {} })
+      await runParser({ argv: [...argvPrefix, 'nope'], commands: {}, version })
 
       expect(print).toHaveBeenCalledWith(expect.stringContaining('Usage:'))
     })
@@ -299,9 +306,29 @@ describe('parser', () => {
     it('succeeds for --help without running a handler', async () => {
       spyOn(console, 'info').mockReturnValueOnce()
 
-      const exitCode = await runParser({ argv: [...argvPrefix, '--help'], commands: {} })
+      const exitCode = await runParser({ argv: [...argvPrefix, '--help'], commands: {}, version })
 
       expect(exitCode).toBe(CliExitCode.Success)
+    })
+
+    it('succeeds for --version without running a handler', async () => {
+      spyOn(console, 'info').mockReturnValueOnce()
+
+      const exitCode = await runParser({
+        argv: [...argvPrefix, '--version'],
+        commands: {},
+        version,
+      })
+
+      expect(exitCode).toBe(CliExitCode.Success)
+    })
+
+    it('prints only the version for --version', async () => {
+      const print = spyOn(console, 'info').mockReturnValueOnce()
+
+      await runParser({ argv: [...argvPrefix, '--version'], commands: {}, version })
+
+      expect(print).toHaveBeenNthCalledWith(1, version)
     })
   })
 })

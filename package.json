@@ -7,7 +7,7 @@
   "author": "Dominik Spiertz",
   "type": "module",
   "scripts": {
-    "build:local": "NODE_ENV=development bun run build.ts",
+    "build:local": "bun run build.ts --local",
     "build:release": "bun run build.ts",
     "db:generate": "drizzle-kit generate",
     "lint": "biome check --error-on-warnings .",

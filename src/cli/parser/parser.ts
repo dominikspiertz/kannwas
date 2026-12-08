@@ -96,7 +96,7 @@ export const defineCommand =
     })
   }
 
-export async function runParser({ argv, commands }: RunParserInput): Promise<number> {
+export async function runParser({ argv, commands, version }: RunParserInput): Promise<number> {
   const cli = cac(appCommandName)
 
   for (const [name, registerCommand] of Object.entries(commands)) {
@@ -104,6 +104,8 @@ export async function runParser({ argv, commands }: RunParserInput): Promise<num
   }
 
   cli.help()
+  // cac's own version flag prints the platform beside the version; this prints the version alone
+  cli.option('--version', 'Display version number')
 
   const { options } = cli.parse(argv, { run: false })
 
@@ -118,6 +120,12 @@ export async function runParser({ argv, commands }: RunParserInput): Promise<num
   }
 
   if (options.help) {
+    return CliExitCode.Success
+  }
+
+  if (options.version) {
+    console.info(version)
+
     return CliExitCode.Success
   }
 

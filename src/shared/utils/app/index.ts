@@ -1,1 +1,1 @@
-export { appCommandName, appName } from './app'
+export { appCommandName, appName, appVersion } from './app'

@@ -48,4 +48,8 @@ export type CommandRegistration = (cli: CAC, name: string) => void
 export interface RunParserInput {
   argv: NonNullable<Parameters<CAC['parse']>[0]>
   commands: Record<string, CommandRegistration>
+  /**
+   * What `--version` prints.
+   */
+  version: string
 }

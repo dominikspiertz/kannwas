@@ -11,6 +11,7 @@ import {
 } from '../components/daemon'
 import { initCommand } from '../components/definition'
 import { doctorCommand, doctorCommandSchema } from '../components/doctor'
+import { appVersion } from '../shared/utils'
 import { defineCommand, emptyCommandSchema, runParser } from './parser'
 
 export const runCli = async () => {
@@ -79,5 +80,6 @@ export const runCli = async () => {
         schema: emptyCommandSchema,
       }),
     },
+    version: appVersion,
   })
 }
