@@ -40,6 +40,19 @@ describe('harness.errors', () => {
       )
     })
 
+    it('names the PATH for a binary without a slash that is not on it', () => {
+      const { message } = new HarnessUnavailableError({
+        binary: 'myclaude',
+        executable: 'claude',
+        harnessId: HarnessId.ClaudeCode,
+        problem: HarnessProblem.ExecutableMissing,
+      })
+
+      expect(message).toBe(
+        '"claude-code" needs the executable "claude", which its options.binary names "myclaude", but "myclaude" is not on your PATH.'
+      )
+    })
+
     it('names a harness the config does not list', () => {
       const { message } = new HarnessUnavailableError({
         harnessId: HarnessId.Opencode,

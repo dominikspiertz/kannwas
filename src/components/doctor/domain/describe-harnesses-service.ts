@@ -1,5 +1,5 @@
 import { Separator } from '../../../shared/utils'
-import { ExecutableState } from '../../harness'
+import { ExecutableState, isBinaryPath } from '../../harness'
 import type { HarnessLookup } from './describe-harnesses-service.types'
 import type { CheckResult } from './doctor.types'
 import { CheckState } from './doctor.types'
@@ -13,10 +13,16 @@ const describeFixLines = ({ harnessId, ...harnessLookup }: HarnessLookup) => {
     case ExecutableState.DrivenExecutableMissing: {
       const { binary, executable } = harnessLookup
 
+      if (!binary) {
+        return [
+          `Install "${executable}" and put it on your PATH, or point options.binary of ${harnessId} at the "${executable}" executable.`,
+        ]
+      }
+
       return [
-        binary
+        isBinaryPath(binary)
           ? `Point options.binary of ${harnessId} at the "${executable}" executable, which is not at "${binary}".`
-          : `Point options.binary of ${harnessId} at the "${executable}" executable, or install "${executable}" and put it on your PATH.`,
+          : `Put "${binary}" on your PATH, or point options.binary of ${harnessId} at the "${executable}" executable.`,
       ]
     }
     default:

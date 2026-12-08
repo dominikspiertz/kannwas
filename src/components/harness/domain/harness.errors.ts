@@ -1,6 +1,7 @@
 import type { AppErrorOptions } from '../../../shared/errors'
 import { AppError } from '../../../shared/errors'
 import { Separator } from '../../../shared/utils'
+import { isBinaryPath } from './binary-service'
 import type { ExecutableMissingHarness, UnavailableHarness } from './harness.types'
 import { HarnessProblem } from './harness.types'
 
@@ -23,9 +24,13 @@ export class HarnessUnavailableError extends AppError {
   }
 
   static describeExecutableMissing({ binary, executable, harnessId }: ExecutableMissingHarness) {
-    return binary
+    if (!binary) {
+      return `"${harnessId}" needs the executable "${executable}", but it is not installed or not on your PATH.`
+    }
+
+    return isBinaryPath(binary)
       ? `"${harnessId}" needs the executable "${executable}" at "${binary}", where its options.binary points, but no executable file is there.`
-      : `"${harnessId}" needs the executable "${executable}", but it is not installed or not on your PATH.`
+      : `"${harnessId}" needs the executable "${executable}", which its options.binary names "${binary}", but "${binary}" is not on your PATH.`
   }
 
   constructor(unavailableHarness: UnavailableHarness, options?: Pick<AppErrorOptions, 'cause'>) {

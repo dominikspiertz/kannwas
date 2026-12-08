@@ -98,8 +98,8 @@ export interface UnknownHarness {
 
 export interface ExecutableMissingHarness {
   /**
-   * Where options.binary of the harness says the executable is. Absent for a harness with no
-   * binary, whose executable is looked up on the PATH by its own name.
+   * The options.binary of the harness: a path with a slash, or a name looked up on the PATH. Absent
+   * for a harness with no binary, whose executable is looked up on the PATH by its own name.
    */
   binary?: string
   executable: string

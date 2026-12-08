@@ -43,7 +43,7 @@ describe('describe-harnesses-service', () => {
       ])
 
       expect(result).toMatchObject({
-        fix: 'Point options.binary of claude-code at the "claude" executable, or install "claude" and put it on your PATH.',
+        fix: 'Install "claude" and put it on your PATH, or point options.binary of claude-code at the "claude" executable.',
       })
     })
 
@@ -59,6 +59,21 @@ describe('describe-harnesses-service', () => {
 
       expect(result).toMatchObject({
         fix: 'Point options.binary of claude-code at the "claude" executable, which is not at "tools/claude".',
+      })
+    })
+
+    it('names the PATH for a binary without a slash that is not on it', () => {
+      const result = describeHarnesses([
+        {
+          binary: 'myclaude',
+          executable: 'claude',
+          harnessId: HarnessId.ClaudeCode,
+          state: ExecutableState.DrivenExecutableMissing,
+        },
+      ])
+
+      expect(result).toMatchObject({
+        fix: 'Put "myclaude" on your PATH, or point options.binary of claude-code at the "claude" executable.',
       })
     })
   })

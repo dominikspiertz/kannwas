@@ -1,3 +1,4 @@
+export { isBinaryPath } from './binary-service'
 export { findExecutables } from './executable-client'
 export type { FindExecutablesResult } from './executable-client.types'
 export { ExecutableState } from './executable-client.types'
