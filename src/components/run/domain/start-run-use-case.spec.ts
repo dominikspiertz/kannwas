@@ -90,18 +90,23 @@ describe('start-run-use-case', () => {
     let lostSignal: AbortSignal | undefined
     let runAgentSpy: ReturnType<typeof spyOn<typeof Agent, 'runAgent'>>
 
-    const startForTicket = (input: Partial<Parameters<typeof startRun>[1]> = {}) =>
-      startRun(db, {
-        config,
-        definition,
-        onJudgment: () => Promise.resolve(true),
-        pid,
-        projectDir,
-        prompt,
-        signal,
-        ticket,
-        ...input,
-      })
+    const createStartInput = (
+      input: Partial<Parameters<typeof startRun>[1]> = {}
+    ): Parameters<typeof startRun>[1] => ({
+      config,
+      definition,
+      onJudgment: () => Promise.resolve(true),
+      pid,
+      projectDir,
+      prompt,
+      signal,
+      ticket,
+      ...input,
+    })
+
+    // Async, so a run that cannot start rejects like one that fails.
+    const startForTicket = async (input: Partial<Parameters<typeof startRun>[1]> = {}) =>
+      await startRun(db, createStartInput(input)).execution
 
     const startStoppedForTicket = () => startForTicket({ signal: AbortSignal.abort() })
 
@@ -862,6 +867,14 @@ describe('start-run-use-case', () => {
             },
           })
         )
+      })
+
+      it('throws before it returns when the run cannot be written', () => {
+        db.$client.run('alter table run rename column harness to adapter')
+
+        const startInOldStore = () => startRun(db, createStartInput())
+
+        expect(startInOldStore).toThrow('table run has no column named harness')
       })
 
       it('refuses a stage whose agent file the definition does not hold', async () => {

@@ -278,6 +278,13 @@ describe('dispatch-tickets-use-case', () => {
       expect(onRunError).toHaveBeenCalledWith(new Error('The harness crashed.'), ticket)
     })
 
+    it('throws, instead of telling a start, when the run of a ticket cannot be written', () => {
+      db.$client.run('alter table run rename column harness to adapter')
+      createTicketInStage()
+
+      expect(dispatch).toThrow('table run has no column named harness')
+    })
+
     it('leaves the ticket of a run that threw errored', async () => {
       runAgentSpy.mockReset().mockRejectedValueOnce(new Error('The harness crashed.'))
       const ticket = createTicketInStage()

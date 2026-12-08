@@ -661,6 +661,36 @@ describe('run-daemon-use-case', () => {
           message: expect.stringContaining('failed: The harness crashed.'),
         })
       })
+
+      describe('when the store has a run table of an older binary', () => {
+        beforeEach(() => {
+          const store = openStore(projectDir)
+          store.$client.run('alter table run rename column harness to adapter')
+          closeStore(store)
+        })
+
+        it('tells that the run cannot be written', async () => {
+          useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+
+          await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+          expect(onNotice).toHaveBeenNthCalledWith(2, {
+            level: NoticeLevel.Error,
+            message:
+              'A tick failed: table run has no column named harness. The daemon keeps running and ticks again.',
+          })
+        })
+
+        it('tells it once over two ticks, and never that the agent started', async () => {
+          // The notice that it is ready, and the failure once.
+          const noticeCount = 2
+          useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+
+          await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+          expect(onNotice).not.toHaveBeenNthCalledWith(noticeCount + 1, expect.anything())
+        })
+      })
     })
 
     it('says that it is ready when a tick changed nothing', async () => {

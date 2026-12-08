@@ -34,8 +34,7 @@ export interface DispatchTicketsInput {
    */
   onRunClosed: (run: Run) => void
   /**
-   * Called with the error of a run that could not start or ended in a throw. The run row, when one
-   * was written, is closed as failed.
+   * Called with the error of a run that ended in a throw. The run row is closed as failed.
    */
   onRunError: (error: Error, ticket: Ticket) => void
   pid: number

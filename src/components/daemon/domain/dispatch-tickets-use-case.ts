@@ -24,13 +24,13 @@ const holdTicket = (store: Store, { id }: Ticket, { stageId }: Run) =>
 const watchRun = async (
   store: Store,
   { ticket, ...watchInput }: WatchRunInput,
-  runPromise: Promise<StartRunResult>
+  execution: StartRunResult['execution']
 ) => {
   const { board, cancel, cancelSignal, currentRuns, onRunClosed, onRunError, projectDir } =
     watchInput
 
   try {
-    const { run } = await runPromise
+    const { run } = await execution
 
     // A run a person cancelled leaves the ticket with them, and the board says so. A cancel that
     // came too late to stop the turn left a verdict, which stands. A run the daemon's stop cancelled
@@ -57,7 +57,8 @@ const watchRun = async (
   }
 }
 
-// The run is not awaited: its lease is written by now, and it goes on in the current runs.
+// The run is not awaited: its lease is written by now, and it goes on in the current runs. A run that
+// cannot be written throws here, before the ticket counts as started.
 const startTicketRun = (
   store: Store,
   ticket: Ticket,
@@ -73,7 +74,7 @@ const startTicketRun = (
   }: DispatchTicketsInput
 ) => {
   const cancelController = new AbortController()
-  const runPromise = startRun(store, {
+  const { execution } = startRun(store, {
     config,
     definition,
     onJudgment: async judgedRun => await routeTicketOnBoard({ ...judgedRun, board, projectDir }),
@@ -99,7 +100,7 @@ const startTicketRun = (
         projectDir,
         ticket,
       },
-      runPromise
+      execution
     ),
   })
 }
@@ -108,7 +109,8 @@ const startTicketRun = (
  * Starts the agent of every ticket that stands in a stage with one and may run, up to the number of
  * runs the policy allows at once. A run is not awaited: it is put in the current runs and goes on while
  * the tick ends, so a long run never holds up the next tick. The lease of a run is written before
- * this returns, so the same ticket cannot start twice.
+ * this returns, so the same ticket cannot start twice. A run that cannot be written, such as in a
+ * store of an older schema, throws, so the tick fails and no ticket is told as started.
  */
 export const dispatchTickets = (
   store: Store,

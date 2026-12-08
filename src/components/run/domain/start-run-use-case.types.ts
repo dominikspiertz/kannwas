@@ -40,9 +40,16 @@ export interface StartRunInput {
   ticket: Ticket
 }
 
-export interface StartRunResult {
+export interface ExecuteRunResult {
   message: string
   run: Run
+}
+
+export interface StartRunResult {
+  /**
+   * Settles when the agent is done and the run is closed. It rejects when the run closed as failed.
+   */
+  execution: Promise<ExecuteRunResult>
 }
 
 export interface OpenRunInput extends Pick<Run, 'definitionHash' | 'stageId' | 'ticketId'> {

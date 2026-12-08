@@ -18,6 +18,7 @@ import { settleRun } from './settle-run-use-case'
 import type {
   ConcludeTurnInput,
   ExecuteRunInput,
+  ExecuteRunResult,
   JudgeTurnInput,
   OpenRunInput,
   RequireStopReasonInput,
@@ -122,7 +123,7 @@ const concludeTurn = async (
 const executeRun = async (
   store: Store,
   { agent, config, projectDir, prompts, run, signal, ttl, ...turnInput }: ExecuteRunInput
-) => {
+): Promise<ExecuteRunResult> => {
   const leaseLossController = new AbortController()
   const timeoutSignal = AbortSignal.timeout(
     convertDurationToMs(agent.timeout ?? config.policy.runs.timeout)
@@ -185,16 +186,18 @@ const executeRun = async (
 
 /**
  * Runs the agent of the stage a ticket stands in, once, under the definition the caller holds. The
- * caller has read the ticket and parsed the config. The run row and the lease are written first.
- * When the work turn ends on its own, the agent is asked for its verdict in a fixed follow-up of
- * the same session; the verdict is judged, handed to `onJudgment` and only then stored, so the
- * board is written before the store. A missing or invalid verdict leaves the run halted, any
- * other stop halts it too, and a throw closes it as failed. The lease is released in every case.
+ * caller has read the ticket and parsed the config. The run row and the lease are written before
+ * this returns, and a failure to write them is thrown here, so the caller knows no run started. The
+ * agent then works in `execution`. When the work turn ends on its own, the agent is asked for its
+ * verdict in a fixed follow-up of the same session; the verdict is judged, handed to `onJudgment`
+ * and only then stored, so the board is written before the store. A missing or invalid verdict
+ * leaves the run halted, any other stop halts it too, and a throw closes it as failed. The lease is
+ * released in every case.
  */
-export const startRun = async (
+export const startRun = (
   store: Store,
   { config, definition, onJudgment, pid, projectDir, prompt, signal, ticket }: StartRunInput
-): Promise<StartRunResult> => {
+): StartRunResult => {
   const stageAgentResult = findStageAgent({ ...definition, config }, ticket.stageId)
 
   if (stageAgentResult.state !== StageAgentState.Found) {
@@ -218,20 +221,22 @@ export const startRun = async (
     ttl,
   })
 
-  return await executeRun(store, {
-    agent,
-    agentName: agent.name,
-    config,
-    onJudgment,
-    projectDir,
-    // The work, then the fixed request for the verdict, in the same session.
-    prompts: [
-      [systemPrompt, agentPrompt, prompt].filter(Boolean).join(Separator.BlankLine),
-      createVerdictPrompt({ stageId: ticket.stageId, stages: config.stages }),
-    ],
-    run,
-    signal,
-    ticket,
-    ttl,
-  })
+  return {
+    execution: executeRun(store, {
+      agent,
+      agentName: agent.name,
+      config,
+      onJudgment,
+      projectDir,
+      // The work, then the fixed request for the verdict, in the same session.
+      prompts: [
+        [systemPrompt, agentPrompt, prompt].filter(Boolean).join(Separator.BlankLine),
+        createVerdictPrompt({ stageId: ticket.stageId, stages: config.stages }),
+      ],
+      run,
+      signal,
+      ticket,
+      ttl,
+    }),
+  }
 }
