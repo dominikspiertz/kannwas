@@ -75,6 +75,20 @@ describe('parse-agent-service', () => {
       })
     })
 
+    it.each([
+      ['an unknown harness', 'codex'],
+      ['a missing harness', undefined],
+    ])('names the harnesses for %s', (_, harness) => {
+      const result = parseAgentFile(renderTestAgentFile({ ...createTestAgent(), harness }))
+
+      expect(result).toMatchObject({
+        issues: [
+          { message: 'Expected one of the harnesses: claude-code, opencode', path: 'harness' },
+        ],
+        state: AgentFileState.Invalid,
+      })
+    })
+
     it('reports a key the schema does not know as invalid', () => {
       const result = parseAgentFile(renderTestAgentFile({ ...createTestAgent(), stage: 'verify' }))
       expect(result.state).toBe(AgentFileState.Invalid)

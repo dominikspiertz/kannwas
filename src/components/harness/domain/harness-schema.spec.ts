@@ -55,6 +55,22 @@ describe('harness-schema', () => {
       expect(success).toBe(false)
     })
 
+    it.each([
+      ['an unknown id', { id: 'codex' }],
+      ['a missing id', {}],
+    ])('names the harnesses for %s', (_, harness) => {
+      const { error } = harnessSchema.safeParse(harness)
+
+      expect(error?.issues).toMatchObject([
+        { message: 'Expected one of the harnesses: claude-code, opencode', path: ['id'] },
+      ])
+    })
+
+    it('keeps the text of zod for a harness that is not a mapping', () => {
+      const { error } = harnessSchema.safeParse('claude-code')
+      expect(error?.issues).toMatchObject([{ code: 'invalid_type', expected: 'object' }])
+    })
+
     it('publishes forwardEnv as a switch on both harnesses', () => {
       const published = z.toJSONSchema(harnessSchema, { io: 'input' })
 

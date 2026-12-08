@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { appName, durationSchema } from '../../../shared/utils'
-import { HarnessId } from '../../harness'
+import { harnessIdSchema } from '../../harness'
 import { AgentWorkspace } from './agent.types'
 
 export const agentSchema = z.strictObject({
-  harness: z.enum(HarnessId).describe('The harness that runs this agent.'),
+  harness: harnessIdSchema.describe('The harness that runs this agent.'),
   id: z.string().min(1).describe('The key a stage names in config.yaml. Stored as run.agent.'),
   maxTurns: z.int().min(1).optional().describe('Overrides policy.runs.maxTurns.'),
   model: z.string().min(1).describe('Never defaulted: it is the expensive choice.'),

@@ -1,5 +1,12 @@
 import { z } from 'zod'
+import { Separator } from '../../../shared/utils'
 import { HarnessId } from './harness.types'
+
+/**
+ * The one text for an id that names no harness, in the config and in an agent file alike: the
+ * key is the path in front of it.
+ */
+const harnessIdMessage = `Expected one of the harnesses: ${Object.values(HarnessId).join(Separator.Comma)}`
 
 /**
  * The options every harness takes for its environment: whether the whole environment of the daemon
@@ -47,9 +54,16 @@ const opencodeHarnessSchema = z.strictObject({
 })
 
 /**
+ * The id of a harness, as an agent file names it.
+ */
+export const harnessIdSchema = z.enum(HarnessId, { error: harnessIdMessage })
+
+/**
  * One harness under harnesses in the config, told apart by its id.
  */
-export const harnessSchema = z.discriminatedUnion('id', [
-  claudeCodeHarnessSchema,
-  opencodeHarnessSchema,
-])
+export const harnessSchema = z.discriminatedUnion(
+  'id',
+  [claudeCodeHarnessSchema, opencodeHarnessSchema],
+  // the union reports an id it cannot match; every other issue keeps the text of zod
+  { error: ({ code }) => (code === 'invalid_union' ? harnessIdMessage : undefined) }
+)
