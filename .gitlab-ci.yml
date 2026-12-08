@@ -1,2 +1,4 @@
 include:
   - component: $CI_SERVER_FQDN/platform/ci-components/bun@main
+    inputs:
+      release_assets_path: dist
