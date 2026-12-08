@@ -2,7 +2,7 @@ import type { Daemon, Store } from '../../../db'
 import { closeStore, migrateStore } from '../../../db'
 import { convertDurationToMs, convertToError } from '../../../shared/utils'
 import { requireBoardByName } from '../../board'
-import { AdoptionState, loadConfig } from '../../definition'
+import { loadConfig } from '../../definition'
 import { sweepAbandonedLeases } from '../../run'
 import { releaseDaemon } from '../data-access'
 import { acquireDaemonLock } from './acquire-daemon-lock-use-case'
@@ -28,6 +28,7 @@ import {
   createRunErrorNotice,
   createTickErrorNotices,
   createTickNotices,
+  describeRefusal,
 } from './tick-notice-service'
 
 const msLockGrace = 30_000
@@ -43,18 +44,18 @@ const runTickAndCaptureOutcome = async (
   store: Store,
   { ttl, ...input }: RunTickAndCaptureOutcomeInput,
   onNotice: RunDaemonInput['onNotice'],
-  { adoptionState, errorMessage }: TickOutcome
+  { errorMessage, refusalReason }: TickOutcome
 ): Promise<TickOutcome> => {
   try {
     renewDaemonLock(store, { now: input.now, pid: input.pid, ttl })
 
     const runTickResult = await runTick(store, input)
 
-    for (const notice of createTickNotices(runTickResult, adoptionState)) {
+    for (const notice of createTickNotices(runTickResult, refusalReason)) {
       onNotice(notice)
     }
 
-    return { adoptionState: runTickResult.adoption.state }
+    return { refusalReason: describeRefusal(runTickResult.adoption) }
   } catch (error) {
     if (
       error instanceof DaemonUnavailableError &&
@@ -69,7 +70,7 @@ const runTickAndCaptureOutcome = async (
       onNotice(notice)
     }
 
-    return { adoptionState, errorMessage: tickError.message }
+    return { errorMessage: tickError.message, refusalReason }
   }
 }
 
@@ -134,7 +135,7 @@ export const runDaemon = async ({
   const ttl = tickInterval + msLockGrace
   const currentRuns: CurrentRuns = new Map()
   const runController = new AbortController()
-  let previousOutcome: TickOutcome = { adoptionState: AdoptionState.Unchanged }
+  let previousOutcome: TickOutcome = {}
   let nextTickAt = Date.now()
 
   try {

@@ -1,6 +1,5 @@
 import type { Daemon } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
-import type { AdoptConfigResult } from '../../definition'
 import type { DaemonLockInput } from './daemon.types'
 import type { RunTickInput } from './run-tick-use-case.types'
 import type { Notice } from './tick-notice-service.types'
@@ -22,13 +21,13 @@ export interface RunDaemonInput {
 }
 
 /**
- * What a tick leaves for the next one to compare itself with: the state of the adoption, which a
- * tick that failed carries over from the one before, and the message of the failure when the tick
- * failed.
+ * What a tick leaves for the next one to compare itself with: the reason the definition was refused
+ * when it was, which a tick that failed carries over from the one before, and the message of the
+ * failure when the tick failed.
  */
 export interface TickOutcome {
-  adoptionState: AdoptConfigResult['state']
   errorMessage?: string
+  refusalReason?: string
 }
 
 export interface AlreadyRunningDaemon {

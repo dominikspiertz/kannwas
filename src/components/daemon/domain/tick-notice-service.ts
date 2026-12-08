@@ -15,7 +15,7 @@ const hashLength = 8
 
 const createAdoptionNotices = (
   adoption: AdoptConfigResult,
-  previousAdoptionState: AdoptConfigResult['state']
+  previousRefusalReason?: TickOutcome['refusalReason']
 ): Notice[] => {
   if (adoption.state === AdoptionState.Adopted) {
     const hash = adoption.definition.hash.slice(0, hashLength)
@@ -23,20 +23,13 @@ const createAdoptionNotices = (
     return [{ level: NoticeLevel.Info, message: `Adopted a new definition (${hash}).` }]
   }
 
-  if (adoption.state === previousAdoptionState) {
+  const refusalReason = describeRefusal(adoption)
+
+  if (refusalReason === undefined || refusalReason === previousRefusalReason) {
     return []
   }
 
-  if (
-    adoption.state === AdoptionState.AgentsRefused ||
-    adoption.state === AdoptionState.ConfigRefused
-  ) {
-    const reason = AdoptionRefusedError.describe(adoption)
-
-    return [{ level: NoticeLevel.Warn, message: `Kept the current definition. ${reason}` }]
-  }
-
-  return []
+  return [{ level: NoticeLevel.Warn, message: `Kept the current definition. ${refusalReason}` }]
 }
 
 const createCommandNotice = ({ command, error, ticket }: ExecutedCommand): Notice => {
@@ -56,15 +49,24 @@ const createCommandNotice = ({ command, error, ticket }: ExecutedCommand): Notic
 }
 
 /**
+ * The reason a tick kept the current definition, when it refused a new one. The daemon keeps it for
+ * the next tick to compare itself with.
+ */
+export const describeRefusal = (adoption: AdoptConfigResult): string | undefined =>
+  adoption.state === AdoptionState.AgentsRefused || adoption.state === AdoptionState.ConfigRefused
+    ? AdoptionRefusedError.describe(adoption)
+    : undefined
+
+/**
  * What a person running the daemon should read about a tick. A refusal of the definition repeats on
- * every tick until a file is fixed, so it is told once: only when the state differs from the one of
+ * every tick until a file is fixed, so it is told once: only when its reason differs from the one of
  * the tick before.
  */
 export const createTickNotices = (
   { adoption, executeCommandsResult, dispatch, strandedRuns }: RunTickResult,
-  previousAdoptionState: AdoptConfigResult['state']
+  previousRefusalReason?: TickOutcome['refusalReason']
 ): Notice[] => [
-  ...createAdoptionNotices(adoption, previousAdoptionState),
+  ...createAdoptionNotices(adoption, previousRefusalReason),
   ...strandedRuns.map(({ id }) => ({
     level: NoticeLevel.Warn,
     message: `Run ${id} had no lease any more. It is closed as stranded.`,

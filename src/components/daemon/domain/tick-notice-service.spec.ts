@@ -15,6 +15,7 @@ import {
   createRunErrorNotice,
   createTickErrorNotices,
   createTickNotices,
+  describeRefusal,
 } from './tick-notice-service'
 import { NoticeLevel } from './tick-notice-service.types'
 
@@ -38,7 +39,7 @@ const createTickResult = (overrides: Partial<RunTickResult> = {}): RunTickResult
 describe('tick-notice-service', () => {
   describe('createTickNotices', () => {
     it('says nothing about a quiet tick', () => {
-      const notices = createTickNotices(createTickResult(), AdoptionState.Unchanged)
+      const notices = createTickNotices(createTickResult())
       expect(notices).toEqual([])
     })
 
@@ -47,8 +48,7 @@ describe('tick-notice-service', () => {
       const command = createTestCommand({ verb: CommandVerb.Run })
 
       const notices = createTickNotices(
-        createTickResult({ executeCommandsResult: [{ command, error: undefined, ticket }] }),
-        AdoptionState.Unchanged
+        createTickResult({ executeCommandsResult: [{ command, error: undefined, ticket }] })
       )
 
       expect(notices).toEqual([{ level: NoticeLevel.Info, message: 'Cleared TASK-1 to run.' }])
@@ -59,8 +59,7 @@ describe('tick-notice-service', () => {
       const command = createTestCommand({ verb: CommandVerb.Cancel })
 
       const notices = createTickNotices(
-        createTickResult({ executeCommandsResult: [{ command, error: undefined, ticket }] }),
-        AdoptionState.Unchanged
+        createTickResult({ executeCommandsResult: [{ command, error: undefined, ticket }] })
       )
 
       expect(notices).toEqual([
@@ -78,8 +77,7 @@ describe('tick-notice-service', () => {
       const notices = createTickNotices(
         createTickResult({
           executeCommandsResult: [{ command, error: 'No run works on it.', ticket }],
-        }),
-        AdoptionState.Unchanged
+        })
       )
 
       expect(notices).toEqual([
@@ -93,8 +91,7 @@ describe('tick-notice-service', () => {
       const notices = createTickNotices(
         createTickResult({
           executeCommandsResult: [{ command, error: 'It names no ticket.', ticket: undefined }],
-        }),
-        AdoptionState.Unchanged
+        })
       )
 
       expect(notices).toEqual([
@@ -106,8 +103,7 @@ describe('tick-notice-service', () => {
       const definition = createTestDefinition({ hash: '1'.repeat(hashLength) })
 
       const notices = createTickNotices(
-        createTickResult({ adoption: { config, definition, state: AdoptionState.Adopted } }),
-        AdoptionState.Adopted
+        createTickResult({ adoption: { config, definition, state: AdoptionState.Adopted } })
       )
 
       expect(notices).toEqual([
@@ -121,7 +117,7 @@ describe('tick-notice-service', () => {
         unusableConfig: { state: ConfigState.Empty },
       }
 
-      const notices = createTickNotices(createTickResult({ adoption }), AdoptionState.Unchanged)
+      const notices = createTickNotices(createTickResult({ adoption }))
 
       expect(notices).toEqual([
         {
@@ -138,7 +134,10 @@ describe('tick-notice-service', () => {
         unusableConfig: { state: ConfigState.Empty },
       }
 
-      const notices = createTickNotices(createTickResult({ adoption }), AdoptionState.ConfigRefused)
+      const notices = createTickNotices(
+        createTickResult({ adoption }),
+        'The config file is empty. Add your board and stages, or run "kannwas init" in a new project.'
+      )
 
       expect(notices).toEqual([])
     })
@@ -149,7 +148,27 @@ describe('tick-notice-service', () => {
         state: AdoptionState.AgentsRefused,
       }
 
-      const notices = createTickNotices(createTickResult({ adoption }), AdoptionState.Unchanged)
+      const notices = createTickNotices(createTickResult({ adoption }))
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Warn,
+          message:
+            'Kept the current definition. The agent files cannot be used: agent implementer has no file with that id.',
+        },
+      ])
+    })
+
+    it('says a refusal of the same kind again when its reason differs from the one told', () => {
+      const adoption: AdoptConfigResult = {
+        problems: [{ agent: 'implementer', problem: 'missing' }],
+        state: AdoptionState.AgentsRefused,
+      }
+
+      const notices = createTickNotices(
+        createTickResult({ adoption }),
+        'The agent files cannot be used: agent reviewer has no file with that id.'
+      )
 
       expect(notices).toEqual([
         {
@@ -161,17 +180,14 @@ describe('tick-notice-service', () => {
     })
 
     it('says that the definition is current again without telling it', () => {
-      const notices = createTickNotices(createTickResult(), AdoptionState.ConfigRefused)
+      const notices = createTickNotices(createTickResult(), 'The config file is empty.')
       expect(notices).toEqual([])
     })
 
     it('says which run was closed as stranded', () => {
       const strandedRun = createTestRun({ id: 'run-1' })
 
-      const notices = createTickNotices(
-        createTickResult({ strandedRuns: [strandedRun] }),
-        AdoptionState.Unchanged
-      )
+      const notices = createTickNotices(createTickResult({ strandedRuns: [strandedRun] }))
 
       expect(notices).toEqual([
         {
@@ -185,8 +201,7 @@ describe('tick-notice-service', () => {
       const ticket = createTestTicket({ externalId: 'TASK-1' })
 
       const notices = createTickNotices(
-        createTickResult({ dispatch: { stalledTickets: [], startedTickets: [ticket] } }),
-        AdoptionState.Unchanged
+        createTickResult({ dispatch: { stalledTickets: [], startedTickets: [ticket] } })
       )
 
       expect(notices).toEqual([
@@ -198,8 +213,7 @@ describe('tick-notice-service', () => {
       const ticket = createTestTicket({ externalId: 'TASK-2', failureCount: 3 })
 
       const notices = createTickNotices(
-        createTickResult({ dispatch: { stalledTickets: [ticket], startedTickets: [] } }),
-        AdoptionState.Unchanged
+        createTickResult({ dispatch: { stalledTickets: [ticket], startedTickets: [] } })
       )
 
       expect(notices).toEqual([
@@ -209,6 +223,24 @@ describe('tick-notice-service', () => {
             'TASK-2 is stalled: it failed 3 runs in a row. Nothing runs on it until a person clears it.',
         },
       ])
+    })
+  })
+
+  describe('describeRefusal', () => {
+    it('gives no reason for a definition that was not refused', () => {
+      const refusalReason = describeRefusal(createTickResult().adoption)
+      expect(refusalReason).toBeUndefined()
+    })
+
+    it('gives the reason of a refusal', () => {
+      const refusalReason = describeRefusal({
+        state: AdoptionState.ConfigRefused,
+        unusableConfig: { state: ConfigState.Empty },
+      })
+
+      expect(refusalReason).toBe(
+        'The config file is empty. Add your board and stages, or run "kannwas init" in a new project.'
+      )
     })
   })
 

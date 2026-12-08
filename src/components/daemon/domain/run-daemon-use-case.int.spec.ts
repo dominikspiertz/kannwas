@@ -16,7 +16,11 @@ import {
   InvalidConfigError,
   initProject,
 } from '../../definition'
-import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
+import {
+  createTestAgent,
+  createTestAgentFile,
+  renderTestAgentFile,
+} from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import * as Harness from '../../harness'
 import { HarnessId } from '../../harness'
@@ -659,6 +663,43 @@ describe('run-daemon-use-case', () => {
         expect(onNotice).toHaveBeenCalledWith({
           level: NoticeLevel.Error,
           message: expect.stringContaining('failed: The harness crashed.'),
+        })
+      })
+
+      describe('when the agent file has one problem, then another', () => {
+        const agentFilePath = () => `${resolveAgentsDir(projectDir)}/${agent.id}.md`
+
+        beforeEach(async () => {
+          await Bun.write(agentFilePath(), renderTestAgentFile({ ...agent, timeout: 60 }))
+          const board = createBoard()
+          spyOn(board, 'snapshot')
+            .mockImplementationOnce(async () => {
+              await Bun.write(agentFilePath(), renderTestAgentFile({ ...agent, harness: 'codex' }))
+
+              return []
+            })
+            .mockImplementationOnce(() => stopAfterThisTick())
+          useBoard(board)
+        })
+
+        it('tells the first problem', async () => {
+          await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+          expect(onNotice).toHaveBeenNthCalledWith(2, {
+            level: NoticeLevel.Warn,
+            message: `Kept the current definition. The agent files cannot be used: ${agent.id}.md is not a valid agent file (timeout: Invalid input: expected string, received number).`,
+          })
+        })
+
+        it('tells the second problem', async () => {
+          // The notice that it is ready, the first problem, and the second.
+          const noticeCount = 3
+          await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+          expect(onNotice).toHaveBeenNthCalledWith(noticeCount, {
+            level: NoticeLevel.Warn,
+            message: `Kept the current definition. The agent files cannot be used: ${agent.id}.md is not a valid agent file (harness: Expected one of the harnesses: claude-code, opencode).`,
+          })
         })
       })
 
