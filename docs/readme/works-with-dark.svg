@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-labelledby="title desc">
+  <title id="title">What Kannwas works with</title>
+  <desc id="desc">Kannwas in the middle: the daemon, a plain program with no AI that works in ticks. Around it, what you already have and keep. Your board: Backlog.md today, Jira next, other remote boards later. Your harnesses: Claude Code and opencode today, Codex next, more through ACP soon. Your people: solo developers and teams, working through your repo or board, with a person keeping the last word. Your repo and tools: your code and checks, your CLAUDE.md, AGENTS.md and skills, your MCP servers, kept as they are.</desc>
+  <style>
+    text { font-family: Poppins, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ink { fill: #F2F2F2; }
+    .muted { fill: #969696; }
+    .red-text { fill: #FF8B8A; }
+    .caps { font-size: 10.5px; font-weight: 600; letter-spacing: 1.3px; }
+    .person { fill: url(#stripes); stroke: #333333; stroke-width: 1.5; }
+    .agent { fill: #1A1A1A; stroke: #FF5E5C; stroke-width: 1.75; }
+    .panel { fill: #1A1A1A; stroke: #333333; stroke-width: 1.5; }
+    .chip { fill: #141414; stroke: #333333; stroke-width: 1.25; }
+    .stripe-bg { fill: #141414; }
+    .stripe { stroke: #222222; stroke-width: 6; }
+    .flow { fill: none; stroke: #808080; stroke-width: 1.75; stroke-linecap: round; }
+    .trace { fill: none; stroke: #FF5E5C; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .node { fill: #FF5E5C; }
+    .node-ring { fill: #0d1117; stroke: #FF5E5C; stroke-width: 1.75; }
+    .head { fill: #808080; }
+    .head-red { fill: #FF5E5C; }
+    .pill { fill: #FF312E; }
+    .pill-text { fill: #FFFFFF; font-size: 10.5px; font-weight: 600; }
+    .can-outline { fill: none; stroke: #FF5E5C; stroke-width: 1.75; }
+    .can-band { fill: none; stroke: #7a2f2d; stroke-width: 1.25; }
+    .s-top1 { stop-color: #5c2523; }
+    .s-top2 { stop-color: #3a1a19; }
+    .s-body1 { stop-color: #2a2a2a; }
+    .s-body2 { stop-color: #1f1f1f; }
+    .s-body3 { stop-color: #141414; }
+  </style>
+  <style>
+    .pill-next { fill: none; stroke: #FF5E5C; stroke-width: 1.5; }
+    .pill-later { fill: none; stroke: #808080; stroke-width: 1.5; }
+    .pill-next-text { fill: #FF8B8A; font-size: 10.5px; font-weight: 600; }
+    .pill-later-text { fill: #969696; font-size: 10.5px; font-weight: 600; }
+  </style>
+  <defs>
+    <pattern id="stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="stripe-bg" width="12" height="12"/>
+      <line class="stripe" x1="0" y1="0" x2="0" y2="12"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-red" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <linearGradient id="can-body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" class="s-body2"/>
+      <stop offset="0.35" class="s-body1"/>
+      <stop offset="1" class="s-body3"/>
+    </linearGradient>
+    <linearGradient id="can-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" class="s-top1"/>
+      <stop offset="1" class="s-top2"/>
+    </linearGradient>
+  </defs>
+
+  <rect class="panel" x="20" y="20" width="320" height="190" rx="14"/>
+  <text class="red-text caps" x="42" y="52">YOUR BOARD</text>
+  <text class="muted" x="42" y="72" font-size="12">where the tickets live</text>
+  <text class="ink" x="42" y="108" font-size="14" font-weight="600">Backlog.md<tspan class="muted" font-size="12" font-weight="400">  local Markdown</tspan></text>
+  <rect class="pill" x="262" y="93" width="56" height="20" rx="10"/>
+  <text class="pill-text" x="290" y="107" text-anchor="middle">today</text>
+  <text class="ink" x="42" y="142" font-size="14" font-weight="600">Jira<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <rect class="pill-next" x="262" y="127" width="56" height="20" rx="10"/>
+  <text class="pill-next-text" x="290" y="141" text-anchor="middle">next</text>
+  <text class="ink" x="42" y="176" font-size="14" font-weight="600">Other remote boards<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <rect class="pill-later" x="262" y="161" width="56" height="20" rx="10"/>
+  <text class="pill-later-text" x="290" y="175" text-anchor="middle">later</text>
+  <rect class="panel" x="620" y="20" width="320" height="190" rx="14"/>
+  <text class="red-text caps" x="642" y="52">YOUR HARNESSES</text>
+  <text class="muted" x="642" y="72" font-size="12">the programs that run your agents</text>
+  <text class="ink" x="642" y="108" font-size="14" font-weight="600">Claude Code<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <rect class="pill" x="862" y="93" width="56" height="20" rx="10"/>
+  <text class="pill-text" x="890" y="107" text-anchor="middle">today</text>
+  <text class="ink" x="642" y="135" font-size="14" font-weight="600">opencode<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <rect class="pill" x="862" y="120" width="56" height="20" rx="10"/>
+  <text class="pill-text" x="890" y="134" text-anchor="middle">today</text>
+  <text class="ink" x="642" y="162" font-size="14" font-weight="600">Codex<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <rect class="pill-next" x="862" y="147" width="56" height="20" rx="10"/>
+  <text class="pill-next-text" x="890" y="161" text-anchor="middle">next</text>
+  <text class="ink" x="642" y="189" font-size="14" font-weight="600">More through ACP<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <rect class="pill-next" x="862" y="174" width="56" height="20" rx="10"/>
+  <text class="pill-next-text" x="890" y="188" text-anchor="middle">next</text>
+  <rect class="panel" x="20" y="230" width="320" height="190" rx="14"/>
+  <text class="red-text caps" x="42" y="262">YOUR PEOPLE</text>
+  <text class="muted" x="42" y="282" font-size="12">who it serves</text>
+  <text class="ink" x="42" y="318" font-size="14" font-weight="600">Solo developers<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <text class="ink" x="42" y="352" font-size="14" font-weight="600">Teams, through your repo or board<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <text class="ink" x="42" y="386" font-size="14" font-weight="600">A person has the last word<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <rect class="panel" x="620" y="230" width="320" height="190" rx="14"/>
+  <text class="red-text caps" x="642" y="262">YOUR REPO AND TOOLS</text>
+  <text class="muted" x="642" y="282" font-size="12">kept as they are</text>
+  <text class="ink" x="642" y="318" font-size="14" font-weight="600">Your code and your checks<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <text class="ink" x="642" y="352" font-size="14" font-weight="600">CLAUDE.md, AGENTS.md, skills<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+  <text class="ink" x="642" y="386" font-size="14" font-weight="600">Your MCP servers<tspan class="muted" font-size="12" font-weight="400"></tspan></text>
+
+  <!-- traces into the middle -->
+  <path class="trace" d="M340 115 H360 V196 H378"/>
+  <path class="trace" d="M340 325 H360 V244 H378"/>
+  <path class="trace" d="M620 115 H600 V196 H582"/>
+  <path class="trace" d="M620 325 H600 V244 H582"/>
+  <circle class="node-ring" cx="340" cy="115" r="4"/>
+  <circle class="node-ring" cx="340" cy="325" r="4"/>
+  <circle class="node-ring" cx="620" cy="115" r="4"/>
+  <circle class="node-ring" cx="620" cy="325" r="4"/>
+
+  <rect class="agent" x="380" y="150" width="200" height="140" rx="16"/>
+  <circle class="node" cx="380" cy="196" r="4"/>
+  <circle class="node" cx="380" cy="244" r="4"/>
+  <circle class="node" cx="580" cy="196" r="4"/>
+  <circle class="node" cx="580" cy="244" r="4"/>
+  <text class="ink" x="480" y="200" font-size="26" font-weight="700" text-anchor="middle">kannwas</text>
+  <text class="red-text mono" x="480" y="228" font-size="12" font-weight="700" text-anchor="middle">the daemon</text>
+  <text class="muted" x="480" y="250" font-size="11.5" text-anchor="middle">a plain program, no AI,</text>
+  <text class="muted" x="480" y="267" font-size="11.5" text-anchor="middle">working in ticks</text>
+</svg>

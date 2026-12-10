@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="230" viewBox="0 0 960 230" role="img" aria-labelledby="title desc">
+  <title id="title">The definition loop</title>
+  <desc id="desc">Four steps in a loop. One: edit an agent file, config.yaml or the system prompt every agent gets. Two: the daemon adopts the change and stores it as a new definition under its hash. Three: every run records the hash of its definition. Four: compare with kannwas stats and the definition flag, then change again.</desc>
+  <style>
+    text { font-family: Poppins, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ink { fill: #1A1A1A; }
+    .muted { fill: #666666; }
+    .red-text { fill: #CC0300; }
+    .caps { font-size: 10.5px; font-weight: 600; letter-spacing: 1.3px; }
+    .person { fill: url(#stripes); stroke: #E5E5E5; stroke-width: 1.5; }
+    .agent { fill: #FFFFFF; stroke: #FF312E; stroke-width: 1.75; }
+    .panel { fill: #FAFAFA; stroke: #E5E5E5; stroke-width: 1.5; }
+    .chip { fill: #FFFFFF; stroke: #E5E5E5; stroke-width: 1.25; }
+    .stripe-bg { fill: #FAFAFA; }
+    .stripe { stroke: #EDEDED; stroke-width: 6; }
+    .flow { fill: none; stroke: #808080; stroke-width: 1.75; stroke-linecap: round; }
+    .trace { fill: none; stroke: #FF312E; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .node { fill: #FF312E; }
+    .node-ring { fill: #FFFFFF; stroke: #FF312E; stroke-width: 1.75; }
+    .head { fill: #808080; }
+    .head-red { fill: #FF312E; }
+    .pill { fill: #FF312E; }
+    .pill-text { fill: #FFFFFF; font-size: 10.5px; font-weight: 600; }
+    .can-outline { fill: none; stroke: #FF312E; stroke-width: 1.75; }
+    .can-band { fill: none; stroke: #FFB9B8; stroke-width: 1.25; }
+    .s-top1 { stop-color: #FFFFFF; }
+    .s-top2 { stop-color: #FFE6E5; }
+    .s-body1 { stop-color: #FFFFFF; }
+    .s-body2 { stop-color: #F5F5F5; }
+    .s-body3 { stop-color: #E5E5E5; }
+  </style>
+  <defs>
+    <pattern id="stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="stripe-bg" width="12" height="12"/>
+      <line class="stripe" x1="0" y1="0" x2="0" y2="12"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-red" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <linearGradient id="can-body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" class="s-body2"/>
+      <stop offset="0.35" class="s-body1"/>
+      <stop offset="1" class="s-body3"/>
+    </linearGradient>
+    <linearGradient id="can-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" class="s-top1"/>
+      <stop offset="1" class="s-top2"/>
+    </linearGradient>
+  </defs>
+
+  <text class="muted caps" x="20" y="24">THE DEFINITION LOOP</text>
+  <rect class="agent" x="20" y="44" width="200" height="104" rx="12"/>
+  <text class="red-text caps" x="38" y="70">1 · CHANGE</text>
+  <text class="ink" x="38" y="96" font-size="16" font-weight="600">Edit</text>
+  <text class="muted" x="38" y="118" font-size="11.5">an agent file, config.yaml</text>
+  <text class="muted" x="38" y="135" font-size="11.5">or the system prompt</text>
+  <path class="flow" d="M222 96 H256" marker-end="url(#arrow)"/>
+  <rect class="agent" x="260" y="44" width="200" height="104" rx="12"/>
+  <text class="red-text caps" x="278" y="70">2 · STORE</text>
+  <text class="ink" x="278" y="96" font-size="16" font-weight="600">Hash and store</text>
+  <text class="muted" x="278" y="118" font-size="11.5">the daemon adopts it as a</text>
+  <text class="muted" x="278" y="135" font-size="11.5">new definition</text>
+  <path class="flow" d="M462 96 H496" marker-end="url(#arrow)"/>
+  <rect class="agent" x="500" y="44" width="200" height="104" rx="12"/>
+  <text class="red-text caps" x="518" y="70">3 · RUN</text>
+  <text class="ink" x="518" y="96" font-size="16" font-weight="600">Stamp every run</text>
+  <text class="muted" x="518" y="118" font-size="11.5">each run records the hash</text>
+  <text class="muted" x="518" y="135" font-size="11.5">of its definition</text>
+  <path class="flow" d="M702 96 H736" marker-end="url(#arrow)"/>
+  <rect class="agent" x="740" y="44" width="200" height="104" rx="12"/>
+  <text class="red-text caps" x="758" y="70">4 · MEASURE</text>
+  <text class="ink" x="758" y="96" font-size="16" font-weight="600">Compare</text>
+  <text class="muted mono" x="758" y="118" font-size="11.5">kannwas stats</text>
+  <text class="muted mono" x="758" y="135" font-size="11.5">--definition &lt;hash&gt;</text>
+  <path class="trace" d="M840 150 V180 Q840 190 830 190 H130 Q120 190 120 180 V156" marker-end="url(#arrow-red)"/>
+  <circle class="node-ring" cx="840" cy="152" r="3.5"/>
+  <text class="red-text" x="480" y="214" font-size="12.5" font-weight="600" text-anchor="middle">learn, then change again</text>
+</svg>

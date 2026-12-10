@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-labelledby="title desc">
+  <title id="title">A software factory run by Kannwas</title>
+  <desc id="desc">Five stages in a row. To Do and Done are stages for a person. Plan, Build and Review each run one agent: a planner on opencode, a builder on Claude Code and a reviewer on opencode. A pass moves the ticket one stage on, a rework sends it back from Review to Build. Below, the daemon started by kannwas up runs each agent, reads its verdict, moves the ticket on the board and records everything in one SQLite file, project.db.</desc>
+  <style>
+    text { font-family: Poppins, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ink { fill: #1A1A1A; }
+    .muted { fill: #666666; }
+    .red-text { fill: #CC0300; }
+    .caps { font-size: 10.5px; font-weight: 600; letter-spacing: 1.3px; }
+    .person { fill: url(#stripes); stroke: #E5E5E5; stroke-width: 1.5; }
+    .agent { fill: #FFFFFF; stroke: #FF312E; stroke-width: 1.75; }
+    .panel { fill: #FAFAFA; stroke: #E5E5E5; stroke-width: 1.5; }
+    .chip { fill: #FFFFFF; stroke: #E5E5E5; stroke-width: 1.25; }
+    .stripe-bg { fill: #FAFAFA; }
+    .stripe { stroke: #EDEDED; stroke-width: 6; }
+    .flow { fill: none; stroke: #808080; stroke-width: 1.75; stroke-linecap: round; }
+    .trace { fill: none; stroke: #FF312E; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .node { fill: #FF312E; }
+    .node-ring { fill: #FFFFFF; stroke: #FF312E; stroke-width: 1.75; }
+    .head { fill: #808080; }
+    .head-red { fill: #FF312E; }
+    .pill { fill: #FF312E; }
+    .pill-text { fill: #FFFFFF; font-size: 10.5px; font-weight: 600; }
+    .can-outline { fill: none; stroke: #FF312E; stroke-width: 1.75; }
+    .can-band { fill: none; stroke: #FFB9B8; stroke-width: 1.25; }
+    .s-top1 { stop-color: #FFFFFF; }
+    .s-top2 { stop-color: #FFE6E5; }
+    .s-body1 { stop-color: #FFFFFF; }
+    .s-body2 { stop-color: #F5F5F5; }
+    .s-body3 { stop-color: #E5E5E5; }
+  </style>
+  <defs>
+    <pattern id="stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="stripe-bg" width="12" height="12"/>
+      <line class="stripe" x1="0" y1="0" x2="0" y2="12"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-red" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <linearGradient id="can-body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" class="s-body2"/>
+      <stop offset="0.35" class="s-body1"/>
+      <stop offset="1" class="s-body3"/>
+    </linearGradient>
+    <linearGradient id="can-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" class="s-top1"/>
+      <stop offset="1" class="s-top2"/>
+    </linearGradient>
+  </defs>
+
+  <text class="muted caps" x="20" y="26">YOUR BOARD · YOUR REPO · STAGES FROM .KANNWAS/CONFIG.YAML</text>
+
+  <!-- rework: Review back to Build -->
+  <path class="trace" d="M670 98 V70 Q670 60 660 60 H490 Q480 60 480 70 V92" marker-end="url(#arrow-red)"/>
+  <circle class="node-ring" cx="670" cy="98" r="3.5"/>
+  <text class="red-text" x="575" y="48" font-size="12.5" font-weight="600" text-anchor="middle">rework</text>
+
+  <rect class="person" x="20" y="100" width="160" height="116" rx="12"/>
+  <text class="muted caps" x="38" y="126">STAGE</text>
+  <text class="ink" x="38" y="154" font-size="19" font-weight="600">To Do</text>
+  <text class="muted" x="38" y="196" font-size="12.5">a person's stage</text>
+
+  <rect class="agent" x="210" y="100" width="160" height="116" rx="12"/>
+  <text class="red-text caps" x="228" y="126">AGENT STAGE</text>
+  <text class="ink" x="228" y="154" font-size="19" font-weight="600">Plan</text>
+  <text class="ink mono" x="228" y="180" font-size="12">planner</text>
+  <text class="muted mono" x="228" y="198" font-size="12">opencode</text>
+
+  <rect class="agent" x="400" y="100" width="160" height="116" rx="12"/>
+  <text class="red-text caps" x="418" y="126">AGENT STAGE</text>
+  <text class="ink" x="418" y="154" font-size="19" font-weight="600">Build</text>
+  <text class="ink mono" x="418" y="180" font-size="12">builder</text>
+  <text class="muted mono" x="418" y="198" font-size="12">claude-code</text>
+  <rect class="pill" x="476" y="139" width="66" height="20" rx="10"/>
+  <text class="pill-text" x="509" y="153" text-anchor="middle">working</text>
+
+  <rect class="agent" x="590" y="100" width="160" height="116" rx="12"/>
+  <text class="red-text caps" x="608" y="126">AGENT STAGE</text>
+  <text class="ink" x="608" y="154" font-size="19" font-weight="600">Review</text>
+  <text class="ink mono" x="608" y="180" font-size="12">reviewer</text>
+  <text class="muted mono" x="608" y="198" font-size="12">opencode</text>
+
+  <rect class="person" x="780" y="100" width="160" height="116" rx="12"/>
+  <text class="muted caps" x="798" y="126">STAGE · TERMINAL</text>
+  <text class="ink" x="798" y="154" font-size="19" font-weight="600">Done</text>
+  <text class="muted" x="798" y="196" font-size="12.5">a person's stage</text>
+
+  <!-- forward moves on pass -->
+  <path class="flow" d="M182 158 H206" marker-end="url(#arrow)"/>
+  <path class="flow" d="M372 158 H396" marker-end="url(#arrow)"/>
+  <path class="flow" d="M562 158 H586" marker-end="url(#arrow)"/>
+  <path class="flow" d="M752 158 H776" marker-end="url(#arrow)"/>
+  <text class="muted" x="940" y="244" font-size="11.5" text-anchor="end">pass: one stage on</text>
+  <text class="muted" x="940" y="262" font-size="11.5" text-anchor="end">rework: one stage back</text>
+
+  <!-- the daemon drives each agent stage -->
+  <path class="trace" d="M290 300 V222"/>
+  <path class="trace" d="M480 300 V222"/>
+  <path class="trace" d="M670 300 V222"/>
+  <circle class="node" cx="290" cy="222" r="4"/>
+  <circle class="node" cx="480" cy="222" r="4"/>
+  <circle class="node" cx="670" cy="222" r="4"/>
+  <circle class="node-ring" cx="290" cy="300" r="4"/>
+  <circle class="node-ring" cx="480" cy="300" r="4"/>
+  <circle class="node-ring" cx="670" cy="300" r="4"/>
+  <text class="muted" x="272" y="256" font-size="11.5" text-anchor="end">one run per agent:</text>
+  <text class="muted" x="272" y="273" font-size="11.5" text-anchor="end">work, then one verdict</text>
+
+  <rect class="panel" x="20" y="304" width="920" height="116" rx="14"/>
+  <text class="ink mono" x="44" y="342" font-size="16" font-weight="700">$ kannwas up</text>
+  <text class="muted" x="44" y="370" font-size="12.5">The daemon, a plain program with no AI, works in ticks: it claims waiting tickets,</text>
+  <text class="muted" x="44" y="389" font-size="12.5">starts their agents, records every event, judges each verdict and moves the ticket.</text>
+
+  <!-- the store, beside the daemon that writes it -->
+  <path class="trace" d="M740 362 H790"/>
+  <circle class="node-ring" cx="740" cy="362" r="3.5"/>
+  <circle class="node" cx="790" cy="362" r="3.5"/>
+  <path d="M804 330 V382 A48 11 0 0 0 900 382 V330 Z" fill="url(#can-body)"/>
+  <path class="can-band" d="M804 370 A48 11 0 0 0 900 370"/>
+  <path class="can-outline" d="M804 330 V382 A48 11 0 0 0 900 382 V330"/>
+  <ellipse cx="852" cy="330" rx="48" ry="11" fill="url(#can-top)"/>
+  <ellipse class="can-outline" cx="852" cy="330" rx="48" ry="11"/>
+  <text class="ink mono" x="852" y="361" font-size="12" font-weight="700" text-anchor="middle">project.db</text>
+  <text class="muted" x="852" y="410" font-size="10.5" text-anchor="middle">SQLite · .kannwas/</text>
+</svg>

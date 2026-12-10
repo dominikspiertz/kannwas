@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="432" viewBox="0 0 660 432" role="img" aria-labelledby="title desc">
+  <title id="title">Roadmap</title>
+  <desc id="desc">What Kannwas will do next, in order of priority. 1. Jira board: Run your pipeline on the Jira tickets your team already works in. 2. Tickets by label or assignee: On a shared board, agents take only the tickets you mark for them. 3. Install channels: Install and update Kannwas with Homebrew, winget or an install script. 4. User documentation: A documentation site, from the first steps to the security model. 5. OpenTelemetry export: Send the metrics, traces and logs of every run to your own monitoring. 6. More remote boards: Further hosted boards beside Jira.</desc>
+  <style>
+    text { font-family: Poppins, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ink { fill: #F2F2F2; }
+    .muted { fill: #969696; }
+    .red-text { fill: #FF8B8A; }
+    .caps { font-size: 10.5px; font-weight: 600; letter-spacing: 1.3px; }
+    .person { fill: url(#stripes); stroke: #333333; stroke-width: 1.5; }
+    .agent { fill: #1A1A1A; stroke: #FF5E5C; stroke-width: 1.75; }
+    .panel { fill: #1A1A1A; stroke: #333333; stroke-width: 1.5; }
+    .chip { fill: #141414; stroke: #333333; stroke-width: 1.25; }
+    .stripe-bg { fill: #141414; }
+    .stripe { stroke: #222222; stroke-width: 6; }
+    .flow { fill: none; stroke: #808080; stroke-width: 1.75; stroke-linecap: round; }
+    .trace { fill: none; stroke: #FF5E5C; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .node { fill: #FF5E5C; }
+    .node-ring { fill: #0d1117; stroke: #FF5E5C; stroke-width: 1.75; }
+    .head { fill: #808080; }
+    .head-red { fill: #FF5E5C; }
+    .pill { fill: #FF312E; }
+    .pill-text { fill: #FFFFFF; font-size: 10.5px; font-weight: 600; }
+    .can-outline { fill: none; stroke: #FF5E5C; stroke-width: 1.75; }
+    .can-band { fill: none; stroke: #7a2f2d; stroke-width: 1.25; }
+    .s-top1 { stop-color: #5c2523; }
+    .s-top2 { stop-color: #3a1a19; }
+    .s-body1 { stop-color: #2a2a2a; }
+    .s-body2 { stop-color: #1f1f1f; }
+    .s-body3 { stop-color: #141414; }
+  </style>
+  <defs>
+    <pattern id="stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="stripe-bg" width="12" height="12"/>
+      <line class="stripe" x1="0" y1="0" x2="0" y2="12"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head-red" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <linearGradient id="can-body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" class="s-body2"/>
+      <stop offset="0.35" class="s-body1"/>
+      <stop offset="1" class="s-body3"/>
+    </linearGradient>
+    <linearGradient id="can-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" class="s-top1"/>
+      <stop offset="1" class="s-top2"/>
+    </linearGradient>
+  </defs>
+
+  <text class="muted caps" x="20" y="22">IN ORDER OF PRIORITY · NO DATES</text>
+  <path class="trace" d="M60 52 V382"/>
+  <circle class="node" cx="60" cy="52" r="7"/>
+  <text class="red-text mono" x="90" y="57" font-size="12" font-weight="700">01</text>
+  <text class="ink" x="124" y="57" font-size="16" font-weight="600">Jira board</text>
+  <text class="muted" x="124" y="77" font-size="12.5">Run your pipeline on the Jira tickets your team already works in.</text>
+  <circle class="node-ring" cx="60" cy="118" r="7"/>
+  <text class="red-text mono" x="90" y="123" font-size="12" font-weight="700">02</text>
+  <text class="ink" x="124" y="123" font-size="16" font-weight="600">Tickets by label or assignee</text>
+  <text class="muted" x="124" y="143" font-size="12.5">On a shared board, agents take only the tickets you mark for them.</text>
+  <circle class="node-ring" cx="60" cy="184" r="7"/>
+  <text class="red-text mono" x="90" y="189" font-size="12" font-weight="700">03</text>
+  <text class="ink" x="124" y="189" font-size="16" font-weight="600">Install channels</text>
+  <text class="muted" x="124" y="209" font-size="12.5">Install and update Kannwas with Homebrew, winget or an install script.</text>
+  <circle class="node-ring" cx="60" cy="250" r="7"/>
+  <text class="red-text mono" x="90" y="255" font-size="12" font-weight="700">04</text>
+  <text class="ink" x="124" y="255" font-size="16" font-weight="600">User documentation</text>
+  <text class="muted" x="124" y="275" font-size="12.5">A documentation site, from the first steps to the security model.</text>
+  <circle class="node-ring" cx="60" cy="316" r="7"/>
+  <text class="red-text mono" x="90" y="321" font-size="12" font-weight="700">05</text>
+  <text class="ink" x="124" y="321" font-size="16" font-weight="600">OpenTelemetry export</text>
+  <text class="muted" x="124" y="341" font-size="12.5">Send the metrics, traces and logs of every run to your own monitoring.</text>
+  <circle class="node-ring" cx="60" cy="382" r="7"/>
+  <text class="red-text mono" x="90" y="387" font-size="12" font-weight="700">06</text>
+  <text class="ink" x="124" y="387" font-size="16" font-weight="600">More remote boards</text>
+  <text class="muted" x="124" y="407" font-size="12.5">Further hosted boards beside Jira.</text>
+</svg>
