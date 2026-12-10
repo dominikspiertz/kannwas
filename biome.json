@@ -68,6 +68,10 @@
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
     },
     {
+      "includes": ["docs/readme/**"],
+      "linter": { "rules": { "style": { "noHexColors": "off" } } }
+    },
+    {
       "includes": ["**/*.spec.ts"],
       "linter": {
         "rules": {
