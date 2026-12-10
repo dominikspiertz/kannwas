@@ -1,0 +1,19 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "assignees": [
+    "dominikspiertz"
+  ],
+  "extends": [
+    "config:recommended"
+  ],
+  "ignorePresets": [
+    ":semanticPrefixFixDepsChoreOthers"
+  ],
+  "osvVulnerabilityAlerts": true,
+  "prFooter": "",
+  "rangeStrategy": "bump",
+  "semanticCommits": "enabled",
+  "vulnerabilityAlerts": {
+    "semanticCommitType": "fix"
+  }
+}
