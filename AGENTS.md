@@ -1,8 +1,9 @@
 # AGENTS.md
 
-Kannwas is a supervised, harness-agnostic runner for an agentic **ticket** pipeline. Tickets move
-through stages; each transition runs a narrow agent that does one job and reports. A supervising
-daemon owns all state. It is not a Kanban tool: the core has no concept of a column or a swimlane.
+Kannwas is a harness-agnostic runner for an agentic **ticket** pipeline. Tickets move
+through stages; each transition runs a narrow agent that does one job and reports. The daemon, a
+plain program with no AI that works in ticks, owns all state. It is not a Kanban tool: the core has
+no concept of a column or a swimlane.
 
 This file is the single source of instruction. Tool-specific files exist only to point here.
 
@@ -62,8 +63,7 @@ Types: `feat`, `fix`, `chore`, `ci`, `docs`, `refactor`, `spike`.
 ## Layout
 
 Feature-first: one folder per component under `src/components/`, each with an `index.ts` that nothing
-reaches past. Design source: the Node.js best-practices list (2026 edition) and its Practica reference
-app, last checked 2026-10-16.
+reaches past.
 
 ```
 src/
@@ -222,7 +222,7 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
 - Describe a declaration or a member of a type with a multiline `/** … */` docstring (never one line)
   that holds the description only, no `@param` or `@returns`, and only when the name and the types do
   not say it. A note on an entry inside a literal or a line inside a body is a `//` line comment.
-- Mark every function that returns a Promise `async` and `return await` it (2026 list, 2.12): a
+- Mark every function that returns a Promise `async` and `return await` it: a
   Promise handed back without `await` leaves the function out of the stack trace.
 - Never fix a timing or readiness problem with a delay, timeout, sleep, polling or a warm-up: wait on a
   signal the system gives, or accept the state and document it.
