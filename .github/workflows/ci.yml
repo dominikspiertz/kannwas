@@ -1,0 +1,206 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+    tags:
+      - '*.*.*'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  lint-biome:
+    name: lint:biome
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.2
+          no-cache: true
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+
+  lint-types:
+    name: lint:types
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.2
+          no-cache: true
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+
+  test-bun:
+    name: test:bun
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.2
+          no-cache: true
+      - id: restore-packages
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      # The one cache write: a push to main whose lockfile has no cache yet
+      - if: github.ref == 'refs/heads/main' && steps.restore-packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ steps.restore-packages.outputs.cache-primary-key }}
+      - run: bun test
+
+  build-binary:
+    name: build:binary
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.2
+          no-cache: true
+      # Release binaries are built from a cold install, never from a cache
+      - if: github.ref_type != 'tag'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - if: github.ref_type != 'tag'
+        run: |
+          echo "Building the binaries into dist"
+          bun run build:release
+      - if: github.ref_type == 'tag'
+        run: |
+          echo "Building the binaries of release $GITHUB_REF_NAME into dist"
+          bun run build:release --version "$GITHUB_REF_NAME"
+      - if: github.ref_type == 'tag'
+        run: |
+          version=$(./dist/kannwas-linux-x64 --version)
+
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "The binary prints version $version, but the tag is $GITHUB_REF_NAME."
+            exit 1
+          fi
+
+          echo "The binary prints version $version."
+      - if: github.ref_type == 'tag'
+        working-directory: dist
+        run: |
+          sha256sum kannwas-* > SHA256SUMS
+          echo "Checksums:"
+          cat SHA256SUMS
+      - if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: binaries
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  build-release-notes:
+    name: build:release_notes
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    container:
+      image: commitizen/commitizen:4.20.1
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          # The container runs as root on a workspace the runner owns
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+          # The release tag is removed from this clone only, so its commits count as the new
+          # release and the notes hold that one release, as when the version was computed
+          git tag -d "$GITHUB_REF_NAME"
+          last_tag=$(git describe --tags --abbrev=0 --match '[0-9]*' 2>/dev/null || true)
+          echo "Writing the notes of $GITHUB_REF_NAME since ${last_tag:-the first commit}"
+          mkdir release
+          cz changelog --dry-run --unreleased-version "$GITHUB_REF_NAME" ${last_tag:+--start-rev "$last_tag"} > release/changelog.md
+
+          echo "Changelog:"
+          cat release/changelog.md
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-notes
+          path: release/
+          if-no-files-found: error
+          retention-days: 1
+
+  push-github-release:
+    name: push:github_release
+    if: github.ref_type == 'tag'
+    needs:
+      - lint-biome
+      - lint-types
+      - test-bun
+      - build-binary
+      - build-release-notes
+    runs-on: ubuntu-26.04
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: binaries
+          path: dist
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-notes
+          path: release
+      # Attestations need a public repository on the free plan
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest@v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Creating release $GITHUB_REF_NAME with the files of dist"
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file release/changelog.md --verify-tag
+          echo "Released $GITHUB_REF_NAME"
