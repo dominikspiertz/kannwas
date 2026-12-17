@@ -1,13 +1,6 @@
 import type { ResolvedAgent } from './agent-schema.types'
 import type { ConfigIssue } from './config.types'
 
-export const AgentWorkspace = {
-  Repo: 'repo',
-  Worktree: 'worktree',
-} as const
-
-export type AgentWorkspace = (typeof AgentWorkspace)[keyof typeof AgentWorkspace]
-
 export const AgentFileState = {
   Invalid: 'invalid',
   Loaded: 'loaded',

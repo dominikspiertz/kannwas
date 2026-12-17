@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'bun:test'
 import { createTestAgent, renderTestAgentFile } from './agent.fixtures'
-import { AgentFileState, AgentWorkspace } from './agent.types'
+import { AgentFileState } from './agent.types'
 import { parseAgentFile } from './parse-agent-service'
 
 describe('parse-agent-service', () => {
   describe('parseAgentFile', () => {
-    it('loads the agent and fills the workspace default', () => {
+    it('loads the agent', () => {
       const agent = createTestAgent()
 
       const result = parseAgentFile(renderTestAgentFile(agent))
 
-      expect(result).toMatchObject({
-        agent: { ...agent, workspace: AgentWorkspace.Repo },
-        state: AgentFileState.Loaded,
-      })
+      expect(result).toMatchObject({ agent, state: AgentFileState.Loaded })
     })
 
     it('returns the text below the frontmatter verbatim as the agent prompt', () => {

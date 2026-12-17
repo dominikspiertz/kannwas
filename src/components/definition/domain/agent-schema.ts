@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { appName, durationSchema } from '../../../shared/utils'
 import { harnessIdSchema } from '../../harness'
-import { AgentWorkspace } from './agent.types'
 
 export const agentSchema = z.strictObject({
   harness: harnessIdSchema.describe('The harness that runs this agent.'),
@@ -19,7 +18,6 @@ export const agentSchema = z.strictObject({
   tools: z
     .array(z.string().min(1))
     .describe('Grants in the harness spelling. Required, even empty.'),
-  workspace: z.enum(AgentWorkspace).default(AgentWorkspace.Repo).describe('Where the stage runs.'),
 })
 
 /**

@@ -7,7 +7,7 @@ export type {
 } from './adopt-definition-use-case.types'
 export { AdoptionState } from './adopt-definition-use-case.types'
 export type { InvalidAgentFile, LoadedAgentFile, ParseAgentFileResult } from './agent.types'
-export { AgentFileState, AgentWorkspace } from './agent.types'
+export { AgentFileState } from './agent.types'
 export { readAgentFiles } from './agent-file-client'
 export type { ReadableAgentFile } from './agent-file-client.types'
 export type { Agent, ResolvedAgent } from './agent-schema.types'
