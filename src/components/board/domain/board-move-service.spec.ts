@@ -49,6 +49,7 @@ describe('board-move-service', () => {
         payload: {
           ...createTicketBoardPayload({ boardTicket, now, stageId: to.id }),
           failureCount: 0,
+          reworkCount: 0,
           stageId: to.id,
           status: TicketStatus.None,
         },

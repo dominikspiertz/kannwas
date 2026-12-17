@@ -84,6 +84,16 @@ describe('execute-commands-use-case', () => {
       expect(storedTicket?.failureCount).toBe(0)
     })
 
+    it('ends the reworks of a ticket, so the ones before no longer count', () => {
+      const ticket = createTicketInStage({ reworkCount: 3, status: TicketStatus.AwaitingHuman })
+      createVerbCommand(CommandVerb.Run, ticket.id)
+
+      execute()
+      const storedTicket = findTicketById(db, ticket.id)
+
+      expect(storedTicket?.reworkCount).toBe(0)
+    })
+
     it('frees a ticket that waits for a person', () => {
       const ticket = createTicketInStage({ status: TicketStatus.AwaitingHuman })
       createVerbCommand(CommandVerb.Run, ticket.id)

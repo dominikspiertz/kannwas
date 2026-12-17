@@ -59,7 +59,7 @@ const runPolicySchema = z
       .int()
       .min(0)
       .default(defaultMaxReworks)
-      .describe('Reworks of one stage before a human is asked.'),
+      .describe('How often a ticket may be sent back for rework before a human is asked.'),
     maxTurns: z
       .int()
       .min(1)

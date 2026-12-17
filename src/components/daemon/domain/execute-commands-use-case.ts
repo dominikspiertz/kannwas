@@ -25,7 +25,8 @@ const refuse = (
 }
 
 // A run starts on the dispatch that follows in the same tick: it only has to find the ticket free.
-// That is also how it clears a stall, an error or a hold, and the failures before it stop counting.
+// That is also how it clears a stall, an error or a hold, and the failures and reworks before it stop
+// counting.
 const clearTicket = (
   store: Store,
   { command, config, currentRuns, now, ticket }: ExecuteTicketCommandInput
@@ -42,7 +43,12 @@ const clearTicket = (
     return refuse(store, { command, ticket }, `${describeNoAgent(ticket)}.`)
   }
 
-  updateTicket(store, ticket.id, { failureCount: 0, status: TicketStatus.None, updatedAt: now })
+  updateTicket(store, ticket.id, {
+    failureCount: 0,
+    reworkCount: 0,
+    status: TicketStatus.None,
+    updatedAt: now,
+  })
 
   return { command, ticket }
 }
