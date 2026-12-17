@@ -77,8 +77,11 @@ describe('parse-config-service', () => {
     })
 
     it('reports every problem at once', () => {
-      const result = parseConfig(`${minimal}extra: true\npolicy:\n  runs:\n    maxTurns: 0\n`)
-      expect(result).toMatchObject({ issues: [{ path: 'policy.runs.maxTurns' }, { path: '' }] })
+      const result = parseConfig(`${minimal}extra: true\npolicy:\n  runs:\n    maxConcurrent: 0\n`)
+
+      expect(result).toMatchObject({
+        issues: [{ path: 'policy.runs.maxConcurrent' }, { path: '' }],
+      })
     })
 
     it('rethrows an error that is not a syntax error', () => {

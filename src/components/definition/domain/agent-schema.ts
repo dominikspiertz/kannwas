@@ -5,7 +5,6 @@ import { harnessIdSchema } from '../../harness'
 export const agentSchema = z.strictObject({
   harness: harnessIdSchema.describe('The harness that runs this agent.'),
   id: z.string().min(1).describe('The key a stage names in config.yaml. Stored as run.agent.'),
-  maxTurns: z.int().min(1).optional().describe('Overrides policy.runs.maxTurns.'),
   model: z.string().min(1).describe('Never defaulted: it is the expensive choice.'),
   name: z
     .string()

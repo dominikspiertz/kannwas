@@ -4,7 +4,6 @@ import { harnessSchema } from '../../harness'
 
 const defaultMaxFailures = 3
 const defaultMaxReworks = 3
-const defaultMaxTurns = 200
 
 const boardSchema = z
   .strictObject({
@@ -60,11 +59,6 @@ const runPolicySchema = z
       .min(0)
       .default(defaultMaxReworks)
       .describe('How often a ticket may be sent back for rework before a human is asked.'),
-    maxTurns: z
-      .int()
-      .min(1)
-      .default(defaultMaxTurns)
-      .describe('Turn cap per run, where the harness supports one.'),
     timeout: durationSchema.default('2h').describe('Wall-clock cap per run.'),
   })
   .prefault({})
