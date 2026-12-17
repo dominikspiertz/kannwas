@@ -6,10 +6,10 @@ import type { BoardTicket } from './board.types'
 import type { TicketPayloadInput } from './board-ticket-service.types'
 
 /**
- * A hash of everything a board reports about a ticket, so a change on the board shows as a new value.
+ * A hash of the column and the assignees, the only changes on the board that stop a run's move.
  */
-export const fingerprintBoardTicket = (boardTicket: BoardTicket) => {
-  const canonicalBoardTicket = canonicalize(boardTicket)
+export const fingerprintBoardTicket = ({ assignees, status }: BoardTicket) => {
+  const canonicalBoardTicket = canonicalize({ assignees, status })
 
   if (!canonicalBoardTicket) {
     throw new Error('A board ticket must canonicalize to a string.')

@@ -15,14 +15,29 @@ describe('board-ticket-service', () => {
       expect(copyFingerprint).toBe(fingerprint)
     })
 
-    it('gives another value when the column changes', () => {
-      const boardTicket = createTestBoardTicket({ status: 'To Do' })
-      const moved = { ...boardTicket, status: 'Done' }
+    it.each([
+      ['acceptance criteria', { acceptanceCriteria: { checkedCount: 1, totalCount: 2 } }],
+      ['labels', { labels: ['urgent'] }],
+      ['title', { title: 'Another title' }],
+    ])('gives the same value for a change of %s', (_description, change) => {
+      const boardTicket = createTestBoardTicket()
 
-      const movedFingerprint = fingerprintBoardTicket(moved)
+      const changedFingerprint = fingerprintBoardTicket({ ...boardTicket, ...change })
       const fingerprint = fingerprintBoardTicket(boardTicket)
 
-      expect(movedFingerprint).not.toBe(fingerprint)
+      expect(changedFingerprint).toBe(fingerprint)
+    })
+
+    it.each([
+      ['column', { status: 'Done' }],
+      ['assignees', { assignees: ['@ramsay'] }],
+    ])('gives another value for a change of %s', (_description, change) => {
+      const boardTicket = createTestBoardTicket({ status: 'To Do' })
+
+      const changedFingerprint = fingerprintBoardTicket({ ...boardTicket, ...change })
+      const fingerprint = fingerprintBoardTicket(boardTicket)
+
+      expect(changedFingerprint).not.toBe(fingerprint)
     })
 
     it('throws when the board ticket canonicalizes to nothing', () => {

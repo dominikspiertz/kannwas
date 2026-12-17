@@ -95,9 +95,8 @@ const judgeFoundVerdict = (input: JudgeFoundVerdictInput): VerdictJudgment => {
 }
 
 /**
- * The judgment of a run whose move to another stage was not written, because a person changed the
- * ticket on the board meanwhile: the ticket stays in its stage and waits for a person. A judgment
- * that moves nothing stays as it is.
+ * The judgment of a run whose move was skipped, because the ticket's column or assignees changed
+ * meanwhile: the ticket waits for a person. A judgment that moves nothing stays as it is.
  */
 export const holdJudgment = (judgment: VerdictJudgment): VerdictJudgment =>
   judgment.stage

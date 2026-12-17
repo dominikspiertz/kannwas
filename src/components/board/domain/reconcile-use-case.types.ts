@@ -20,7 +20,7 @@ export interface ReconcileBoardResult {
    */
   movedTickets: Ticket[]
   /**
-   * Tickets whose column is unchanged but whose assignee, labels or title changed on the board.
+   * Tickets that stay in their stage, but whose column or assignees changed on the board.
    */
   refreshedTickets: Ticket[]
   /**
