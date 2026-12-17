@@ -116,7 +116,7 @@ export const dispatchTickets = (
   store: Store,
   input: DispatchTicketsInput
 ): DispatchTicketsResult => {
-  const { config, currentRuns } = input
+  const { config, currentRuns, now } = input
   const stageIds = config.stages.filter(({ agent }) => agent).map(({ id }) => id)
   const dispatchTicketsResult: DispatchTicketsResult = { stalledTickets: [], startedTickets: [] }
 
@@ -150,6 +150,8 @@ export const dispatchTickets = (
     // stalled, which has nothing to do with how many runs are live.
     if (
       dispatchState === DispatchState.Ready &&
+      // A run that ended while the tick read the board may have moved the ticket after that read.
+      ticket.updatedAt <= now &&
       currentRuns.size < config.policy.runs.maxConcurrent
     ) {
       startTicketRun(store, ticket, input)

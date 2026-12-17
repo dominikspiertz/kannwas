@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:te
 import { YAML } from 'bun'
 import { RunStopReason } from '../../../db'
 import { convertDurationToMs, resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
-import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
+import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
@@ -22,12 +22,19 @@ import { DaemonProblem } from './daemon.types'
 import type { CurrentRuns } from './dispatch-tickets-use-case.types'
 import { runTick } from './run-tick-use-case'
 
+type HarnessResult = Awaited<ReturnType<typeof Harness.runAgent>>
+
 describe('run-tick-use-case', () => {
   const pid = 4242
   const { signal } = new AbortController()
   const config = createTestConfig()
   const [firstStage] = config.stages
   const configText = YAML.stringify(config)
+  const passedTurn: HarnessResult = {
+    message: '```json\n{ "verdict": "pass", "report": "Report.", "reason": "Because." }\n```',
+    sessionId: 'session-1',
+    stopReason: 'end_turn',
+  }
 
   let now: number
   let db: ReturnType<typeof createDb>['db']
@@ -38,9 +45,9 @@ describe('run-tick-use-case', () => {
   const writeConfigFile = (text: string) =>
     Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, text)
 
-  const tick = (tickets = [createTestBoardTicket({ status: firstStage?.label })]) =>
+  const tickOnBoard = (board: ReturnType<typeof createTestBoard>) =>
     runTick(db, {
-      board: createTestBoard({ tickets }),
+      board,
       currentRuns,
       now,
       onRunClosed: mock(),
@@ -49,6 +56,9 @@ describe('run-tick-use-case', () => {
       projectDir,
       signal,
     })
+
+  const tick = (tickets = [createTestBoardTicket({ status: firstStage?.label })]) =>
+    tickOnBoard(createTestBoard({ tickets }))
 
   beforeEach(async () => {
     now = freezeClock()
@@ -180,6 +190,71 @@ describe('run-tick-use-case', () => {
       const { dispatch } = await tick([{ ...boardTicket, status: 'Build' }])
 
       expect(dispatch.startedTickets).toEqual([])
+    })
+
+    describe('when a run passes while the tick reads the board', () => {
+      const boardTicket = createTestBoardTicket({ status: 'Plan' })
+
+      const finishRuns = async () => {
+        await Promise.all([...currentRuns.values()].map(({ promise }) => promise))
+      }
+
+      const tickWhileRunPasses = async () => {
+        const board = createTestBoard({ tickets: [boardTicket] })
+        const { promise, resolve } = Promise.withResolvers<HarnessResult>()
+        spyOn(Harness, 'runAgent').mockReturnValueOnce(promise)
+        await tickOnBoard(board)
+
+        spyOn(board, 'snapshot').mockImplementationOnce(async () => {
+          now = advanceClock(1)
+          resolve(passedTurn)
+          await finishRuns()
+
+          return [boardTicket]
+        })
+
+        return await tickOnBoard(board)
+      }
+
+      beforeEach(async () => {
+        spyOn(Harness, 'runAgent').mockResolvedValue(passedTurn)
+        const agent = createTestAgent()
+        const agentFile = createTestAgentFile(agent)
+        await Bun.write(`${resolveAgentsDir(projectDir)}/${agentFile.fileName}`, agentFile.text)
+
+        const stages = [
+          { agent: agent.id, id: 'plan', label: 'Plan' },
+          { agent: agent.id, id: 'build', label: 'Build' },
+          { id: 'done', label: 'Done' },
+        ]
+
+        await writeConfigFile(YAML.stringify({ ...config, stages }))
+      })
+
+      it('does not start the agent of the next stage', async () => {
+        const { dispatch } = await tickWhileRunPasses()
+        expect(dispatch.startedTickets).toEqual([])
+      })
+
+      it('starts the agent of the next stage on the next tick', async () => {
+        await tickWhileRunPasses()
+
+        const { dispatch } = await tick([{ ...boardTicket, status: 'Build' }])
+        await finishRuns()
+
+        expect(dispatch.startedTickets).toMatchObject([
+          { externalId: boardTicket.id, stageId: 'build' },
+        ])
+      })
+
+      it('still starts an agent when a person moves the ticket back before the next tick', async () => {
+        await tickWhileRunPasses()
+
+        const { dispatch } = await tick([boardTicket])
+        await finishRuns()
+
+        expect(dispatch.startedTickets).toMatchObject([{ externalId: boardTicket.id }])
+      })
     })
 
     it('removes an event older than the config keeps events', async () => {

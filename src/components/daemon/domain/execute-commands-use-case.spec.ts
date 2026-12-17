@@ -104,6 +104,16 @@ describe('execute-commands-use-case', () => {
       expect(storedTicket?.status).toBe(TicketStatus.None)
     })
 
+    it('keeps the time of the last update when it frees a ticket', () => {
+      const ticket = createTicketInStage({ updatedAt: now + 1 })
+      createVerbCommand(CommandVerb.Run, ticket.id)
+
+      execute()
+      const storedTicket = findTicketById(db, ticket.id)
+
+      expect(storedTicket?.updatedAt).toBe(ticket.updatedAt)
+    })
+
     it('refuses to run a ticket that a run works on', () => {
       const ticket = createTicketInStage({ status: TicketStatus.Working })
       createVerbCommand(CommandVerb.Run, ticket.id)

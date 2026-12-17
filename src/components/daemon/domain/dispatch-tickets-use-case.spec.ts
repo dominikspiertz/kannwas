@@ -73,6 +73,7 @@ describe('dispatch-tickets-use-case', () => {
         ...definition,
         board,
         currentRuns,
+        now,
         onRunClosed,
         onRunError,
         pid,
@@ -445,6 +446,14 @@ describe('dispatch-tickets-use-case', () => {
 
     it('leaves a ticket in a stage without an agent alone', () => {
       createTicketInStage({ stageId: 'review' })
+
+      const { startedTickets } = dispatch()
+
+      expect(startedTickets).toEqual([])
+    })
+
+    it('leaves a ticket that was updated after the tick began alone', () => {
+      createTicketInStage({ updatedAt: now + 1 })
 
       const { startedTickets } = dispatch()
 

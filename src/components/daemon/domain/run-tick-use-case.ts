@@ -46,6 +46,7 @@ export const runTick = async (
     config,
     currentRuns,
     definition,
+    now,
     projectDir,
   })
 

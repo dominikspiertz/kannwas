@@ -29,6 +29,7 @@ export interface DispatchTicketsInput {
   config: ResolvedConfig
   definition: Definition
   currentRuns: CurrentRuns
+  now: number
   /**
    * Called with the run of a ticket that ended, whatever its outcome.
    */

@@ -29,7 +29,7 @@ const refuse = (
 // counting.
 const clearTicket = (
   store: Store,
-  { command, config, currentRuns, now, ticket }: ExecuteTicketCommandInput
+  { command, config, currentRuns, ticket }: ExecuteTicketCommandInput
 ): ExecutedCommand => {
   if (
     currentRuns.has(ticket.id) ||
@@ -47,7 +47,6 @@ const clearTicket = (
     failureCount: 0,
     reworkCount: 0,
     status: TicketStatus.None,
-    updatedAt: now,
   })
 
   return { command, ticket }
