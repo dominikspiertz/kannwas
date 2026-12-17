@@ -202,11 +202,15 @@ describe('acp-client', () => {
       expect(result.message).toContain('outcome=reject_once')
     })
 
-    it('reports a refused tool as an event, by the name the harness gave it, not by the title of the call', async () => {
+    it('reports a refused tool as an event, by the name the harness gave it and the title of the call', async () => {
       await runTestAcpSession({ prompts: ['ask'] })
 
       expect(events).toContainEqual(
-        expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'Bash' })
+        expect.objectContaining({
+          sessionUpdate: 'tool_denied',
+          title: 'touch proof.txt',
+          tool: 'Bash',
+        })
       )
     })
 

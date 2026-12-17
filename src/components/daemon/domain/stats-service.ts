@@ -20,7 +20,9 @@ const pickEventSummary = ({ kind, payload }: Pick<Event, 'kind' | 'payload'>) =>
     case EventKind.ToolCall:
       return eventPayload?.title ?? ''
     case EventKind.ToolDenied:
-      return eventPayload?.tool ?? ''
+      return eventPayload?.title && eventPayload.title !== eventPayload.tool
+        ? `${eventPayload.tool}: ${eventPayload.title}`
+        : (eventPayload?.tool ?? '')
     case EventKind.Report:
       return eventPayload?.reason ?? ''
     default:

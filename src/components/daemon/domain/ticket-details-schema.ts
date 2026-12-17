@@ -9,7 +9,7 @@ export const eventPayloadSchema = jsonTextSchema.pipe(
   z.object({
     // the judgment of a run
     reason: z.string().optional(),
-    // a tool call
+    // a tool call, or the call of a refused tool
     title: z.string().optional(),
     // a refused tool
     tool: z.string().optional(),

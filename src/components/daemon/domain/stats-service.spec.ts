@@ -471,6 +471,18 @@ describe('stats-service', () => {
       ],
       ['a refused tool by its name', EventKind.ToolDenied, { tool: 'WebFetch' }, 'WebFetch'],
       [
+        'a refused tool by its name and the title of the call',
+        EventKind.ToolDenied,
+        { title: 'cat a.md', tool: 'Bash' },
+        'Bash: cat a.md',
+      ],
+      [
+        'a refused tool once when the title of the call is its name',
+        EventKind.ToolDenied,
+        { title: 'Bash', tool: 'Bash' },
+        'Bash',
+      ],
+      [
         'a judgment by its reason',
         EventKind.Report,
         { outcome: 'halted', reason: 'No block.' },

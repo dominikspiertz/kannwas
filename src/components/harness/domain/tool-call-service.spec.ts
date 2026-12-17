@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { readToolName } from './tool-call-service'
+import { createToolDeniedEvent, readToolName } from './tool-call-service'
 
 describe('tool-call-service', () => {
   describe('readToolName', () => {
@@ -22,6 +22,13 @@ describe('tool-call-service', () => {
     ])('names no tool for %s', (_description, toolCall) => {
       const toolName = readToolName(toolCall)
       expect(toolName).toBeUndefined()
+    })
+  })
+
+  describe('createToolDeniedEvent', () => {
+    it('leaves out a title the harness gives as null', () => {
+      const event = createToolDeniedEvent({ title: null, toolCallId: 'c' }, 'Bash')
+      expect(event).not.toHaveProperty('title')
     })
   })
 })

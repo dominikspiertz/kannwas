@@ -22,7 +22,7 @@ import { ExecutableState } from './executable-client.types'
 import { HarnessUnavailableError } from './harness.errors'
 import { HarnessProblem } from './harness.types'
 import { approvePermission, refusePermission } from './permission-service'
-import { readToolName } from './tool-call-service'
+import { createToolDeniedEvent, readToolName } from './tool-call-service'
 
 const listOfferedValues = (option: SessionConfigOption) => {
   // Only a select option has values to choose from, so the union is narrowed before it is taken apart.
@@ -246,7 +246,7 @@ export const runAcpSession = async ({
         onEvent(update)
       })
       .onRequest(methods.client.session.requestPermission, ({ params }) => {
-        const { title, toolCallId } = params.toolCall
+        const { toolCallId } = params.toolCall
         const toolName = readToolName(params.toolCall) ?? toolNames.get(toolCallId)
         const approval = approvePermission({
           options: params.options,
@@ -258,7 +258,7 @@ export const runAcpSession = async ({
           return approval
         }
 
-        onEvent({ sessionUpdate: 'tool_denied', tool: toolName ?? title ?? toolCallId, toolCallId })
+        onEvent(createToolDeniedEvent(params.toolCall, toolName))
 
         return refusePermission(params)
       })

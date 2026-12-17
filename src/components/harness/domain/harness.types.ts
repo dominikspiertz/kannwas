@@ -80,6 +80,10 @@ export interface Harness extends Pick<McpServerStdio, 'args' | 'command'> {
  */
 export interface ToolDeniedEvent {
   sessionUpdate: 'tool_denied'
+  /**
+   * The title the harness gave the refused call, such as the command line of Bash.
+   */
+  title?: string
   tool: string
   toolCallId: ToolCallId
 }
