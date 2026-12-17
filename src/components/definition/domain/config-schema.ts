@@ -22,12 +22,6 @@ const boardSchema = z
 
 const daemonPolicySchema = z
   .strictObject({
-    boardIdleTimeout: durationSchema
-      .default('30m')
-      .describe('Stop the board process after this long idle.'),
-    definitionPollInterval: durationSchema
-      .default('5s')
-      .describe('How often to look for a changed config or agent file.'),
     tickInterval: durationSchema.default('1s').describe('How often the daemon reconciles.'),
   })
   .prefault({})
@@ -72,10 +66,6 @@ const policySchema = z
   .prefault({})
   .describe('Every number the daemon acts on.')
 
-const repoSchema = z.strictObject({
-  baseBranch: z.string().min(1).optional().describe('Detected from origin/HEAD when absent.'),
-})
-
 const stageSchema = z.strictObject({
   agent: z
     .string()
@@ -84,7 +74,6 @@ const stageSchema = z.strictObject({
     .describe('The agent file that runs here. Absent means a human stage.'),
   id: z.string().regex(lowercaseSlugPattern).describe('Internal and permanent. Never displayed.'),
   label: z.string().min(1).describe('The board column. Cosmetic.'),
-  terminal: z.boolean().optional().describe('The ticket is finished here.'),
 })
 
 export const configVersion = 1
@@ -108,7 +97,6 @@ export const configSchema = z.strictObject({
     })
     .describe('The harnesses the agents run on, each listed once.'),
   policy: policySchema,
-  repo: repoSchema.optional(),
   stages: z
     .array(stageSchema)
     .min(1)

@@ -256,7 +256,7 @@ stages:
   - { id: plan, label: Plan, agent: planner }
   - { id: build, label: Build, agent: builder }
   - { id: review, label: Review, agent: reviewer }
-  - { id: done, label: Done, terminal: true }
+  - { id: done, label: Done }
 ```
 
 What every agent must know besides its own job (project rules, conventions, how to report) goes into

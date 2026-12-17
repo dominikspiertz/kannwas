@@ -31,7 +31,7 @@ describe('check-harnesses-use-case', () => {
       harnesses,
       stages: [
         { agent: agent.id, id: 'to-do', label: 'To Do' },
-        { id: 'done', label: 'Done', terminal: true },
+        { id: 'done', label: 'Done' },
       ],
     })
   }

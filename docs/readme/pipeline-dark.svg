@@ -85,7 +85,7 @@
   <text class="muted mono" x="608" y="198" font-size="12">opencode</text>
 
   <rect class="person" x="780" y="100" width="160" height="116" rx="12"/>
-  <text class="muted caps" x="798" y="126">STAGE · TERMINAL</text>
+  <text class="muted caps" x="798" y="126">STAGE</text>
   <text class="ink" x="798" y="154" font-size="19" font-weight="600">Done</text>
   <text class="muted" x="798" y="196" font-size="12.5">a person's stage</text>
 

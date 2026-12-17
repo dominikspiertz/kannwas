@@ -10,11 +10,7 @@ export const createTestConfig = (overrides: Partial<Config> = {}): Config => {
     stages: [
       { id: faker.string.alpha({ casing: 'lower', length: 8 }), label: faker.lorem.words(2) },
       { id: faker.string.alpha({ casing: 'lower', length: 8 }), label: faker.lorem.words(2) },
-      {
-        id: faker.string.alpha({ casing: 'lower', length: 8 }),
-        label: faker.lorem.words(2),
-        terminal: true,
-      },
+      { id: faker.string.alpha({ casing: 'lower', length: 8 }), label: faker.lorem.words(2) },
     ],
     version: configVersion,
   }

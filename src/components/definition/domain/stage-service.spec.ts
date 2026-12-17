@@ -5,8 +5,6 @@ import { createStages } from './stage-service'
 
 describe('stage-service', () => {
   describe('createStages', () => {
-    const statuses = createTestConfig().stages.map(({ label }) => label)
-
     it.each([
       ['a plain status', 'Done', 'done'],
       ['several words', 'In Progress', 'in-progress'],
@@ -15,18 +13,13 @@ describe('stage-service', () => {
       ['an umlaut', 'Über Review', 'ueber-review'],
       ['a leading digit', '1st Review', '1st-review'],
     ])('slugs %s into an id', (_description, status, id) => {
-      const [stage] = createStages([status, 'Done'])
+      const [stage] = createStages([status])
       expect(stage).toMatchObject({ id, label: status })
     })
 
-    it('marks only the last status as terminal', () => {
-      const stages = createStages(statuses)
-      const terminalFlags = stages.map(({ terminal }) => terminal)
-
-      expect(terminalFlags).toEqual([undefined, undefined, true])
-    })
-
     it('builds stages the config schema accepts', () => {
+      const statuses = createTestConfig().stages.map(({ label }) => label)
+
       const stages = createStages(statuses)
       const parsedStages = configSchema.shape.stages.safeParse(stages)
 

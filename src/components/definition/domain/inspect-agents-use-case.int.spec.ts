@@ -19,7 +19,7 @@ describe('inspect-agents-use-case', () => {
     const config = createTestConfig({
       stages: [
         { agent: agentId, id: 'to-do', label: 'To Do' },
-        { id: 'done', label: 'Done', terminal: true },
+        { id: 'done', label: 'Done' },
       ],
     })
 

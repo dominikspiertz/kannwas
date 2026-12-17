@@ -13,10 +13,9 @@ describe('config-schema', () => {
       expect(success).toBe(true)
     })
 
-    it('accepts every optional section', () => {
+    it('accepts the policy section', () => {
       const config = createTestConfig({
         policy: { runs: { idleTimeout: '10m', maxConcurrent: 1 } },
-        repo: { baseBranch: 'main' },
       })
 
       const { success } = configSchema.safeParse(config)
@@ -101,7 +100,6 @@ describe('config-schema', () => {
         'an option claude-code does not take',
         { harnesses: [{ id: 'claude-code', options: { model: 'sonnet' } }] },
       ],
-      ['an unknown repo key', { repo: { branch: 'main' } }],
     ])('refuses %s', (_, change) => {
       const config = { ...createTestConfig(), ...change }
 

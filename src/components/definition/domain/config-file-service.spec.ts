@@ -35,7 +35,6 @@ describe('config-file-service', () => {
             label: To Do
           - id: done
             label: Done
-            terminal: true
         "
       `)
     })

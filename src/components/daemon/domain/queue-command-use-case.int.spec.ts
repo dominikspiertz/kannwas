@@ -48,7 +48,7 @@ describe('queue-command-use-case', () => {
     const config = createTestConfig({
       stages: [
         { agent: agent.id, id: stageWithAgent, label: 'To Do' },
-        { id: stageWithoutAgent, label: 'Done', terminal: true },
+        { id: stageWithoutAgent, label: 'Done' },
       ],
     })
 
