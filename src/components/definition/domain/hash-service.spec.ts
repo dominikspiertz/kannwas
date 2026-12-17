@@ -165,7 +165,7 @@ describe('hash-service', () => {
       })
 
       // biome-ignore lint/security/noSecrets: a pinned sha256 of test data is not a secret
-      expect(knownHash).toBe('205431b43d517c1f2f448ea8f8c4b9865fa2c851593dc40945bbe4a6d9c65183')
+      expect(knownHash).toBe('83dc946ce66827e5c801eb6a0519eb99b4cd972373d026d13d824bc9f4fb6c4a')
     })
   })
 })

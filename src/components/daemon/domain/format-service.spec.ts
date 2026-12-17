@@ -143,14 +143,14 @@ describe('format-service', () => {
       expect(text).toEndWith('No run yet.')
     })
 
-    it('says the newest run called no tool when it has no events to show', () => {
+    it('says the newest run has nothing on record when it has no events to show', () => {
       const ticketDetails = createTestTicketDetails({
         run: createTestTicketDetailsRun({ events: [] }),
       })
 
       const text = formatTicketDetails(ticketDetails)
 
-      expect(text).toEndWith('The run called no tool and has no judgment.')
+      expect(text).toEndWith('The run has no tool call and no judgment on record.')
     })
 
     it('leaves the duration out while the newest run has not stopped', () => {

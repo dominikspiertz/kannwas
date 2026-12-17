@@ -263,7 +263,7 @@ describe('config-schema', () => {
       expect(resolved).toMatchObject({
         policy: {
           daemon: { tickInterval: '1s' },
-          retention: { runs: '180d' },
+          retention: { events: '90d' },
           runs: { idleTimeout: '15m', maxConcurrent: 2, maxFailures: 3, timeout: '2h' },
         },
       })

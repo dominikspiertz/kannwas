@@ -14,6 +14,7 @@ import {
   findEventByRunIdAndKind,
   findEventsByRunId,
   findLatestEvents,
+  removeEventsOfClosedRuns,
 } from './event-repository'
 
 describe('event-repository', () => {
@@ -209,6 +210,31 @@ describe('event-repository', () => {
       const runIds = latestEventsOfDefinition.map(({ runId: eventRunId }) => eventRunId)
 
       expect(runIds).toEqual([runId])
+    })
+  })
+
+  describe('removeEventsOfClosedRuns', () => {
+    it('removes only the events before the time', () => {
+      const closedRun = createRun(
+        db,
+        createTestRun({ closedAt: thirdOffset, definitionHash, ticketId: ticket.id })
+      )
+      createEvent(db, createTestEvent({ at: firstOffset, runId: closedRun.id }))
+      const newerEvent = createEvent(db, createTestEvent({ at: secondOffset, runId: closedRun.id }))
+
+      removeEventsOfClosedRuns(db, secondOffset)
+      const eventsByRunId = findEventsByRunId(db, closedRun.id)
+
+      expect(eventsByRunId).toEqual([newerEvent])
+    })
+
+    it('keeps the events of a run that is still open', () => {
+      const oldEvent = createEvent(db, createTestEvent({ at: firstOffset, runId }))
+
+      removeEventsOfClosedRuns(db, secondOffset)
+      const eventsByRunId = findEventsByRunId(db, runId)
+
+      expect(eventsByRunId).toEqual([oldEvent])
     })
   })
 })

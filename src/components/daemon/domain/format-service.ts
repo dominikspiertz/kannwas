@@ -48,7 +48,7 @@ const formatRunLines = ({
 
 const formatEventLines = ({ events, startedAt }: TicketDetailsRun) => {
   if (events.length === 0) {
-    return ['The run called no tool and has no judgment.']
+    return ['The run has no tool call and no judgment on record.']
   }
 
   return [

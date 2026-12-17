@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { YAML } from 'bun'
 import { RunStopReason } from '../../../db'
-import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
+import { convertDurationToMs, resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
@@ -9,6 +9,8 @@ import { createTestBoard, createTestBoardTicket } from '../../board/domain/board
 import { AdoptionState, findCurrentDefinition } from '../../definition'
 import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
+import { createEvent, findEventsByRunId } from '../../event'
+import { createTestEvent } from '../../event/data-access/event.fixtures'
 import * as Harness from '../../harness'
 import { createRun, findRunById } from '../../run'
 import { claimLease } from '../../run/data-access'
@@ -178,6 +180,23 @@ describe('run-tick-use-case', () => {
       const { dispatch } = await tick([{ ...boardTicket, status: 'Build' }])
 
       expect(dispatch.startedTickets).toEqual([])
+    })
+
+    it('removes an event older than the config keeps events', async () => {
+      await writeConfigFile(YAML.stringify({ ...config, policy: { retention: { events: '1h' } } }))
+      await tick()
+      const { hash } = findCurrentDefinition(db) ?? {}
+      const ticket = createTicket(db, createTestTicket())
+      const run = createRun(
+        db,
+        createTestRun({ closedAt: now, definitionHash: hash, ticketId: ticket.id })
+      )
+      createEvent(db, createTestEvent({ at: now - convertDurationToMs('2h'), runId: run.id }))
+
+      await tick()
+      const eventsByRunId = findEventsByRunId(db, run.id)
+
+      expect(eventsByRunId).toEqual([])
     })
 
     it('stops when no definition could be adopted', async () => {

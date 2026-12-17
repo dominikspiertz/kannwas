@@ -35,11 +35,10 @@ const daemonPolicySchema = z
 
 const retentionPolicySchema = z
   .strictObject({
-    events: durationSchema.default('30d').describe('How long events are kept.'),
-    runs: durationSchema.default('180d').describe('How long runs are kept.'),
+    events: durationSchema.default('90d').describe('How long events are kept.'),
   })
   .prefault({})
-  .describe('How long history is kept before it is pruned.')
+  .describe('How long history is kept.')
 
 const runPolicySchema = z
   .strictObject({

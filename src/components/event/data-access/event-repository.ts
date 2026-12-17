@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, notInArray } from 'drizzle-orm'
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 import type { Event } from '../../../db/sqlite'
 import { event, run, ticket } from '../../../db/sqlite'
@@ -61,3 +61,11 @@ export const findLatestEvents = (
     .orderBy(desc(event.at), desc(event.id))
     .limit(limit)
     .all()
+
+export const removeEventsOfClosedRuns = (db: BunSQLiteDatabase, happenedBefore: Event['at']) => {
+  const openRunIds = db.select({ id: run.id }).from(run).where(isNull(run.closedAt))
+
+  db.delete(event)
+    .where(and(lt(event.at, happenedBefore), notInArray(event.runId, openRunIds)))
+    .run()
+}
