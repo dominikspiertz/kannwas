@@ -109,12 +109,30 @@ describe('judge-verdict-service', () => {
       })
     })
 
-    it.each([
+    describe.each([
       ['a blocked ticket', VerdictKind.Blocked, TicketStatus.BlockedExternal],
       ['a question', VerdictKind.Question, TicketStatus.AwaitingHuman],
-    ])('holds %s in its stage', (_description, kind, ticketStatus) => {
-      const judgment = judge(createVerdict({ verdict: kind }))
-      expect(judgment).toMatchObject({ outcome: RunOutcome.Halted, ticketStatus })
+    ])('%s', (_description, kind, ticketStatus) => {
+      it('waits in its stage', () => {
+        const judgment = judge(createVerdict({ verdict: kind }))
+
+        expect(judgment).toMatchObject({
+          outcome: RunOutcome.Halted,
+          stage: undefined,
+          ticketStatus,
+        })
+      })
+
+      it('waits in the stage the agent routes it to, without counting a rework', () => {
+        const judgment = judge(createVerdict({ routeTo: 'doing', verdict: kind }))
+
+        expect(judgment).toMatchObject({
+          outcome: RunOutcome.Halted,
+          reworkCount: 0,
+          stage: { id: 'doing' },
+          ticketStatus,
+        })
+      })
     })
 
     describe('an inconclusive end', () => {

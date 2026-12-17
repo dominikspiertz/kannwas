@@ -65,14 +65,15 @@ const judgeRework = ({
   }
 }
 
-// A hold keeps the ticket in its stage; the agent asked for a person or for the world to change.
+// A held ticket waits for a person or for the world to change.
 const judgeHold = (
-  { reworkCount, verdict }: JudgeFoundVerdictInput,
+  { reworkCount, routedStage, verdict }: JudgeFoundVerdictInput,
   ticketStatus: VerdictJudgment['ticketStatus']
 ): VerdictJudgment => ({
   outcome: RunOutcome.Halted,
   reason: verdict.reason,
   reworkCount,
+  stage: routedStage,
   ticketStatus,
   verdict,
 })
@@ -106,9 +107,10 @@ export const holdJudgment = (judgment: VerdictJudgment): VerdictJudgment =>
 /**
  * What a run's verdict does to its ticket. The daemon records the flow and does not police it: the
  * agent names the stage, and the only check is that it is one. Without a `route_to` a pass goes one
- * stage on and a rework one back. A move to an earlier stage is a rework only when the agent says so,
- * and a rework past the cap hands the ticket to a person instead of back to a stage. A verdict that
- * is missing, invalid or names no stage is inconclusive: the ticket waits for a person.
+ * stage on, a rework one back, and any other verdict stays. A move to an earlier stage is a rework
+ * only when the agent says so, and a rework past the cap hands the ticket to a person instead of back
+ * to a stage. A verdict that is missing, invalid or names no stage is inconclusive: the ticket waits
+ * for a person.
  */
 export const judgeVerdict = ({
   maxReworks,

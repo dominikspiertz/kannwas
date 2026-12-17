@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { YAML } from 'bun'
 import { RunStopReason } from '../../../db'
 import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
@@ -9,6 +9,7 @@ import { createTestBoard, createTestBoardTicket } from '../../board/domain/board
 import { AdoptionState, findCurrentDefinition } from '../../definition'
 import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
+import * as Harness from '../../harness'
 import { createRun, findRunById } from '../../run'
 import { claimLease } from '../../run/data-access'
 import { createTestLease } from '../../run/data-access/lease.fixtures'
@@ -153,6 +154,30 @@ describe('run-tick-use-case', () => {
       const storedRun = findRunById(db, run.id)
 
       expect(storedRun?.closedAt).toBeNull()
+    })
+
+    it('does not start the agent of the stage a question routed the ticket to', async () => {
+      const agent = createTestAgent()
+      const agentFile = createTestAgentFile(agent)
+      await Bun.write(`${resolveAgentsDir(projectDir)}/${agentFile.fileName}`, agentFile.text)
+      const stages = [
+        { agent: agent.id, id: 'plan', label: 'Plan' },
+        { agent: agent.id, id: 'build', label: 'Build' },
+      ]
+      await writeConfigFile(YAML.stringify({ ...config, stages }))
+      spyOn(Harness, 'runAgent').mockResolvedValueOnce({
+        message:
+          '```json\n{ "verdict": "question", "report": "Report.", "reason": "Because.", "route_to": "build" }\n```',
+        sessionId: 'session-1',
+        stopReason: 'end_turn',
+      })
+      const boardTicket = createTestBoardTicket({ status: 'Plan' })
+      await tick([boardTicket])
+      await Promise.all([...currentRuns.values()].map(({ promise }) => promise))
+
+      const { dispatch } = await tick([{ ...boardTicket, status: 'Build' }])
+
+      expect(dispatch.startedTickets).toEqual([])
     })
 
     it('stops when no definition could be adopted', async () => {
