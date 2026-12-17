@@ -13,6 +13,11 @@ export interface RunAcpSessionInput extends Pick<FindExecutablesInput, 'options'
   prompts: [string, ...string[]]
   harness: Harness
   signal: AbortSignal
+  /**
+   * Appended to the harness's own system prompt where the harness supports one, else sent ahead
+   * of the first prompt.
+   */
+  systemPrompt: string
 }
 
 export interface RunAcpSessionResult {
@@ -40,6 +45,12 @@ export interface TalkToHarnessInput extends Omit<RunAcpSessionInput, 'onEvent' |
    */
   startTurn: () => void
 }
+
+export interface CreateSessionInput
+  extends Pick<
+    TalkToHarnessInput,
+    'agent' | 'harness' | 'projectDir' | 'prompts' | 'systemPrompt'
+  > {}
 
 export interface PromptSessionInput extends Pick<TalkToHarnessInput, 'startTurn'> {
   sessionId: SessionId

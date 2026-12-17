@@ -26,7 +26,7 @@ export const hasStageAgent = ({ stages }: Pick<ResolvedConfig, 'stages'>, stageI
  * now is a file that is not there.
  */
 export const findStageAgent = (
-  { agentFiles, config, systemPrompt }: StageAgentDefinition,
+  { agentFiles, config, projectPrompt, systemPrompt }: StageAgentDefinition,
   stageId: string
 ): FindStageAgentResult => {
   const stage = config.stages.find(({ id }) => id === stageId)
@@ -48,6 +48,7 @@ export const findStageAgent = (
   return {
     agent: agentFile.agent,
     agentPrompt: agentFile.agentPrompt,
+    projectPrompt,
     state: StageAgentState.Found,
     systemPrompt,
   }

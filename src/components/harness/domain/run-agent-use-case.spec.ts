@@ -39,6 +39,7 @@ describe('run-agent-use-case', () => {
         projectDir,
         prompts: ['hi'],
         signal,
+        systemPrompt: '',
       })
 
       expect(result).toMatchObject({
@@ -64,6 +65,7 @@ describe('run-agent-use-case', () => {
         projectDir,
         prompts: ['hi'],
         signal,
+        systemPrompt: '',
       })
 
       expect(message).toContain(`env=${Bun.which('sh')} `)
@@ -79,6 +81,7 @@ describe('run-agent-use-case', () => {
         projectDir,
         prompts: ['hang'],
         signal: controller.signal,
+        systemPrompt: '',
       })
 
       expect(result.stopReason).toBe('cancelled')
@@ -95,6 +98,7 @@ describe('run-agent-use-case', () => {
         projectDir,
         prompts: ['hi'],
         signal,
+        systemPrompt: '',
       })
 
       await expect(runUnknown).rejects.toThrow(HarnessUnavailableError)

@@ -8,8 +8,10 @@ import { hashDefinition } from './hash-service'
 
 const agentFiles = { 'implementer.md': 'Implement the ticket.' }
 const systemPrompt = 'Report, do not write to the board.'
+const projectPrompt = 'Run the tests before you report.'
+const promptFiles = { projectPrompt, systemPrompt }
 const config = configSchema.parse(createTestConfig())
-const baselineHash = hashDefinition({ agentFiles, config, systemPrompt })
+const baselineHash = hashDefinition({ ...promptFiles, agentFiles, config })
 
 const omittedDefault = `
 version: 1
@@ -51,13 +53,13 @@ stages:
 describe('hash-service', () => {
   describe('hashDefinition', () => {
     it('returns a sha256 as 64 lowercase hex characters', () => {
-      const hash = hashDefinition({ agentFiles, config, systemPrompt })
+      const hash = hashDefinition({ ...promptFiles, agentFiles, config })
       expect(hash).toMatch(sha256HexPattern)
     })
 
     it('returns the same hash for the same definition', () => {
-      const firstHash = hashDefinition({ agentFiles, config, systemPrompt })
-      const secondHash = hashDefinition({ agentFiles, config, systemPrompt })
+      const firstHash = hashDefinition({ ...promptFiles, agentFiles, config })
+      const secondHash = hashDefinition({ ...promptFiles, agentFiles, config })
 
       expect(secondHash).toBe(firstHash)
     })
@@ -66,9 +68,9 @@ describe('hash-service', () => {
       const { board, policy, harnesses, stages, version } = config
 
       const reordered = hashDefinition({
+        ...promptFiles,
         agentFiles: { 'implementer.md': agentFiles['implementer.md'] },
         config: { board, harnesses, policy, stages, version },
-        systemPrompt,
       })
 
       expect(reordered).toBe(baselineHash)
@@ -76,9 +78,9 @@ describe('hash-service', () => {
 
     it('keeps the order of the stages, because it is the pipeline', () => {
       const reversed = hashDefinition({
+        ...promptFiles,
         agentFiles,
         config: { ...config, stages: config.stages.toReversed() },
-        systemPrompt,
       })
 
       expect(reversed).not.toBe(baselineHash)
@@ -86,12 +88,12 @@ describe('hash-service', () => {
 
     it('mints a new hash for a changed config value', () => {
       const changed = hashDefinition({
+        ...promptFiles,
         agentFiles,
         config: {
           ...config,
           stages: config.stages.map(stage => ({ ...stage, label: 'Another label' })),
         },
-        systemPrompt,
       })
 
       expect(changed).not.toBe(baselineHash)
@@ -103,18 +105,35 @@ describe('hash-service', () => {
       ['an added agent file', { ...agentFiles, 'reviewer.md': 'Review the diff.' }],
       ['a removed agent file', {}],
     ])('mints a new hash for %s', (_, changedFiles) => {
-      const changed = hashDefinition({ agentFiles: changedFiles, config, systemPrompt })
+      const changed = hashDefinition({ ...promptFiles, agentFiles: changedFiles, config })
       expect(changed).not.toBe(baselineHash)
     })
 
     it('mints a new hash for a changed system prompt', () => {
-      const changed = hashDefinition({ agentFiles, config, systemPrompt: 'Another rule.' })
+      const changed = hashDefinition({
+        ...promptFiles,
+        agentFiles,
+        config,
+        systemPrompt: 'Another rule.',
+      })
+
+      expect(changed).not.toBe(baselineHash)
+    })
+
+    it('mints a new hash for a changed project prompt', () => {
+      const changed = hashDefinition({
+        ...promptFiles,
+        agentFiles,
+        config,
+        projectPrompt: 'Another rule.',
+      })
+
       expect(changed).not.toBe(baselineHash)
     })
 
     it('does not let content move from one file into its neighbour', () => {
-      const split = hashDefinition({ agentFiles: { a: 'bc', b: 'd' }, config, systemPrompt })
-      const shifted = hashDefinition({ agentFiles: { a: 'b', b: 'cd' }, config, systemPrompt })
+      const split = hashDefinition({ ...promptFiles, agentFiles: { a: 'bc', b: 'd' }, config })
+      const shifted = hashDefinition({ ...promptFiles, agentFiles: { a: 'b', b: 'cd' }, config })
 
       expect(shifted).not.toBe(split)
     })
@@ -123,8 +142,8 @@ describe('hash-service', () => {
       const omitted = configSchema.parse(YAML.parse(omittedDefault))
       const explicit = configSchema.parse(YAML.parse(explicitDefault))
 
-      const omittedHash = hashDefinition({ agentFiles, config: omitted, systemPrompt })
-      const explicitHash = hashDefinition({ agentFiles, config: explicit, systemPrompt })
+      const omittedHash = hashDefinition({ ...promptFiles, agentFiles, config: omitted })
+      const explicitHash = hashDefinition({ ...promptFiles, agentFiles, config: explicit })
 
       expect(explicitHash).toBe(omittedHash)
     })
@@ -133,8 +152,8 @@ describe('hash-service', () => {
       const plain = configSchema.parse(YAML.parse(omittedDefault))
       const commented = configSchema.parse(YAML.parse(commentedConfig))
 
-      const plainHash = hashDefinition({ agentFiles, config: plain, systemPrompt })
-      const commentedHash = hashDefinition({ agentFiles, config: commented, systemPrompt })
+      const plainHash = hashDefinition({ ...promptFiles, agentFiles, config: plain })
+      const commentedHash = hashDefinition({ ...promptFiles, agentFiles, config: commented })
 
       expect(commentedHash).toBe(plainHash)
     })
@@ -144,7 +163,7 @@ describe('hash-service', () => {
       const runs = { ...policy.runs, maxConcurrent: Number.NaN }
       const withNaN = { ...config, policy: { ...policy, runs } }
 
-      const hashNaN = () => hashDefinition({ agentFiles, config: withNaN, systemPrompt })
+      const hashNaN = () => hashDefinition({ ...promptFiles, agentFiles, config: withNaN })
 
       expect(hashNaN).toThrow('NaN is not allowed')
     })
@@ -152,7 +171,7 @@ describe('hash-service', () => {
     it('throws when the definition canonicalizes to nothing', () => {
       spyOn(Canonicalize, 'default').mockReturnValueOnce(undefined)
 
-      const hashNothing = () => hashDefinition({ agentFiles, config, systemPrompt })
+      const hashNothing = () => hashDefinition({ ...promptFiles, agentFiles, config })
 
       expect(hashNothing).toThrow('A definition must canonicalize to a string.')
     })
@@ -163,11 +182,12 @@ describe('hash-service', () => {
       const knownHash = hashDefinition({
         agentFiles: { 'implementer.md': 'x' },
         config: knownConfig,
+        projectPrompt: 'z',
         systemPrompt: 'y',
       })
 
       // biome-ignore lint/security/noSecrets: a pinned sha256 of test data is not a secret
-      expect(knownHash).toBe('231094ca43959c95eeac50e6d6364e19a2f107431c97bd5de64c68d5afa33241')
+      expect(knownHash).toBe('a5c8b9a82ad93d74936855bdfb19ed16ff1d4dd427ddd14c1a1c9424233bcb53')
     })
   })
 })

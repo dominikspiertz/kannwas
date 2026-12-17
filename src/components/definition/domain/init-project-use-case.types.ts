@@ -26,7 +26,7 @@ export interface InitProjectInput extends Pick<WriteInstanceFilesInput, 'project
 export interface SetupStoreInput
   extends Pick<InitProjectInput, 'now' | 'projectDir'>,
     Pick<WriteInstanceFilesInput, 'configText'>,
-    Pick<AdoptConfigInput, 'agentFiles' | 'systemPrompt'> {}
+    Pick<AdoptConfigInput, 'agentFiles' | 'projectPrompt' | 'systemPrompt'> {}
 
 export interface AbortInitInput
   extends FindCreatedInstanceEntriesInput,

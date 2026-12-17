@@ -13,6 +13,7 @@ export const runAgent = async ({
   projectDir,
   prompts,
   signal,
+  systemPrompt,
 }: RunAgentInput) => {
   const { harness, options } = requireHarness({
     harnesses,
@@ -28,5 +29,6 @@ export const runAgent = async ({
     projectDir,
     prompts,
     signal,
+    systemPrompt,
   })
 }

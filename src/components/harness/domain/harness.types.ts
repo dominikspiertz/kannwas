@@ -4,7 +4,7 @@ import type {
   SessionConfigValueId,
   SessionUpdate,
   ToolCallId,
-} from '@agentclientprotocol/sdk'
+} from '@agentclientprotocol/sdk/unstable'
 
 export const HarnessId = {
   ClaudeCode: 'claude-code',

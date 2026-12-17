@@ -6,6 +6,7 @@ export const definition = sqliteTable('definition', {
   configFile: text('config_file').notNull(),
   firstSeenAt: integer('first_seen_at').notNull(),
   hash: text('hash').primaryKey(),
+  projectPrompt: text('project_prompt').notNull().default(''),
   systemPrompt: text('system_prompt').notNull().default(''),
 })
 

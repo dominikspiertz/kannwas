@@ -17,6 +17,7 @@ import { createTestDefinition } from '../../definition/data-access/definition.fi
 import {
   createTestAgent,
   createTestAgentFile,
+  testProjectPrompt,
   testSystemPrompt,
 } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
@@ -143,6 +144,7 @@ describe('start-run-use-case', () => {
         agentFiles: [agentFile],
         configText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -294,13 +296,15 @@ describe('start-run-use-case', () => {
       expect(run.attempt).toBe(2)
     })
 
-    it('asks the agent with the system prompt, the instructions of its file and the prompt of the run', async () => {
+    it('asks the agent with the project prompt, the instructions of its file and the prompt of the run', async () => {
       await startForTicket()
 
       const firstPrompt = runAgentSpy.mock.calls[0]?.[0].prompts[0]
 
       expect(firstPrompt).toMatchInlineSnapshot(`
-        "Report, do not write to the board.
+        "<project-rules>
+        Run the tests before you report.
+        </project-rules>
 
         <agent-instructions>
         You implement.
@@ -312,6 +316,15 @@ describe('start-run-use-case', () => {
       `)
     })
 
+    it('hands the system prompt to the harness apart from the prompts', async () => {
+      await startForTicket()
+
+      expect(runAgentSpy).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ systemPrompt: testSystemPrompt })
+      )
+    })
+
     it('asks the agent with the harnesses of the config', async () => {
       await startForTicket()
 
@@ -321,8 +334,8 @@ describe('start-run-use-case', () => {
       )
     })
 
-    it('leaves the system prompt out for a stage agent without one', async () => {
-      await startForTicket({ stageAgent: { ...stageAgent, systemPrompt: '' } })
+    it('leaves the project prompt out for a stage agent without one', async () => {
+      await startForTicket({ stageAgent: { ...stageAgent, projectPrompt: '' } })
 
       const firstPrompt = runAgentSpy.mock.calls[0]?.[0].prompts[0]
 

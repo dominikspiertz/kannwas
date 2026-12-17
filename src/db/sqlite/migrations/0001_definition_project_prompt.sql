@@ -1,0 +1,1 @@
+ALTER TABLE `definition` ADD `project_prompt` text DEFAULT '' NOT NULL;

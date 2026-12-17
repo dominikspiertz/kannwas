@@ -7,7 +7,7 @@ export interface RunAgentSetup extends AgentSetup {
 }
 
 export interface RunAgentInput
-  extends Pick<RunAcpSessionInput, 'onEvent' | 'prompts'>,
+  extends Pick<RunAcpSessionInput, 'onEvent' | 'prompts' | 'systemPrompt'>,
     Pick<RequireHarnessInput, 'harnesses' | 'projectDir'> {
   agent: RunAgentSetup
   /**

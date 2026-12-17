@@ -5,7 +5,7 @@ import { resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { adoptConfig } from './adopt-definition-use-case'
-import { testSystemPrompt } from './agent.fixtures'
+import { testProjectPrompt, testSystemPrompt } from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
 import { renderConfigFile } from './config-file-service'
@@ -24,7 +24,13 @@ describe('inspect-project-use-case', () => {
       const store = openStore(projectDir)
 
       await migrateStore(store)
-      adoptConfig(store, { agentFiles: [], configText, now, systemPrompt: testSystemPrompt })
+      adoptConfig(store, {
+        agentFiles: [],
+        configText,
+        now,
+        projectPrompt: testProjectPrompt,
+        systemPrompt: testSystemPrompt,
+      })
       closeStore(store)
     }
 

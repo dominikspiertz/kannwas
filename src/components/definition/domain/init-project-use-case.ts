@@ -26,22 +26,28 @@ import {
   writeInstanceFiles,
 } from './instance-file-client'
 import { canInitializeProject } from './project-service'
+import { readPromptFiles } from './prompt-file-client'
 import { createStages } from './stage-service'
-import { readSystemPromptFiles } from './system-prompt-file-client'
-import { createSystemPrompt } from './system-prompt-service'
 
 const setupStore = async ({
   configText,
   now,
   projectDir,
   agentFiles,
+  projectPrompt,
   systemPrompt,
 }: SetupStoreInput) => {
   const store = openStore(projectDir)
 
   try {
     await migrateStore(store)
-    const adoptConfigResult = adoptConfig(store, { agentFiles, configText, now, systemPrompt })
+    const adoptConfigResult = adoptConfig(store, {
+      agentFiles,
+      configText,
+      now,
+      projectPrompt,
+      systemPrompt,
+    })
 
     // The config was just rendered and names no agent, so a refusal is a defect, not a user error.
     if (
@@ -131,7 +137,7 @@ export const initProject = async ({
   const { statuses } = await requireBoard({ board, projectDir })
   const instanceEntries = await listInstanceEntries(projectDir)
   const agentFiles = await readAgentFiles(projectDir)
-  const systemPrompt = createSystemPrompt(await readSystemPromptFiles(projectDir))
+  const promptFiles = await readPromptFiles(projectDir)
   const configText = renderConfigFile({
     board: { adapter: board.name },
     harnesses: listInstalledHarnesses(projectDir),
@@ -140,7 +146,7 @@ export const initProject = async ({
   const { written } = await writeInitFiles({ configText, instanceEntries, projectDir })
 
   try {
-    await setupStore({ agentFiles, configText, now, projectDir, systemPrompt })
+    await setupStore({ ...promptFiles, agentFiles, configText, now, projectDir })
   } catch (error) {
     await abortInit({ cause: error, instanceEntries, projectDir, written })
   }

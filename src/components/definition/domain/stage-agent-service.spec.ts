@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test'
-import { createTestAgent, createTestAgentFile, testSystemPrompt } from './agent.fixtures'
+import {
+  createTestAgent,
+  createTestAgentFile,
+  testProjectPrompt,
+  testSystemPrompt,
+} from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { configSchema } from './config-schema'
 import { findStageAgent } from './stage-agent-service'
@@ -22,6 +27,7 @@ describe('stage-agent-service', () => {
     const definition = {
       agentFiles: { [agentFile.fileName]: agentFile.text },
       config,
+      projectPrompt: testProjectPrompt,
       systemPrompt: testSystemPrompt,
     }
 
@@ -38,6 +44,11 @@ describe('stage-agent-service', () => {
     it('hands over the system prompt the definition holds', () => {
       const result = findStageAgent(definition, stageId)
       expect(result).toMatchObject({ systemPrompt: testSystemPrompt })
+    })
+
+    it('hands over the project prompt the definition holds', () => {
+      const result = findStageAgent(definition, stageId)
+      expect(result).toMatchObject({ projectPrompt: testProjectPrompt })
     })
 
     it('has an empty system prompt for a definition adopted without one', () => {

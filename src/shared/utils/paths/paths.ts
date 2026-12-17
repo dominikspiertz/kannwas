@@ -9,9 +9,9 @@ export const resolveInstanceDir = (projectDir: string) => `${projectDir}/.${appC
 
 export const resolveAgentsDir = (projectDir: string) => `${resolveInstanceDir(projectDir)}/agents`
 
-export const systemPromptFileName = `${appName.toUpperCase()}.md`
+export const promptFileName = `${appName.toUpperCase()}.md`
 
-export const resolveSystemPromptFilePath = (projectDir: string) =>
-  `${resolveInstanceDir(projectDir)}/${systemPromptFileName}`
+export const resolveProjectPromptFilePath = (projectDir: string) =>
+  `${resolveInstanceDir(projectDir)}/${promptFileName}`
 
 export const resolveDbPath = (projectDir: string) => `${resolveInstanceDir(projectDir)}/project.db`

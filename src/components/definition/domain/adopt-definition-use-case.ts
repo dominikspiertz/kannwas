@@ -10,7 +10,7 @@ import { ResolveAgentFilesState } from './resolve-agent-service.types'
 
 export const adoptConfig = (
   store: Store,
-  { configPath, configText, now, agentFiles, systemPrompt }: AdoptConfigInput
+  { configPath, configText, now, agentFiles, projectPrompt, systemPrompt }: AdoptConfigInput
 ): AdoptConfigResult => {
   const parseConfigResult = parseConfigFile({ path: configPath, text: configText })
 
@@ -28,6 +28,7 @@ export const adoptConfig = (
   const hash = hashDefinition({
     agentFiles: adoptedAgentFiles,
     config: parseConfigResult.config,
+    projectPrompt,
     systemPrompt,
   })
   const currentDefinition = findCurrentDefinition(store)
@@ -46,6 +47,7 @@ export const adoptConfig = (
     configFile: configText,
     firstSeenAt: now,
     hash,
+    projectPrompt,
     systemPrompt,
   })
 

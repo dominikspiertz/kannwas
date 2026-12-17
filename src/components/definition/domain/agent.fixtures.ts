@@ -5,6 +5,7 @@ import { HarnessId } from '../../harness'
 import type { ReadableAgentFile } from './agent-file-client.types'
 import type { Agent } from './agent-schema.types'
 
+export const testProjectPrompt = 'Run the tests before you report.'
 export const testSystemPrompt = 'Report, do not write to the board.'
 
 export const createTestAgent = (overrides: Partial<Agent> = {}): Agent => {

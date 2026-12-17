@@ -5,9 +5,8 @@ import { readAgentFiles } from './agent-file-client'
 import { readConfigFiles } from './config-file-client'
 import { chooseConfigFile } from './config-file-service'
 import { loadDefinition } from './load-definition-use-case'
+import { readPromptFiles } from './prompt-file-client'
 import type { SyncDefinitionInput, SyncDefinitionResult } from './sync-definition-use-case.types'
-import { readSystemPromptFiles } from './system-prompt-file-client'
-import { createSystemPrompt } from './system-prompt-service'
 
 const adoptProjectFiles = async (store: Store, { now, projectDir }: SyncDefinitionInput) => {
   const chosenConfigFile = chooseConfigFile(await readConfigFiles(projectDir))
@@ -17,11 +16,11 @@ const adoptProjectFiles = async (store: Store, { now, projectDir }: SyncDefiniti
   }
 
   const agentFiles = await readAgentFiles(projectDir)
-  const systemPrompt = createSystemPrompt(await readSystemPromptFiles(projectDir))
+  const promptFiles = await readPromptFiles(projectDir)
 
   const { path: configPath, text: configText } = chosenConfigFile
 
-  return adoptConfig(store, { agentFiles, configPath, configText, now, systemPrompt })
+  return adoptConfig(store, { ...promptFiles, agentFiles, configPath, configText, now })
 }
 
 /**

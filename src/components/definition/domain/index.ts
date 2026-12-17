@@ -39,6 +39,7 @@ export { inspectConfig, loadConfig } from './load-config-use-case'
 export { loadDefinition } from './load-definition-use-case'
 export { parseAgentFile } from './parse-agent-service'
 export { parseConfig } from './parse-config-service'
+export { readPromptFiles } from './prompt-file-client'
 export type { AgentFileProblem } from './resolve-agent-service.types'
 export { AgentProblem } from './resolve-agent-service.types'
 export { findStageAgent, hasStageAgent } from './stage-agent-service'
@@ -54,4 +55,3 @@ export type {
   SyncDefinitionInput,
   SyncDefinitionResult,
 } from './sync-definition-use-case.types'
-export { readSystemPromptFiles } from './system-prompt-file-client'

@@ -8,6 +8,7 @@ export const createTestDefinition = (overrides: Partial<Definition> = {}): Defin
     configFile: faker.lorem.paragraph(),
     firstSeenAt: faker.date.past().getTime(),
     hash: faker.string.hexadecimal({ casing: 'lower', length: 64, prefix: '' }),
+    projectPrompt: faker.lorem.paragraph(),
     systemPrompt: faker.lorem.paragraph(),
   }
 

@@ -8,6 +8,7 @@ import { adoptConfig, loadDefinition } from '../../definition'
 import {
   createTestAgent,
   createTestAgentFile,
+  testProjectPrompt,
   testSystemPrompt,
 } from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
@@ -59,6 +60,7 @@ describe('dispatch-tickets-use-case', () => {
           policy: { runs: { maxConcurrent, maxFailures } },
         }),
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -512,6 +514,7 @@ describe('dispatch-tickets-use-case', () => {
         agentFiles: [],
         configText: plainConfig,
         now: advanceClock(1),
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       createTicketInStage({ stageId: 'review' })

@@ -63,7 +63,7 @@ export interface ExecuteRunInput
   extends Pick<RunAgentInput, 'projectDir'>,
     Pick<StartRunInput, 'config' | 'onJudgment' | 'ticket'>,
     Pick<JudgedRun, 'agentName'>,
-    Pick<RunAgentInput, 'prompts'> {
+    Pick<RunAgentInput, 'prompts' | 'systemPrompt'> {
   /**
    * What the harness runs, and the timeout of its agent file: the run falls back to the config's.
    */

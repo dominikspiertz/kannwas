@@ -127,20 +127,28 @@ const concludeTurn = async (
 // failed and throws again.
 const executeRun = async (
   store: Store,
-  { agent, config, projectDir, prompts, run, signal, ttl, ...turnInput }: ExecuteRunInput
+  {
+    agent,
+    config,
+    projectDir,
+    prompts,
+    run,
+    signal,
+    systemPrompt,
+    ttl,
+    ...turnInput
+  }: ExecuteRunInput
 ): Promise<ExecuteRunResult> => {
   const leaseLossController = new AbortController()
   const timeoutSignal = AbortSignal.timeout(
     convertDurationToMs(agent.timeout ?? config.policy.runs.timeout)
   )
   const stopSignal = AbortSignal.any([signal, timeoutSignal, leaseLossController.signal])
-  let isLeaseLost = false
 
   // The heartbeat is every event of the run, a refused tool included, so a run that says nothing expires. A lease that
   // is gone cannot be renewed, so the agent is stopped instead of working on without one.
   const observeEvent = (agentEvent: AgentEvent) => {
     if (!refreshLease(store, { now: Date.now(), runId: run.id, ttl })) {
-      isLeaseLost = true
       leaseLossController.abort()
 
       return
@@ -157,9 +165,10 @@ const executeRun = async (
       projectDir,
       prompts,
       signal: stopSignal,
+      systemPrompt,
     })
 
-    if (isLeaseLost) {
+    if (leaseLossController.signal.aborted) {
       throw new RunStartError({ problem: RunStartProblem.LeaseLost, runId: run.id })
     }
 
@@ -213,7 +222,7 @@ export const startRun = (
     ticket,
   }: StartRunInput
 ): StartRunResult => {
-  const { agent, agentPrompt, systemPrompt } = stageAgent
+  const { agent, agentPrompt, projectPrompt, systemPrompt } = stageAgent
   const { idleTimeout } = config.policy.runs
   const ttl = convertDurationToMs(idleTimeout)
 
@@ -236,7 +245,7 @@ export const startRun = (
       // The work, then the fixed request for the verdict, in the same session.
       prompts: [
         [
-          systemPrompt,
+          formatTaggedText('project-rules', projectPrompt),
           formatTaggedText('agent-instructions', agentPrompt),
           formatTaggedText('ticket', prompt),
         ]
@@ -246,6 +255,7 @@ export const startRun = (
       ],
       run,
       signal,
+      systemPrompt,
       ticket,
       ttl,
     }),

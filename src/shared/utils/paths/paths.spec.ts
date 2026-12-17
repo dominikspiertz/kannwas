@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 import {
+  promptFileName,
   resolveAgentsDir,
   resolveDbPath,
   resolveInstanceDir,
-  resolveSystemPromptFilePath,
-  systemPromptFileName,
+  resolveProjectPromptFilePath,
 } from './paths'
 
 const projectDir = '/project'
@@ -31,10 +31,10 @@ describe('paths', () => {
     })
   })
 
-  describe('resolveSystemPromptFilePath', () => {
-    it('puts the system prompt file inside the instance directory', () => {
-      const systemPromptFilePath = resolveSystemPromptFilePath(projectDir)
-      expect(systemPromptFilePath).toBe(`/project/.kannwas/${systemPromptFileName}`)
+  describe('resolveProjectPromptFilePath', () => {
+    it('puts the project prompt file inside the instance directory', () => {
+      const projectPromptFilePath = resolveProjectPromptFilePath(projectDir)
+      expect(projectPromptFilePath).toBe(`/project/.kannwas/${promptFileName}`)
     })
   })
 })

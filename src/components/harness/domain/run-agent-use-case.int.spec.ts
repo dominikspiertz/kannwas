@@ -21,6 +21,7 @@ describe('run-agent-use-case', () => {
         projectDir,
         prompts: ['hi'],
         signal,
+        systemPrompt: '',
       })
 
     beforeEach(() => {

@@ -23,7 +23,11 @@ export interface AdoptConfigInput {
   now: number
   agentFiles: ReadableAgentFile[]
   /**
-   * The system prompt, as it resolves for the project: its own system prompt file, or the shipped one.
+   * The prompt file of the project, empty when it has none.
+   */
+  projectPrompt: string
+  /**
+   * The prompt file the binary ships.
    */
   systemPrompt: string
 }

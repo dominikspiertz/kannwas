@@ -11,16 +11,14 @@ export const StageAgentState = {
 
 export type StageAgentState = (typeof StageAgentState)[keyof typeof StageAgentState]
 
-export interface StageAgentDefinition extends Pick<Definition, 'agentFiles' | 'systemPrompt'> {
+export interface StageAgentDefinition
+  extends Pick<Definition, 'agentFiles' | 'projectPrompt' | 'systemPrompt'> {
   config: ResolvedConfig
 }
 
-export interface FoundStageAgent extends Pick<LoadedAgentFile, 'agent' | 'agentPrompt'> {
-  /**
-   * The system prompt the definition was adopted with. It is empty for a definition from before
-   * a system prompt was part of it.
-   */
-  systemPrompt: string
+export interface FoundStageAgent
+  extends Pick<LoadedAgentFile, 'agent' | 'agentPrompt'>,
+    Pick<StageAgentDefinition, 'projectPrompt' | 'systemPrompt'> {
   state: typeof StageAgentState.Found
 }
 

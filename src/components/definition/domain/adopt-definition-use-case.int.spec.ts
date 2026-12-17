@@ -6,7 +6,12 @@ import { HarnessId } from '../../harness'
 import { findCurrentDefinition } from '../data-access'
 import { adoptConfig } from './adopt-definition-use-case'
 import { AdoptionState } from './adopt-definition-use-case.types'
-import { createTestAgent, createTestAgentFile, testSystemPrompt } from './agent.fixtures'
+import {
+  createTestAgent,
+  createTestAgentFile,
+  testProjectPrompt,
+  testSystemPrompt,
+} from './agent.fixtures'
 import { createTestConfig } from './config.fixtures'
 import { ConfigState } from './config.types'
 import { AgentProblem } from './resolve-agent-service.types'
@@ -48,6 +53,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -67,24 +73,33 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: agentConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
       expect(adoption).toMatchObject({
         definition: {
           agentFiles: { [agentFile.fileName]: agentFile.text },
+          projectPrompt: testProjectPrompt,
           systemPrompt: testSystemPrompt,
         },
       })
     })
 
-    it('adopts a new definition when only the framework rules change', () => {
-      adoptConfig(db, { agentFiles: [], configText: firstConfigText, now, systemPrompt: 'one' })
+    it('adopts a new definition when only the system prompt changes', () => {
+      adoptConfig(db, {
+        agentFiles: [],
+        configText: firstConfigText,
+        now,
+        projectPrompt: testProjectPrompt,
+        systemPrompt: 'one',
+      })
 
       const adoption = adoptConfig(db, {
         agentFiles: [],
         configText: firstConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: 'two',
       })
 
@@ -96,6 +111,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -109,6 +125,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
@@ -117,6 +134,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now: laterNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -131,6 +149,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
@@ -139,6 +158,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: `# a comment\n${firstConfigText}`,
         now: laterNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -153,6 +173,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
@@ -161,6 +182,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: secondConfigText,
         now: laterNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -175,6 +197,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: agentConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
@@ -184,6 +207,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [changedAgentFile],
         configText: agentConfigText,
         now: laterNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -195,6 +219,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: agentConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -208,6 +233,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const laterNow = advanceClock(msBetweenAdoptions)
@@ -216,6 +242,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: firstConfigText,
         now: laterNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -227,6 +254,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: agentConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -249,6 +277,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [createTestAgentFile(opencodeAgent)],
         configText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -269,6 +298,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [agentFile],
         configText: agentConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const lastGoodDefinition = findCurrentDefinition(db)
@@ -278,6 +308,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: agentConfigText,
         now: laterNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -291,6 +322,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const secondNow = advanceClock(msBetweenAdoptions)
@@ -298,6 +330,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: secondConfigText,
         now: secondNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const rollbackNow = advanceClock(msBetweenAdoptions)
@@ -306,6 +339,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now: rollbackNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -324,6 +358,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 
@@ -334,7 +369,13 @@ describe('adopt-definition-use-case', () => {
     })
 
     it('adopts nothing from a refused config', () => {
-      adoptConfig(db, { agentFiles: [], configText: '', now, systemPrompt: testSystemPrompt })
+      adoptConfig(db, {
+        agentFiles: [],
+        configText: '',
+        now,
+        projectPrompt: testProjectPrompt,
+        systemPrompt: testSystemPrompt,
+      })
 
       const currentDefinition = findCurrentDefinition(db)
 
@@ -346,6 +387,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: firstConfigText,
         now,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
       const lastGoodDefinition = findCurrentDefinition(db)
@@ -355,6 +397,7 @@ describe('adopt-definition-use-case', () => {
         agentFiles: [],
         configText: 'version: 1\n',
         now: laterNow,
+        projectPrompt: testProjectPrompt,
         systemPrompt: testSystemPrompt,
       })
 

@@ -4,8 +4,8 @@ import type {
   RequestPermissionRequest,
   RequestPermissionResponse,
   SessionConfigOption,
-} from '@agentclientprotocol/sdk'
-import { agent, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
+} from '@agentclientprotocol/sdk/unstable'
+import { agent, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk/unstable'
 import type { AskForToolInput } from './harness.fixtures.types'
 import { ToolNaming } from './harness.fixtures.types'
 import type { Harness } from './harness.types'
@@ -18,6 +18,7 @@ const bashCallId = 'call-1'
 // The test agent serves one session in a process of its own, so it keeps what it is told here.
 const chosenOptions: Record<string, string> = {}
 let sessionMeta: unknown
+let sessionSystemPrompt: unknown
 let cancelTurn: (() => void) | undefined
 
 const configOptions: SessionConfigOption[] = [
@@ -140,7 +141,7 @@ const takeTurn = async (client: AgentContext, text: string): Promise<PromptRespo
 
   await say(
     client,
-    `prompt=${text} options=${JSON.stringify(chosenOptions)} meta=${JSON.stringify(sessionMeta)} env=${Bun.env.FAKE_ENV} secret=${Bun.env.KANNWAS_SPEC_SECRET} setting=${Bun.env.KANNWAS_SPEC_SETTING} `
+    `prompt=${text} options=${JSON.stringify(chosenOptions)} meta=${JSON.stringify(sessionMeta)} system=${JSON.stringify(sessionSystemPrompt)} env=${Bun.env.FAKE_ENV} secret=${Bun.env.KANNWAS_SPEC_SECRET} setting=${Bun.env.KANNWAS_SPEC_SETTING} `
   )
 
   if (text.includes('ask-only')) {
@@ -193,9 +194,16 @@ export const createTestHarness = (overrides: Partial<Harness> = {}): Harness => 
  */
 export const serveTestAgent = () => {
   agent({ name: 'test-agent' })
-    .onRequest('initialize', () => ({ agentCapabilities: {}, protocolVersion: PROTOCOL_VERSION }))
+    .onRequest('initialize', () => ({
+      // Where the spec sets the variable, the system prompt is advertised as claude-agent-acp does.
+      agentCapabilities: Bun.env.KANNWAS_SPEC_SYSTEM_PROMPT
+        ? { sessionCapabilities: { systemPrompt: { mode: { override: {} } } } }
+        : {},
+      protocolVersion: PROTOCOL_VERSION,
+    }))
     .onRequest('session/new', ({ params }) => {
       sessionMeta = params._meta
+      sessionSystemPrompt = params.systemPrompt
 
       return { configOptions, sessionId }
     })

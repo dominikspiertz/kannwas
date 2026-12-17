@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
 import {
   assetsDir,
+  promptFileName,
   resolveAgentsDir,
   resolveInstanceDir,
-  resolveSystemPromptFilePath,
-  systemPromptFileName,
+  resolveProjectPromptFilePath,
 } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
@@ -58,25 +58,33 @@ describe('sync-definition-use-case', () => {
       })
     })
 
-    it('adds the system prompt file of the project after the shipped rules', async () => {
-      await writeProjectFile(resolveSystemPromptFilePath(projectDir), 'Our rules.')
+    it('adopts the prompt file of the project as its project prompt', async () => {
+      await writeProjectFile(resolveProjectPromptFilePath(projectDir), 'Our rules.\n')
 
       await syncDefinition(db, { now, projectDir })
 
       const currentDefinition = findCurrentDefinition(db)
 
-      expect(currentDefinition?.systemPrompt).toEndWith(
-        '<project-rules>\nOur rules.\n</project-rules>'
-      )
+      expect(currentDefinition?.projectPrompt).toBe('Our rules.')
     })
 
-    it('adopts the system prompt the binary ships when the project has none', async () => {
+    it('keeps the project prompt out of the system prompt', async () => {
+      await writeProjectFile(resolveProjectPromptFilePath(projectDir), 'Our rules.')
+
+      await syncDefinition(db, { now, projectDir })
+
+      const currentDefinition = findCurrentDefinition(db)
+
+      expect(currentDefinition?.systemPrompt).not.toContain('Our rules.')
+    })
+
+    it('adopts the system prompt the binary ships', async () => {
       await syncDefinition(db, { now, projectDir })
 
       const currentDefinition = findCurrentDefinition(db)
 
       expect(currentDefinition?.systemPrompt).toBe(
-        (await Bun.file(`${assetsDir}/${systemPromptFileName}`).text()).trim()
+        (await Bun.file(`${assetsDir}/${promptFileName}`).text()).trim()
       )
     })
 

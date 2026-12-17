@@ -4,10 +4,11 @@ import type {
   SessionConfigOption,
   SessionUpdate,
   ToolCallId,
-} from '@agentclientprotocol/sdk'
-import { client, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
-import { appCommandName, appName } from '../../../shared/utils'
+} from '@agentclientprotocol/sdk/unstable'
+import { client, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk/unstable'
+import { appCommandName, appName, appVersion, Separator } from '../../../shared/utils'
 import type {
+  CreateSessionInput,
   PromptSessionInput,
   RunAcpSessionInput,
   RunAcpSessionResult,
@@ -74,23 +75,54 @@ const promptSession = async (
   return stopReason
 }
 
-const talkToHarness = async (
+/**
+ * Opens the session and returns the prompts as it takes them, with the system prompt in the first
+ * where the harness supports none.
+ */
+const createSession = async (
   context: ClientContext,
-  { agent, projectDir, prompts, harness, signal, startTurn }: TalkToHarnessInput
+  { agent, harness, projectDir, prompts, systemPrompt }: CreateSessionInput
 ) => {
-  const { configOptions: harnessOptions = [], createSessionMeta, id: harnessId } = harness
-
-  await context.request(methods.agent.initialize, {
+  const { agentCapabilities } = await context.request(methods.agent.initialize, {
     clientCapabilities: {},
-    clientInfo: { name: appCommandName, title: appName },
+    clientInfo: { name: appCommandName, title: appName, version: appVersion },
     protocolVersion: PROTOCOL_VERSION,
   })
 
+  const isSystemPromptAppended =
+    !!systemPrompt && !!agentCapabilities?.sessionCapabilities?.systemPrompt
+
+  const [firstPrompt, ...laterPrompts] = prompts
+
   const { configOptions, sessionId } = await context.request(methods.agent.session.new, {
     // biome-ignore lint/style/useNamingConvention: ACP reserves the _meta key for extension
-    _meta: createSessionMeta?.(agent),
+    _meta: harness.createSessionMeta?.(agent),
     cwd: projectDir,
     mcpServers: [],
+    // Override would drop the harness's own prompt and tools, so append is the one mode sent.
+    ...(isSystemPromptAppended && {
+      systemPrompt: { content: [{ text: systemPrompt, type: 'text' }], mode: 'append' },
+    }),
+  })
+
+  return {
+    configOptions,
+    prompts: isSystemPromptAppended
+      ? prompts
+      : [[systemPrompt, firstPrompt].filter(Boolean).join(Separator.BlankLine), ...laterPrompts],
+    sessionId,
+  }
+}
+
+const talkToHarness = async (
+  context: ClientContext,
+  { agent, harness, signal, startTurn, ...sessionInput }: TalkToHarnessInput
+) => {
+  const { configOptions: harnessOptions = [], id: harnessId } = harness
+  const { configOptions, prompts, sessionId } = await createSession(context, {
+    ...sessionInput,
+    agent,
+    harness,
   })
 
   await setConfigOptions(
@@ -187,6 +219,7 @@ export const runAcpSession = async ({
   prompts,
   harness,
   signal,
+  systemPrompt,
 }: RunAcpSessionInput): Promise<RunAcpSessionResult> => {
   const harnessProcess = startHarness({ agent, harness, options, projectDir })
   // A harness may name the tool only where it reports the call, before it asks for permission.
@@ -239,6 +272,7 @@ export const runAcpSession = async ({
           startTurn: () => {
             message = ''
           },
+          systemPrompt,
         })
       )
 

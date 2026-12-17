@@ -7,6 +7,10 @@ import { createTestHarness } from './harness.fixtures'
 import type { AgentEvent } from './harness.types'
 import { HarnessProblem } from './harness.types'
 
+const systemPrompt = 'Report, do not write to the board.'
+// biome-ignore lint/style/useNamingConvention: the name of an environment variable
+const systemPromptOptions = { env: { KANNWAS_SPEC_SYSTEM_PROMPT: 'advertised' } }
+
 describe('acp-client', () => {
   describe('runAcpSession', () => {
     let projectDir: string
@@ -27,6 +31,7 @@ describe('acp-client', () => {
         projectDir,
         prompts: ['hello'],
         signal: new AbortController().signal,
+        systemPrompt: '',
         ...overrides,
       })
 
@@ -68,6 +73,29 @@ describe('acp-client', () => {
     it('sends no prompt when the signal aborted while the harness started', async () => {
       const result = await runTestAcpSession({ signal: AbortSignal.abort() })
       expect(result).toMatchObject({ message: '', stopReason: 'cancelled' })
+    })
+
+    it('appends the system prompt to that of a harness that supports a system prompt', async () => {
+      const result = await runTestAcpSession({ options: systemPromptOptions, systemPrompt })
+
+      expect(result.message).toContain(
+        `system={"mode":"append","content":[{"text":"${systemPrompt}","type":"text"}]}`
+      )
+    })
+
+    it('leaves the system prompt out of the first prompt for a harness that supports a system prompt', async () => {
+      const result = await runTestAcpSession({ options: systemPromptOptions, systemPrompt })
+      expect(result.message).toContain('prompt=hello options=')
+    })
+
+    it('sends no system prompt to a harness that supports none', async () => {
+      const result = await runTestAcpSession({ systemPrompt })
+      expect(result.message).toContain('system=undefined')
+    })
+
+    it('sends the system prompt ahead of the first prompt to a harness that supports none', async () => {
+      const result = await runTestAcpSession({ systemPrompt })
+      expect(result.message).toContain(`prompt=${systemPrompt}\n\nhello options=`)
     })
 
     it('sets the model of the agent file and the options of the harness', async () => {

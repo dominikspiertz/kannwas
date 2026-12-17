@@ -1,8 +1,8 @@
 export {
   assetsDir,
+  promptFileName,
   resolveAgentsDir,
   resolveDbPath,
   resolveInstanceDir,
-  resolveSystemPromptFilePath,
-  systemPromptFileName,
+  resolveProjectPromptFilePath,
 } from './paths'
