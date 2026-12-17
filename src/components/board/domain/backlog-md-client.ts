@@ -7,7 +7,7 @@ import { parseBacklogMdTaskList } from './backlog-md-task-service'
 import { BacklogMdTaskListState } from './backlog-md-task-service.types'
 import { BoardUnavailableError } from './board.errors'
 import type { Board, BoardTool } from './board.types'
-import { BoardProblem, BoardSourceState } from './board.types'
+import { BoardName, BoardProblem, BoardSourceState } from './board.types'
 import { runTool } from './tool-client'
 
 const inspectSource: Board['inspectSource'] = async projectDir => {
@@ -40,7 +40,7 @@ const tool: BoardTool = {
   minimumVersion: '1.49.0',
 }
 
-const name = 'backlog-md'
+const name = BoardName.BacklogMd
 
 const runBacklogMd = async (projectDir: FilePath, args: string[]) => {
   const runToolResult = await runTool({ args, executable: tool.executable, projectDir })

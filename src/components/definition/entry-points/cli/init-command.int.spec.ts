@@ -51,7 +51,6 @@ describe('init-command', () => {
 
     it('offers every board and says which has its data here', async () => {
       const emptyBoard = createTestBoard({
-        name: 'empty',
         source: { hint: 'Run init.', state: BoardSourceState.Missing },
       })
 
@@ -62,7 +61,7 @@ describe('init-command', () => {
       expect(ClackPrompts.select).toHaveBeenCalledWith(
         expect.objectContaining({
           options: [
-            { hint: 'not found in this directory yet', label: 'empty', value: emptyBoard },
+            { hint: 'not found in this directory yet', label: emptyBoard.name, value: emptyBoard },
             { hint: 'found in this directory', label: board.name, value: board },
           ],
         })
@@ -87,18 +86,17 @@ describe('init-command', () => {
 
     it('initializes with the board that was chosen', async () => {
       const otherBoard = createTestBoard({
-        name: 'other',
         source: { state: BoardSourceState.Found, statuses: ['Ready', 'Done'] },
       })
-      spyOn(ClackPrompts, 'select').mockResolvedValueOnce(otherBoard)
 
+      spyOn(ClackPrompts, 'select').mockResolvedValueOnce(otherBoard)
       spyOn(Board, 'listBoards').mockReturnValueOnce([board, otherBoard])
 
       await initCommand({ now, projectDir })
 
       const config = await loadConfig(projectDir)
 
-      expect(config.board.adapter).toBe('other')
+      expect(config.stages).toMatchObject([{ label: 'Ready' }, { label: 'Done' }])
     })
 
     it('hands back a value outside the known set unchanged', async () => {

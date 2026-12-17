@@ -71,7 +71,6 @@ describe('config-schema', () => {
       ['an unknown top-level key', { extra: true }],
       ['a version this schema does not describe', { version: 2 }],
       ['no board', { board: undefined }],
-      ['an empty adapter name', { board: { adapter: '' } }],
       ['no stages', { stages: [] }],
       ['a stage with no label', { stages: [{ id: 'doing' }] }],
       ['a stage id with uppercase letters', { stages: [{ id: 'Doing', label: 'Doing' }] }],

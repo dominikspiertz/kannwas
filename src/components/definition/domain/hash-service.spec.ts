@@ -140,7 +140,9 @@ describe('hash-service', () => {
     })
 
     it('refuses a config holding a number JSON cannot write', () => {
-      const withNaN = { ...config, board: { ...config.board, options: { limit: Number.NaN } } }
+      const { policy } = config
+      const runs = { ...policy.runs, maxConcurrent: Number.NaN }
+      const withNaN = { ...config, policy: { ...policy, runs } }
 
       const hashNaN = () => hashDefinition({ agentFiles, config: withNaN, systemPrompt })
 

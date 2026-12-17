@@ -58,7 +58,7 @@ describe('inspect-store-use-case', () => {
     it('hands over the definition a ready store holds', async () => {
       const store = await createMigratedStore()
       const configText = renderConfigFile({
-        board: { adapter: createTestConfig().board.adapter },
+        board: createTestConfig().board,
         harnesses: createTestConfig().harnesses,
         stages: createTestConfig().stages,
       })

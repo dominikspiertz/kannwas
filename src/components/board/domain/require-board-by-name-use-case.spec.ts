@@ -1,7 +1,6 @@
 import { describe, expect, it, spyOn } from 'bun:test'
 import { BoardUnavailableError } from './board.errors'
 import { createTestBoard } from './board.fixtures'
-import type { Board } from './board.types'
 import * as RegistryService from './registry-service'
 import { requireBoardByName } from './require-board-by-name-use-case'
 
@@ -9,13 +8,10 @@ describe('require-board-by-name-use-case', () => {
   describe('requireBoardByName', () => {
     const projectDir = '/project'
 
-    const findBoardAs = (board: Board | undefined) =>
-      // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
-      spyOn(RegistryService, 'findBoardByName').mockReturnValueOnce(board)
-
     it('returns the board the name belongs to', async () => {
       const board = createTestBoard()
-      findBoardAs(board)
+      // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret
+      spyOn(RegistryService, 'findBoardByName').mockReturnValueOnce(board)
 
       const requiredBoard = await requireBoardByName({ name: board.name, projectDir })
 
@@ -23,9 +19,7 @@ describe('require-board-by-name-use-case', () => {
     })
 
     it('refuses a name no board has', async () => {
-      findBoardAs(undefined)
-
-      const requireUnknownBoard = requireBoardByName({ name: 'unknown', projectDir })
+      const requireUnknownBoard = requireBoardByName({ name: 'unknown' as never, projectDir })
 
       await expect(requireUnknownBoard).rejects.toThrow(BoardUnavailableError)
     })

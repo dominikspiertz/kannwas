@@ -9,7 +9,8 @@ export type {
   UnavailableBoard,
   UnknownBoard,
 } from './board.types'
-export { BoardProblem, BoardSourceState } from './board.types'
+export { BoardName, BoardProblem, BoardSourceState } from './board.types'
+export { boardSchema } from './board-schema'
 export { fingerprintBoardTicket } from './board-ticket-service'
 export { inspectBoardTool } from './inspect-board-tool-use-case'
 export type { InspectBoardToolResult } from './inspect-board-tool-use-case.types'

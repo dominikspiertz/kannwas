@@ -7,9 +7,8 @@ import * as RegistryService from './registry-service'
 describe('inspect-boards-use-case', () => {
   describe('inspectBoards', () => {
     it('pairs every board with what it finds in the directory, in the given order', async () => {
-      const foundBoard = createTestBoard({ name: 'found' })
+      const foundBoard = createTestBoard()
       const emptyBoard = createTestBoard({
-        name: 'empty',
         source: { hint: 'Run init.', state: BoardSourceState.Missing },
       })
 

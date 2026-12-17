@@ -1,5 +1,11 @@
 import type { FilePath } from '../../../shared/utils'
 
+export const BoardName = {
+  BacklogMd: 'backlog-md',
+} as const
+
+export type BoardName = (typeof BoardName)[keyof typeof BoardName]
+
 export interface BoardTool {
   executable: string
   minimumVersion: string
@@ -67,7 +73,7 @@ export interface BoardTicketChange {
 }
 
 export interface Board {
-  name: string
+  name: BoardName
   /**
    * Present when the board is driven through an executable on this machine.
    */
@@ -125,7 +131,7 @@ export interface SourceInvalidBoard {
 }
 
 export interface UnknownBoard {
-  boardName: Board['name']
+  boardName: string
   problem: typeof BoardProblem.Unknown
 }
 

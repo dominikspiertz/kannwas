@@ -1,24 +1,10 @@
 import { z } from 'zod'
 import { durationSchema, lowercaseSlugPattern } from '../../../shared/utils'
+import { boardSchema } from '../../board'
 import { harnessSchema } from '../../harness'
 
 const defaultMaxFailures = 3
 const defaultMaxReworks = 3
-
-const boardSchema = z
-  .strictObject({
-    adapter: z
-      .string()
-      .min(1)
-      .describe('The kind of board that holds the tickets, such as backlog-md.'),
-    options: z
-      .record(z.string(), z.unknown())
-      .optional()
-      .describe(
-        'Settings of the board, such as where its files are. Each kind of board takes its own.'
-      ),
-  })
-  .describe('The board the tickets live on.')
 
 const daemonPolicySchema = z
   .strictObject({
@@ -79,7 +65,7 @@ const stageSchema = z.strictObject({
 export const configVersion = 1
 
 export const configSchema = z.strictObject({
-  board: boardSchema,
+  board: boardSchema.describe('The board the tickets live on.'),
   harnesses: z
     .array(harnessSchema)
     .min(1, 'The config lists no harness: Kannwas has no harness to run without one.')

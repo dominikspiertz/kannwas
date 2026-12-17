@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { AppError } from '../../../shared/errors'
 import { BoardUnavailableError } from './board.errors'
 import { createTestTool } from './board.fixtures'
-import { BoardProblem } from './board.types'
+import { BoardName, BoardProblem } from './board.types'
 
 const tool = createTestTool({
   executable: 'backlog',
@@ -30,7 +30,7 @@ describe('board.errors', () => {
       [
         'a board that is not in the directory',
         {
-          boardName: 'backlog-md',
+          boardName: BoardName.BacklogMd,
           hint: 'Run "backlog init".',
           problem: BoardProblem.SourceMissing,
         },
@@ -39,7 +39,7 @@ describe('board.errors', () => {
       [
         'a board whose config cannot be read',
         {
-          boardName: 'backlog-md',
+          boardName: BoardName.BacklogMd,
           message: 'statuses: required',
           problem: BoardProblem.SourceInvalid,
         },

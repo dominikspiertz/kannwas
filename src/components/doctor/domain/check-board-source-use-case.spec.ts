@@ -15,7 +15,7 @@ describe('check-board-source-use-case', () => {
   let projectDir: FilePath
 
   const driveProjectWith = async (board: Board) => {
-    const config = createTestConfig({ board: { adapter: board.name } })
+    const config = createTestConfig()
 
     await Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, YAML.stringify(config))
     // biome-ignore lint/security/noSecrets: the name of the function under test is not a secret

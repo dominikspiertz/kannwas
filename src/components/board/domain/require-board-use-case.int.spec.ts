@@ -62,7 +62,7 @@ describe('require-board-use-case', () => {
       await expect(requireMissingBoard).rejects.toThrow(
         expect.objectContaining({
           unavailableBoard: {
-            boardName: 'test-board',
+            boardName: board.name,
             hint: 'Run init.',
             problem: BoardProblem.SourceMissing,
           },
@@ -80,7 +80,7 @@ describe('require-board-use-case', () => {
       await expect(requireUnreadableBoard).rejects.toThrow(
         expect.objectContaining({
           unavailableBoard: {
-            boardName: 'test-board',
+            boardName: board.name,
             message: 'bad yaml',
             problem: BoardProblem.SourceInvalid,
           },

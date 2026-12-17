@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import type { BacklogMdTask } from './backlog-md-task-service.types'
 import type { Board, BoardTicket, BoardTool, CreateTestBoardOptions } from './board.types'
-import { BoardSourceState } from './board.types'
+import { BoardName, BoardSourceState } from './board.types'
 
 export const createTestTool = (overrides: Partial<BoardTool> = {}): BoardTool => {
   const defaults: BoardTool = {
@@ -40,7 +40,7 @@ export const createTestBacklogMdTask = (overrides: Partial<BacklogMdTask> = {}):
 }
 
 export const createTestBoard = ({
-  name = 'test-board',
+  name = BoardName.BacklogMd,
   source = { state: BoardSourceState.Found, statuses: ['To Do', 'In Progress', 'Done'] },
   tickets = [],
   tool,

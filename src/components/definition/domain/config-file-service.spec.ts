@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { YAML } from 'bun'
+import { BoardName } from '../../board'
 import { HarnessId } from '../../harness'
 import { ConfigState } from './config.types'
 import { chooseConfigFile, renderConfigFile } from './config-file-service'
@@ -8,7 +9,7 @@ import { createStages } from './stage-service'
 
 describe('config-file-service', () => {
   describe('renderConfigFile', () => {
-    const board = { adapter: 'backlog-md', options: { dir: 'backlog' } }
+    const board = { adapter: BoardName.BacklogMd }
     const harnesses = [{ id: HarnessId.ClaudeCode }, { id: HarnessId.Opencode }]
 
     it('renders modeline, version first, block style and blank lines between sections', () => {
@@ -23,8 +24,6 @@ describe('config-file-service', () => {
 
         board:
           adapter: backlog-md
-          options:
-            dir: backlog
 
         harnesses:
           - id: claude-code

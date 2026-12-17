@@ -1,4 +1,4 @@
-import type { Board } from '../../board'
+import type { Board, UnknownBoard } from '../../board'
 
 export const ConfiguredBoardState = {
   ConfigUnusable: 'config-unusable',
@@ -24,7 +24,7 @@ export interface FoundConfiguredBoard {
  * The config names a board that Kannwas has no client for.
  */
 export interface UnknownConfiguredBoard {
-  boardName: Board['name']
+  boardName: UnknownBoard['boardName']
   state: typeof ConfiguredBoardState.Unknown
 }
 
