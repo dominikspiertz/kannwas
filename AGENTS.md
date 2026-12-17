@@ -152,7 +152,7 @@ Biome formats and lints (`biome.json`); lint runs the `all` preset at `error` se
   parameters.
 - Destructure parameters, results and objects. Spread what the body does not name. Write the spread
   first in an object literal, so a named key overrides it; Biome has no rule for this, review it.
-  The one exception is an object whose key order is the output (`createStages` feeds `config.yaml`).
+  The one exception is an object whose key order is the output (the opencode `permission` rules).
 - Put a blank line before and after a statement that spans several lines, and before a `return` or
   `throw` that follows other statements.
 - Keep functions self-contained: a function that holds the store reads what it needs from it, and a
