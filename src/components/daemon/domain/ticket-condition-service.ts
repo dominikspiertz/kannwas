@@ -1,7 +1,16 @@
 import type { Ticket } from '../../../db'
-import { appCommandName } from '../../../shared/utils'
+import { appCommandName, appName } from '../../../shared/utils'
+import { StageAgentState } from '../../definition'
 import { DispatchState } from './dispatch-service.types'
 import type { DescribeConditionInput } from './ticket-condition-service.types'
+
+const describeNoStart = (
+  stageAgent: DescribeConditionInput['stageAgent'],
+  ticket: Pick<Ticket, 'stageId'>
+) =>
+  stageAgent.state === StageAgentState.AgentFileMissing
+    ? `The current definition holds no agent file for "${stageAgent.agentId}" that this version of ${appName} can read, so nothing runs on it until a new definition is adopted.`
+    : `${describeNoAgent(ticket)}, so nothing runs on it until it moves on the board to a stage with one.`
 
 const describeFailures = ({ failureCount }: Pick<Ticket, 'failureCount'>) =>
   `it failed ${failureCount} ${failureCount === 1 ? 'run' : 'runs'} in a row`
@@ -33,11 +42,12 @@ export const describeNoAgent = ({ stageId }: Pick<Ticket, 'stageId'>) =>
  */
 export const describeCondition = ({
   dispatchState,
-  hasStageAgent,
   isDaemonRunning,
+  stageAgent,
   ticket,
 }: DescribeConditionInput) => {
-  const noAgent = `${describeNoAgent(ticket)}, so nothing runs on it until it moves on the board to a stage with one.`
+  const hasStageAgent = stageAgent.state === StageAgentState.Found
+  const noAgent = describeNoStart(stageAgent, ticket)
 
   const restart = `"${appCommandName} run ${ticket.externalId}" starts the agent of its stage again.`
 

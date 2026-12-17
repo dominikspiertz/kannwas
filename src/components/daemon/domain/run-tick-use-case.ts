@@ -19,9 +19,11 @@ import type { RunTickInput, RunTickResult } from './run-tick-use-case.types'
  */
 export const runTick = async (
   store: Store,
-  { board, currentRuns, now, projectDir, ...dispatchInput }: RunTickInput
+  { board, currentRuns, now, onAdoption, projectDir, ...dispatchInput }: RunTickInput
 ): Promise<RunTickResult> => {
   const { adoption, config, definition } = await syncDefinition(store, { now, projectDir })
+
+  onAdoption(adoption)
 
   if (!definition) {
     throw new DaemonUnavailableError({ problem: DaemonProblem.NoDefinition })
@@ -53,5 +55,5 @@ export const runTick = async (
   // Last, so a failure here holds up no other step.
   removeEventsOfClosedRuns(store, now - convertDurationToMs(config.policy.retention.events))
 
-  return { adoption, dispatch, executeCommandsResult, reconciliation, strandedRuns }
+  return { dispatch, executeCommandsResult, reconciliation, strandedRuns }
 }

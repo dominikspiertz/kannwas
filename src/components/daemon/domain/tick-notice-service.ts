@@ -13,7 +13,28 @@ import { describeStall } from './ticket-condition-service'
 
 const hashLength = 8
 
-const createAdoptionNotices = (
+const createCommandNotice = ({ command, error, ticket }: ExecutedCommand): Notice => {
+  if (error !== undefined) {
+    const subject = ticket ? ` ${ticket.externalId}` : ''
+
+    return { level: NoticeLevel.Warn, message: `Could not ${command.verb}${subject}: ${error}` }
+  }
+
+  return {
+    level: NoticeLevel.Info,
+    message:
+      command.verb === CommandVerb.Cancel
+        ? `Cancelling the run on ${ticket.externalId}. It waits for a person.`
+        : `Cleared ${ticket.externalId} to run.`,
+  }
+}
+
+/**
+ * What a person reads about the adoption of a tick. A refusal of the definition repeats on every
+ * tick until a file is fixed, so it is told once: only when its reason differs from the one of the
+ * tick before.
+ */
+export const createAdoptionNotices = (
   adoption: AdoptConfigResult,
   previousRefusalReason?: TickOutcome['refusalReason']
 ): Notice[] => {
@@ -32,22 +53,6 @@ const createAdoptionNotices = (
   return [{ level: NoticeLevel.Warn, message: `Kept the current definition. ${refusalReason}` }]
 }
 
-const createCommandNotice = ({ command, error, ticket }: ExecutedCommand): Notice => {
-  if (error !== undefined) {
-    const subject = ticket ? ` ${ticket.externalId}` : ''
-
-    return { level: NoticeLevel.Warn, message: `Could not ${command.verb}${subject}: ${error}` }
-  }
-
-  return {
-    level: NoticeLevel.Info,
-    message:
-      command.verb === CommandVerb.Cancel
-        ? `Cancelling the run on ${ticket.externalId}. It waits for a person.`
-        : `Cleared ${ticket.externalId} to run.`,
-  }
-}
-
 /**
  * The reason a tick kept the current definition, when it refused a new one. The daemon keeps it for
  * the next tick to compare itself with.
@@ -58,15 +63,13 @@ export const describeRefusal = (adoption: AdoptConfigResult): string | undefined
     : undefined
 
 /**
- * What a person running the daemon should read about a tick. A refusal of the definition repeats on
- * every tick until a file is fixed, so it is told once: only when its reason differs from the one of
- * the tick before.
+ * What a person running the daemon should read about a tick, besides its adoption.
  */
-export const createTickNotices = (
-  { adoption, executeCommandsResult, dispatch, strandedRuns }: RunTickResult,
-  previousRefusalReason?: TickOutcome['refusalReason']
-): Notice[] => [
-  ...createAdoptionNotices(adoption, previousRefusalReason),
+export const createTickNotices = ({
+  executeCommandsResult,
+  dispatch,
+  strandedRuns,
+}: RunTickResult): Notice[] => [
   ...strandedRuns.map(({ id }) => ({
     level: NoticeLevel.Warn,
     message: `Run ${id} had no lease any more. It is closed as stranded.`,

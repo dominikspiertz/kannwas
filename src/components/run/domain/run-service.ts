@@ -17,11 +17,9 @@ const runStopReasons = {
   refusal: RunStopReason.Refusal,
 } satisfies Record<AgentStopReason, RunStopReason>
 
-// The stage agent entry only completes the record: that failure is thrown before a run exists.
 const runStartStopReasons = {
   [RunStartProblem.Interrupted]: RunStopReason.Interrupted,
   [RunStartProblem.LeaseLost]: RunStopReason.LeaseLost,
-  [RunStartProblem.StageAgentUnavailable]: RunStopReason.AgentUnavailable,
 } satisfies Record<RunStartProblem, RunStopReason>
 
 /**

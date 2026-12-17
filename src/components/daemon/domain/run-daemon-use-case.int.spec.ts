@@ -11,11 +11,13 @@ import * as Board from '../../board'
 import { BoardSourceState, BoardUnavailableError } from '../../board'
 import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
 import {
+  adoptDefinition,
   configSchema,
   findCurrentDefinition,
   InvalidConfigError,
   initProject,
 } from '../../definition'
+import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import {
   createTestAgent,
   createTestAgentFile,
@@ -704,19 +706,92 @@ describe('run-daemon-use-case', () => {
         })
       })
 
+      describe('when the agent file is refused on a tick that fails after it', () => {
+        beforeEach(async () => {
+          await Bun.write(
+            `${resolveAgentsDir(projectDir)}/${agent.id}.md`,
+            renderTestAgentFile({ ...agent, timeout: 60 })
+          )
+
+          const board = createBoard()
+
+          spyOn(board, 'snapshot').mockImplementationOnce(() =>
+            stopAfterFailedTick(new Error('backlog failed'))
+          )
+
+          useBoard(board)
+        })
+
+        it('tells the refusal', async () => {
+          await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+          expect(onNotice).toHaveBeenNthCalledWith(2, {
+            level: NoticeLevel.Warn,
+            message: `Kept the current definition. The agent files cannot be used: ${agent.id}.md is not a valid agent file (timeout: Invalid input: expected string, received number).`,
+          })
+        })
+      })
+
+      describe('when an older version adopted an agent file that this one cannot read', () => {
+        // A key an older version allowed in an agent file.
+        const unreadableText = renderTestAgentFile({ ...agent, maxTurns: 10 })
+
+        beforeEach(async () => {
+          await Bun.write(`${resolveAgentsDir(projectDir)}/${agent.id}.md`, unreadableText)
+          const configFile = await Bun.file(`${resolveInstanceDir(projectDir)}/config.yaml`).text()
+          // The older version adopted after init.
+          const adoptedAt = advanceClock(1)
+          const store = openStore(projectDir)
+
+          adoptDefinition(
+            store,
+            createTestDefinition({
+              adoptedAt,
+              agentFiles: { [`${agent.id}.md`]: unreadableText },
+              configFile,
+            })
+          )
+
+          closeStore(store)
+          useBoardTickets([createTestBoardTicket({ status: firstStatus })])
+        })
+
+        it('tells why the definition is kept', async () => {
+          await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+          expect(onNotice).toHaveBeenNthCalledWith(2, {
+            level: NoticeLevel.Warn,
+            message: `Kept the current definition. The agent files cannot be used: ${agent.id}.md is not a valid agent file (Unrecognized key: "maxTurns").`,
+          })
+        })
+
+        it('tells it once over two ticks, and no failed tick', async () => {
+          // The notice that it is ready, and the refusal.
+          const noticeCount = 2
+
+          await runDaemon({ onNotice, projectDir, signal: controller.signal })
+
+          expect(onNotice).not.toHaveBeenNthCalledWith(noticeCount + 1, expect.anything())
+        })
+      })
+
       describe('when the store has a run table of an older binary', () => {
         beforeEach(() => {
+          // The first tick adopts after init, not in the same millisecond.
+          advanceClock(1)
           const store = openStore(projectDir)
           store.$client.run('alter table run rename column harness to adapter')
           closeStore(store)
         })
 
         it('tells that the run cannot be written', async () => {
+          // After the notice that it is ready, and the adoption.
+          const noticeCount = 3
           useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
           await runDaemon({ onNotice, projectDir, signal: controller.signal })
 
-          expect(onNotice).toHaveBeenNthCalledWith(2, {
+          expect(onNotice).toHaveBeenNthCalledWith(noticeCount, {
             level: NoticeLevel.Error,
             message:
               'A tick failed: table run has no column named harness. The daemon keeps running and ticks again.',
@@ -724,8 +799,8 @@ describe('run-daemon-use-case', () => {
         })
 
         it('tells it once over two ticks, and never that the agent started', async () => {
-          // The notice that it is ready, and the failure once.
-          const noticeCount = 2
+          // The notice that it is ready, the adoption, and the failure once.
+          const noticeCount = 3
           useBoardTickets([createTestBoardTicket({ status: firstStatus })])
 
           await runDaemon({ onNotice, projectDir, signal: controller.signal })

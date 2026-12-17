@@ -1,6 +1,8 @@
 import type { Run, Store, Ticket } from '../../../db'
 import { RunStopReason, TicketStatus } from '../../../db'
 import { convertToError } from '../../../shared/utils'
+import type { FoundStageAgent } from '../../definition'
+import { findStageAgent, StageAgentState } from '../../definition'
 import type { StartRunResult } from '../../run'
 import { findLatestFailedRunPairByTicketIdAndStageId, findLeases, startRun } from '../../run'
 import { findTicketsByStageIds, updateTicket, updateTicketInStage } from '../../ticket'
@@ -62,6 +64,7 @@ const watchRun = async (
 const startTicketRun = (
   store: Store,
   ticket: Ticket,
+  stageAgent: FoundStageAgent,
   {
     board,
     config,
@@ -82,6 +85,7 @@ const startTicketRun = (
     projectDir,
     prompt: createRunPrompt(ticket),
     signal: AbortSignal.any([signal, cancelController.signal]),
+    stageAgent,
     ticket,
   })
 
@@ -116,7 +120,7 @@ export const dispatchTickets = (
   store: Store,
   input: DispatchTicketsInput
 ): DispatchTicketsResult => {
-  const { config, currentRuns, now } = input
+  const { config, currentRuns, definition, now } = input
   const stageIds = config.stages.filter(({ agent }) => agent).map(({ id }) => id)
   const dispatchTicketsResult: DispatchTicketsResult = { stalledTickets: [], startedTickets: [] }
 
@@ -125,6 +129,11 @@ export const dispatchTickets = (
   }
 
   const leases = new Map(findLeases(store).map(lease => [lease.ticketId, lease]))
+
+  // Once per stage, not per ticket: each lookup parses the agent files of the definition.
+  const stageAgents = new Map(
+    stageIds.map(stageId => [stageId, findStageAgent({ ...definition, config }, stageId)])
+  )
 
   for (const ticket of findTicketsByStageIds(store, stageIds)) {
     // The runs only matter to a ticket that failed, so the others cost no query.
@@ -146,15 +155,18 @@ export const dispatchTickets = (
       )
     }
 
+    const stageAgent = stageAgents.get(ticket.stageId)
+
     // At capacity a ready ticket waits, and the loop goes on: a later ticket may still have to be
     // stalled, which has nothing to do with how many runs are live.
     if (
       dispatchState === DispatchState.Ready &&
+      stageAgent?.state === StageAgentState.Found &&
       // A run that ended while the tick read the board may have moved the ticket after that read.
       ticket.updatedAt <= now &&
       currentRuns.size < config.policy.runs.maxConcurrent
     ) {
-      startTicketRun(store, ticket, input)
+      startTicketRun(store, ticket, stageAgent, input)
       dispatchTicketsResult.startedTickets.push(ticket)
     }
   }

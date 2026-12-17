@@ -10,6 +10,7 @@ import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { createTestCommand } from '../data-access/command.fixtures'
 import type { RunTickResult } from './run-tick-use-case.types'
 import {
+  createAdoptionNotices,
   createReadyNotices,
   createRunClosedNotice,
   createRunErrorNotice,
@@ -21,9 +22,13 @@ import { NoticeLevel } from './tick-notice-service.types'
 
 const hashLength = 64
 const config = configSchema.parse(createTestConfig())
+const unchangedAdoption: AdoptConfigResult = {
+  config,
+  definition: createTestDefinition(),
+  state: AdoptionState.Unchanged,
+}
 
 const createTickResult = (overrides: Partial<RunTickResult> = {}): RunTickResult => ({
-  adoption: { config, definition: createTestDefinition(), state: AdoptionState.Unchanged },
   dispatch: { stalledTickets: [], startedTickets: [] },
   executeCommandsResult: [],
   reconciliation: {
@@ -99,91 +104,6 @@ describe('tick-notice-service', () => {
       ])
     })
 
-    it('says a new definition was adopted, every time it is', () => {
-      const definition = createTestDefinition({ hash: '1'.repeat(hashLength) })
-
-      const notices = createTickNotices(
-        createTickResult({ adoption: { config, definition, state: AdoptionState.Adopted } })
-      )
-
-      expect(notices).toEqual([
-        { level: NoticeLevel.Info, message: 'Adopted a new definition (11111111).' },
-      ])
-    })
-
-    it('says a refused config once', () => {
-      const adoption: AdoptConfigResult = {
-        state: AdoptionState.ConfigRefused,
-        unusableConfig: { state: ConfigState.Empty },
-      }
-
-      const notices = createTickNotices(createTickResult({ adoption }))
-
-      expect(notices).toEqual([
-        {
-          level: NoticeLevel.Warn,
-          message:
-            'Kept the current definition. The config file is empty. Add your board and stages, or run "kannwas init" in a new project.',
-        },
-      ])
-    })
-
-    it('does not repeat a refusal it already told', () => {
-      const adoption: AdoptConfigResult = {
-        state: AdoptionState.ConfigRefused,
-        unusableConfig: { state: ConfigState.Empty },
-      }
-
-      const notices = createTickNotices(
-        createTickResult({ adoption }),
-        'The config file is empty. Add your board and stages, or run "kannwas init" in a new project.'
-      )
-
-      expect(notices).toEqual([])
-    })
-
-    it('says an agent file that was refused, with the reason the definition gives', () => {
-      const adoption: AdoptConfigResult = {
-        problems: [{ agent: 'implementer', problem: 'missing' }],
-        state: AdoptionState.AgentsRefused,
-      }
-
-      const notices = createTickNotices(createTickResult({ adoption }))
-
-      expect(notices).toEqual([
-        {
-          level: NoticeLevel.Warn,
-          message:
-            'Kept the current definition. The agent files cannot be used: agent implementer has no file with that id.',
-        },
-      ])
-    })
-
-    it('says a refusal of the same kind again when its reason differs from the one told', () => {
-      const adoption: AdoptConfigResult = {
-        problems: [{ agent: 'implementer', problem: 'missing' }],
-        state: AdoptionState.AgentsRefused,
-      }
-
-      const notices = createTickNotices(
-        createTickResult({ adoption }),
-        'The agent files cannot be used: agent reviewer has no file with that id.'
-      )
-
-      expect(notices).toEqual([
-        {
-          level: NoticeLevel.Warn,
-          message:
-            'Kept the current definition. The agent files cannot be used: agent implementer has no file with that id.',
-        },
-      ])
-    })
-
-    it('says that the definition is current again without telling it', () => {
-      const notices = createTickNotices(createTickResult(), 'The config file is empty.')
-      expect(notices).toEqual([])
-    })
-
     it('says which run was closed as stranded', () => {
       const strandedRun = createTestRun({ id: 'run-1' })
 
@@ -226,9 +146,94 @@ describe('tick-notice-service', () => {
     })
   })
 
+  describe('createAdoptionNotices', () => {
+    it('says a new definition was adopted, every time it is', () => {
+      const definition = createTestDefinition({ hash: '1'.repeat(hashLength) })
+
+      const notices = createAdoptionNotices({ config, definition, state: AdoptionState.Adopted })
+
+      expect(notices).toEqual([
+        { level: NoticeLevel.Info, message: 'Adopted a new definition (11111111).' },
+      ])
+    })
+
+    it('says a refused config once', () => {
+      const adoption: AdoptConfigResult = {
+        state: AdoptionState.ConfigRefused,
+        unusableConfig: { state: ConfigState.Empty },
+      }
+
+      const notices = createAdoptionNotices(adoption)
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Warn,
+          message:
+            'Kept the current definition. The config file is empty. Add your board and stages, or run "kannwas init" in a new project.',
+        },
+      ])
+    })
+
+    it('does not repeat a refusal it already told', () => {
+      const adoption: AdoptConfigResult = {
+        state: AdoptionState.ConfigRefused,
+        unusableConfig: { state: ConfigState.Empty },
+      }
+
+      const notices = createAdoptionNotices(
+        adoption,
+        'The config file is empty. Add your board and stages, or run "kannwas init" in a new project.'
+      )
+
+      expect(notices).toEqual([])
+    })
+
+    it('says an agent file that was refused, with the reason the definition gives', () => {
+      const adoption: AdoptConfigResult = {
+        problems: [{ agent: 'implementer', problem: 'missing' }],
+        state: AdoptionState.AgentsRefused,
+      }
+
+      const notices = createAdoptionNotices(adoption)
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Warn,
+          message:
+            'Kept the current definition. The agent files cannot be used: agent implementer has no file with that id.',
+        },
+      ])
+    })
+
+    it('says a refusal of the same kind again when its reason differs from the one told', () => {
+      const adoption: AdoptConfigResult = {
+        problems: [{ agent: 'implementer', problem: 'missing' }],
+        state: AdoptionState.AgentsRefused,
+      }
+
+      const notices = createAdoptionNotices(
+        adoption,
+        'The agent files cannot be used: agent reviewer has no file with that id.'
+      )
+
+      expect(notices).toEqual([
+        {
+          level: NoticeLevel.Warn,
+          message:
+            'Kept the current definition. The agent files cannot be used: agent implementer has no file with that id.',
+        },
+      ])
+    })
+
+    it('says that the definition is current again without telling it', () => {
+      const notices = createAdoptionNotices(unchangedAdoption, 'The config file is empty.')
+      expect(notices).toEqual([])
+    })
+  })
+
   describe('describeRefusal', () => {
     it('gives no reason for a definition that was not refused', () => {
-      const refusalReason = describeRefusal(createTickResult().adoption)
+      const refusalReason = describeRefusal(unchangedAdoption)
       expect(refusalReason).toBeUndefined()
     })
 

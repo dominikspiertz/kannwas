@@ -1,6 +1,6 @@
 import type { Store, Ticket } from '../../../db'
 import { closeStore } from '../../../db'
-import { hasStageAgent, loadDefinition } from '../../definition'
+import { findStageAgent, loadDefinition } from '../../definition'
 import { findEventsByRunId } from '../../event'
 import {
   findLatestFailedRunPairByTicketIdAndStageId,
@@ -26,7 +26,7 @@ import type { TicketDetails } from './ticket-details.types'
 const createTicketCondition = (
   store: Store,
   ticket: Ticket,
-  { config, now }: CreateTicketConditionInput
+  { config, definition, now }: CreateTicketConditionInput
 ) => {
   const dispatchState = judgeDispatch({
     latestRuns: findLatestFailedRunPairByTicketIdAndStageId(store, ticket.id, ticket.stageId),
@@ -37,8 +37,8 @@ const createTicketCondition = (
 
   const condition = describeCondition({
     dispatchState,
-    hasStageAgent: hasStageAgent(config, ticket.stageId),
     isDaemonRunning: !!findDaemonWithLock(store, now),
+    stageAgent: findStageAgent({ ...definition, config }, ticket.stageId),
     ticket,
   })
 
@@ -76,7 +76,7 @@ const createTicketDetails = (
   const run = summarizeLatestRun(store, ticket)
 
   return {
-    ...createTicketCondition(store, ticket, { config: definition.config, now }),
+    ...createTicketCondition(store, ticket, { ...definition, now }),
     ...(run ? { run } : {}),
     externalId,
     failureCount,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { StageAgentState } from '../../definition'
 import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { DispatchState } from './dispatch-service.types'
 import { describeCondition } from './ticket-condition-service'
@@ -6,6 +7,7 @@ import type { DescribeConditionInput } from './ticket-condition-service.types'
 
 const maxFailures = 3
 const oneFailure = 1
+const stageWithoutAgent = { state: StageAgentState.StageHasNoAgent } as const
 
 describe('ticket-condition-service', () => {
   describe('describeCondition', () => {
@@ -14,8 +16,8 @@ describe('ticket-condition-service', () => {
       overrides: Partial<Omit<DescribeConditionInput, 'dispatchState'>> = {}
     ): DescribeConditionInput => ({
       dispatchState,
-      hasStageAgent: true,
       isDaemonRunning: true,
+      stageAgent: { state: StageAgentState.Found },
       ticket: createTestTicket({
         externalId: 'TASK-1',
         failureCount: maxFailures,
@@ -71,7 +73,7 @@ describe('ticket-condition-service', () => {
 
     it('says only the move on the board starts a held ticket in a stage without an agent', () => {
       const condition = describeCondition(
-        createConditionInput(DispatchState.Held, { hasStageAgent: false })
+        createConditionInput(DispatchState.Held, { stageAgent: stageWithoutAgent })
       )
 
       expect(condition).toBe(
@@ -81,7 +83,7 @@ describe('ticket-condition-service', () => {
 
     it('says only the move on the board starts a stalled ticket in a stage without an agent', () => {
       const condition = describeCondition(
-        createConditionInput(DispatchState.Stalled, { hasStageAgent: false })
+        createConditionInput(DispatchState.Stalled, { stageAgent: stageWithoutAgent })
       )
 
       expect(condition).toBe(
@@ -126,7 +128,7 @@ describe('ticket-condition-service', () => {
       'says nothing runs on a %s ticket in a stage without an agent',
       dispatchState => {
         const condition = describeCondition(
-          createConditionInput(dispatchState, { hasStageAgent: false })
+          createConditionInput(dispatchState, { stageAgent: stageWithoutAgent })
         )
 
         expect(condition).toBe(
@@ -134,6 +136,18 @@ describe('ticket-condition-service', () => {
         )
       }
     )
+
+    it('says nothing runs on a ready ticket whose agent this version cannot read', () => {
+      const condition = describeCondition(
+        createConditionInput(DispatchState.Ready, {
+          stageAgent: { agentId: 'passer', state: StageAgentState.AgentFileMissing },
+        })
+      )
+
+      expect(condition).toBe(
+        'The current definition holds no agent file for "passer" that this version of Kannwas can read, so nothing runs on it until a new definition is adopted.'
+      )
+    })
 
     it('hands back a value outside the known set unchanged', () => {
       const foreignInput = 'foreign' as never

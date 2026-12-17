@@ -46,4 +46,6 @@ export interface BootstrapDaemonInput extends Pick<RunDaemonInput, 'onNotice' | 
   ttl: number
 }
 
-export interface RunTickAndCaptureOutcomeInput extends RunTickInput, Pick<DaemonLockInput, 'ttl'> {}
+export interface RunTickAndCaptureOutcomeInput
+  extends Omit<RunTickInput, 'onAdoption'>,
+    Pick<DaemonLockInput, 'ttl'> {}

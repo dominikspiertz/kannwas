@@ -2,6 +2,7 @@ import type { Daemon, Store } from '../../../db'
 import { closeStore, migrateStore } from '../../../db'
 import { convertDurationToMs, convertToError } from '../../../shared/utils'
 import { requireBoardByName } from '../../board'
+import type { AdoptConfigResult } from '../../definition'
 import { loadConfig } from '../../definition'
 import { sweepAbandonedLeases } from '../../run'
 import { releaseDaemon } from '../data-access'
@@ -22,6 +23,7 @@ import type {
 import { RunDaemonState } from './run-daemon-use-case.types'
 import { runTick } from './run-tick-use-case'
 import {
+  createAdoptionNotices,
   createReadyNotices,
   createReleaseErrorNotice,
   createRunClosedNotice,
@@ -44,18 +46,30 @@ const runTickAndCaptureOutcome = async (
   store: Store,
   { ttl, ...input }: RunTickAndCaptureOutcomeInput,
   onNotice: RunDaemonInput['onNotice'],
-  { errorMessage, refusalReason }: TickOutcome
+  previousOutcome: TickOutcome
 ): Promise<TickOutcome> => {
-  try {
-    renewDaemonLock(store, { now: input.now, pid: input.pid, ttl })
+  let { refusalReason } = previousOutcome
 
-    const runTickResult = await runTick(store, input)
-
-    for (const notice of createTickNotices(runTickResult, refusalReason)) {
+  // The adoption is told as soon as it is made, so a step of the tick that fails after it does not
+  // hide it.
+  const captureAdoption = (adoption: AdoptConfigResult) => {
+    for (const notice of createAdoptionNotices(adoption, refusalReason)) {
       onNotice(notice)
     }
 
-    return { refusalReason: describeRefusal(runTickResult.adoption) }
+    refusalReason = describeRefusal(adoption)
+  }
+
+  try {
+    renewDaemonLock(store, { now: input.now, pid: input.pid, ttl })
+
+    const runTickResult = await runTick(store, { ...input, onAdoption: captureAdoption })
+
+    for (const notice of createTickNotices(runTickResult)) {
+      onNotice(notice)
+    }
+
+    return { refusalReason }
   } catch (error) {
     if (
       error instanceof DaemonUnavailableError &&
@@ -66,7 +80,7 @@ const runTickAndCaptureOutcome = async (
 
     const tickError = convertToError(error)
 
-    for (const notice of createTickErrorNotices(tickError, errorMessage)) {
+    for (const notice of createTickErrorNotices(tickError, previousOutcome.errorMessage)) {
       onNotice(notice)
     }
 

@@ -5,8 +5,14 @@ import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { BoardProblem, BoardUnavailableError } from '../../board'
-import type { ResolvedConfig } from '../../definition'
-import { AdoptionState, adoptConfig, adoptDefinition, StageAgentState } from '../../definition'
+import type { FoundStageAgent, ResolvedConfig } from '../../definition'
+import {
+  AdoptionState,
+  adoptConfig,
+  adoptDefinition,
+  findStageAgent,
+  StageAgentState,
+} from '../../definition'
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import {
   createTestAgent,
@@ -87,6 +93,7 @@ describe('start-run-use-case', () => {
     let ticketId: string
     let config: ResolvedConfig
     let definition: Definition
+    let stageAgent: FoundStageAgent
     let lostSignal: AbortSignal | undefined
     let runAgentSpy: ReturnType<typeof spyOn<typeof Agent, 'runAgent'>>
 
@@ -100,6 +107,7 @@ describe('start-run-use-case', () => {
       projectDir,
       prompt,
       signal,
+      stageAgent,
       ticket,
       ...input,
     })
@@ -143,6 +151,13 @@ describe('start-run-use-case', () => {
       }
 
       ;({ config, definition } = adoption)
+      const stageAgentResult = findStageAgent({ ...definition, config }, stageId)
+
+      if (stageAgentResult.state !== StageAgentState.Found) {
+        throw new Error('The fixture agent was not found.')
+      }
+
+      stageAgent = stageAgentResult
       ticket = createTicket(db, createTestTicket({ stageId }))
       ticketId = ticket.id
       runAgentSpy = spyOn(Agent, 'runAgent').mockResolvedValueOnce(turnResult)
@@ -298,8 +313,8 @@ describe('start-run-use-case', () => {
       )
     })
 
-    it('leaves the system prompt out for a definition adopted without one', async () => {
-      await startForTicket({ definition: { ...definition, systemPrompt: '' } })
+    it('leaves the system prompt out for a stage agent without one', async () => {
+      await startForTicket({ stageAgent: { ...stageAgent, systemPrompt: '' } })
 
       expect(runAgentSpy).toHaveBeenCalledWith(
         expect.objectContaining({ prompts: [`${instructions}\n\n${prompt}`, expect.any(String)] })
@@ -852,43 +867,12 @@ describe('start-run-use-case', () => {
     })
 
     describe('when no run can start', () => {
-      it.each([
-        ['a stage that no agent works', 'review', StageAgentState.StageHasNoAgent],
-        ['a stage the definition does not have', 'nowhere', StageAgentState.StageUnknown],
-      ])('refuses %s', async (_description, ticketStageId, state) => {
-        const startInStage = startForTicket({ ticket: { ...ticket, stageId: ticketStageId } })
-
-        await expect(startInStage).rejects.toThrow(
-          expect.objectContaining({
-            runStartFailure: {
-              problem: RunStartProblem.StageAgentUnavailable,
-              stageAgent: { state },
-              stageId: ticketStageId,
-            },
-          })
-        )
-      })
-
       it('throws before it returns when the run cannot be written', () => {
         db.$client.run('alter table run rename column harness to adapter')
 
         const startInOldStore = () => startRun(db, createStartInput())
 
         expect(startInOldStore).toThrow('table run has no column named harness')
-      })
-
-      it('refuses a stage whose agent file the definition does not hold', async () => {
-        const startWithoutFile = startForTicket({ definition: { ...definition, agentFiles: {} } })
-
-        await expect(startWithoutFile).rejects.toThrow(
-          expect.objectContaining({
-            runStartFailure: {
-              problem: RunStartProblem.StageAgentUnavailable,
-              stageAgent: { agentId: agent.id, state: StageAgentState.AgentFileMissing },
-              stageId,
-            },
-          })
-        )
       })
     })
   })

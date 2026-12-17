@@ -1,13 +1,19 @@
+import type { Mock } from 'bun:test'
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { YAML } from 'bun'
-import { RunStopReason } from '../../../db'
+import { RunStopReason, TicketStatus } from '../../../db'
 import { convertDurationToMs, resolveAgentsDir, resolveInstanceDir } from '../../../shared/utils'
 import { advanceClock, freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createDb, destroyDb } from '../../../shared/utils/testing/db/sqlite'
 import { createTempDir, destroyTempDir } from '../../../shared/utils/testing/dir'
 import { createTestBoard, createTestBoardTicket } from '../../board/domain/board.fixtures'
-import { AdoptionState, findCurrentDefinition } from '../../definition'
-import { createTestAgent, createTestAgentFile } from '../../definition/domain/agent.fixtures'
+import { AdoptionState, adoptDefinition, findCurrentDefinition } from '../../definition'
+import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
+import {
+  createTestAgent,
+  createTestAgentFile,
+  renderTestAgentFile,
+} from '../../definition/domain/agent.fixtures'
 import { createTestConfig } from '../../definition/domain/config.fixtures'
 import { createEvent, findEventsByRunId } from '../../event'
 import { createTestEvent } from '../../event/data-access/event.fixtures'
@@ -21,6 +27,7 @@ import { createTestTicket } from '../../ticket/data-access/ticket.fixtures'
 import { DaemonProblem } from './daemon.types'
 import type { CurrentRuns } from './dispatch-tickets-use-case.types'
 import { runTick } from './run-tick-use-case'
+import type { RunTickInput } from './run-tick-use-case.types'
 
 type HarnessResult = Awaited<ReturnType<typeof Harness.runAgent>>
 
@@ -41,6 +48,7 @@ describe('run-tick-use-case', () => {
   let tempDir: ReturnType<typeof createDb>['tempDir']
   let projectDir: string
   let currentRuns: CurrentRuns
+  let onAdoption: Mock<RunTickInput['onAdoption']>
 
   const writeConfigFile = (text: string) =>
     Bun.write(`${resolveInstanceDir(projectDir)}/config.yaml`, text)
@@ -50,6 +58,7 @@ describe('run-tick-use-case', () => {
       board,
       currentRuns,
       now,
+      onAdoption,
       onRunClosed: mock(),
       onRunError: mock(),
       pid,
@@ -65,6 +74,7 @@ describe('run-tick-use-case', () => {
     ;({ db, tempDir } = createDb())
     projectDir = createTempDir()
     currentRuns = new Map()
+    onAdoption = mock()
     await writeConfigFile(configText)
   })
 
@@ -76,8 +86,12 @@ describe('run-tick-use-case', () => {
 
   describe('runTick', () => {
     it('adopts the definition of the project files', async () => {
-      const { adoption } = await tick()
-      expect(adoption.state).toBe(AdoptionState.Adopted)
+      await tick()
+
+      expect(onAdoption).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ state: AdoptionState.Adopted })
+      )
     })
 
     it('adopts a task that appeared on the board', async () => {
@@ -102,9 +116,12 @@ describe('run-tick-use-case', () => {
     it('says the definition is unchanged when the files did not change', async () => {
       await tick()
 
-      const { adoption } = await tick()
+      await tick()
 
-      expect(adoption.state).toBe(AdoptionState.Unchanged)
+      expect(onAdoption).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ state: AdoptionState.Unchanged })
+      )
     })
 
     it('adopts an agent file that a stage names after the config was edited', async () => {
@@ -117,9 +134,12 @@ describe('run-tick-use-case', () => {
         YAML.stringify({ ...config, stages: [{ ...stage, agent: agent.id }, ...otherStages] })
       )
 
-      const { adoption } = await tick()
+      await tick()
 
-      expect(adoption.state).toBe(AdoptionState.Adopted)
+      expect(onAdoption).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ state: AdoptionState.Adopted })
+      )
     })
 
     it('keeps the current definition when an edit of the config is refused', async () => {
@@ -137,9 +157,12 @@ describe('run-tick-use-case', () => {
       await tick()
       await writeConfigFile('version: 1\n')
 
-      const { adoption } = await tick()
+      await tick()
 
-      expect(adoption.state).toBe(AdoptionState.ConfigRefused)
+      expect(onAdoption).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ state: AdoptionState.ConfigRefused })
+      )
     })
 
     it('closes a run whose lease expired as stranded', async () => {
@@ -254,6 +277,64 @@ describe('run-tick-use-case', () => {
         await finishRuns()
 
         expect(dispatch.startedTickets).toMatchObject([{ externalId: boardTicket.id }])
+      })
+    })
+
+    describe('when this version cannot read the stored agent of one stage', () => {
+      const unreadableAgent = createTestAgent()
+      const readableAgent = createTestAgent()
+      const readableAgentFile = createTestAgentFile(readableAgent)
+      const unreadableFileName = `${unreadableAgent.id}.md`
+      // A key an older version allowed in an agent file.
+      const unreadableText = renderTestAgentFile({ ...unreadableAgent, maxTurns: 10 })
+
+      const stagesText = YAML.stringify({
+        ...config,
+        stages: [
+          { agent: unreadableAgent.id, id: 'plan', label: 'Plan' },
+          { agent: readableAgent.id, id: 'build', label: 'Build' },
+        ],
+      })
+
+      const planTicket = createTestBoardTicket({ status: 'Plan' })
+      const buildTicket = createTestBoardTicket({ status: 'Build' })
+
+      const tickBothStages = async () => {
+        const runTickResult = await tick([planTicket, buildTicket])
+        await Promise.all([...currentRuns.values()].map(({ promise }) => promise))
+
+        return runTickResult
+      }
+
+      beforeEach(async () => {
+        spyOn(Harness, 'runAgent').mockResolvedValue(passedTurn)
+        const agentsDir = resolveAgentsDir(projectDir)
+        await Bun.write(`${agentsDir}/${unreadableFileName}`, unreadableText)
+        await Bun.write(`${agentsDir}/${readableAgentFile.fileName}`, readableAgentFile.text)
+        await writeConfigFile(stagesText)
+
+        adoptDefinition(
+          db,
+          createTestDefinition({
+            agentFiles: {
+              [readableAgentFile.fileName]: readableAgentFile.text,
+              [unreadableFileName]: unreadableText,
+            },
+            configFile: stagesText,
+          })
+        )
+      })
+
+      it('starts the agent of the other stage', async () => {
+        const { dispatch } = await tickBothStages()
+        expect(dispatch.startedTickets).toMatchObject([{ externalId: buildTicket.id }])
+      })
+
+      it('leaves the ticket of that stage as it was', async () => {
+        await tickBothStages()
+        const ticket = findTicketByExternalId(db, planTicket.id)
+
+        expect(ticket).toMatchObject({ failureCount: 0, status: TicketStatus.None })
       })
     })
 

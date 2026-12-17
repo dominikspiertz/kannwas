@@ -1,7 +1,6 @@
 import type { Run, Store } from '../../../db'
 import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { convertDurationToMs, convertToError, createId, Separator } from '../../../shared/utils'
-import { findStageAgent, StageAgentState } from '../../definition'
 import { findEventByRunIdAndKind } from '../../event'
 import type { AgentEvent } from '../../harness'
 import { runAgent } from '../../harness'
@@ -186,29 +185,29 @@ const executeRun = async (
 
 /**
  * Runs the agent of the stage a ticket stands in, once, under the definition the caller holds. The
- * caller has read the ticket and parsed the config. The run row and the lease are written before
- * this returns, and a failure to write them is thrown here, so the caller knows no run started. The
- * agent then works in `execution`. When the work turn ends on its own, the agent is asked for its
- * verdict in a fixed follow-up of the same session; the verdict is judged, handed to `onJudgment`
- * and only then stored, so the board is written before the store. A missing or invalid verdict
- * leaves the run halted, any other stop halts it too, and a throw closes it as failed. The lease is
- * released in every case.
+ * caller has read the ticket, parsed the config and found the agent of its stage. The run row and
+ * the lease are written before this returns, and a failure to write them is thrown here, so the
+ * caller knows no run started. The agent then works in `execution`. When the work turn ends on its
+ * own, the agent is asked for its verdict in a fixed follow-up of the same session; the verdict is
+ * judged, handed to `onJudgment` and only then stored, so the board is written before the store. A
+ * missing or invalid verdict leaves the run halted, any other stop halts it too, and a throw closes
+ * it as failed. The lease is released in every case.
  */
 export const startRun = (
   store: Store,
-  { config, definition, onJudgment, pid, projectDir, prompt, signal, ticket }: StartRunInput
+  {
+    config,
+    definition,
+    onJudgment,
+    pid,
+    projectDir,
+    prompt,
+    signal,
+    stageAgent,
+    ticket,
+  }: StartRunInput
 ): StartRunResult => {
-  const stageAgentResult = findStageAgent({ ...definition, config }, ticket.stageId)
-
-  if (stageAgentResult.state !== StageAgentState.Found) {
-    throw new RunStartError({
-      problem: RunStartProblem.StageAgentUnavailable,
-      stageAgent: stageAgentResult,
-      stageId: ticket.stageId,
-    })
-  }
-
-  const { agent, agentPrompt, systemPrompt } = stageAgentResult
+  const { agent, agentPrompt, systemPrompt } = stageAgent
   const { idleTimeout } = config.policy.runs
   const ttl = convertDurationToMs(idleTimeout)
 

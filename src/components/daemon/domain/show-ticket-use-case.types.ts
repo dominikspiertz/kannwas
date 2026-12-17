@@ -1,6 +1,6 @@
 import type { Ticket } from '../../../db'
 import type { FilePath } from '../../../shared/utils'
-import type { ResolvedConfig } from '../../definition'
+import type { LoadedDefinition } from '../../definition'
 
 export interface ShowTicketInput {
   now: number
@@ -8,6 +8,6 @@ export interface ShowTicketInput {
   ticketExternalId: Ticket['externalId']
 }
 
-export interface CreateTicketConditionInput extends Pick<ShowTicketInput, 'now'> {
-  config: ResolvedConfig
-}
+export interface CreateTicketConditionInput
+  extends LoadedDefinition,
+    Pick<ShowTicketInput, 'now'> {}

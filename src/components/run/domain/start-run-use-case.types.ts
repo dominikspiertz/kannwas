@@ -1,5 +1,5 @@
 import type { Definition, Run, RunStopReason, Ticket } from '../../../db'
-import type { Agent, ResolvedConfig } from '../../definition'
+import type { Agent, FoundStageAgent, ResolvedConfig } from '../../definition'
 import type { RunAgentInput } from '../../harness'
 import type { ClassifyRunStopReasonInput } from './run-service.types'
 import type { VerdictJudgment } from './verdict.types'
@@ -37,6 +37,7 @@ export interface StartRunInput {
    * What the agent is asked to do, after the instructions of its agent file.
    */
   prompt: string
+  stageAgent: FoundStageAgent
   ticket: Ticket
 }
 
