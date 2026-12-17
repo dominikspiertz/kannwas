@@ -27,7 +27,8 @@ import {
 } from './instance-file-client'
 import { canInitializeProject } from './project-service'
 import { createStages } from './stage-service'
-import { readSystemPromptFile } from './system-prompt-file-client'
+import { readSystemPromptFiles } from './system-prompt-file-client'
+import { createSystemPrompt } from './system-prompt-service'
 
 const setupStore = async ({
   configText,
@@ -130,7 +131,7 @@ export const initProject = async ({
   const { statuses } = await requireBoard({ board, projectDir })
   const instanceEntries = await listInstanceEntries(projectDir)
   const agentFiles = await readAgentFiles(projectDir)
-  const systemPrompt = await readSystemPromptFile(projectDir)
+  const systemPrompt = createSystemPrompt(await readSystemPromptFiles(projectDir))
   const configText = renderConfigFile({
     board: { adapter: board.name },
     harnesses: listInstalledHarnesses(projectDir),

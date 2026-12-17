@@ -21,3 +21,14 @@ export const formatColumns = (rows: string[][]) =>
 
     return `${Separator.TwoSpaces}${cells.join(Separator.TwoSpaces)}`
   })
+
+/**
+ * The text between an opening and a closing tag, or nothing for blank text so a join drops it.
+ */
+export const formatTaggedText = (tag: string, text: string) => {
+  const trimmedText = text.trim()
+
+  return trimmedText
+    ? `<${tag}>${Separator.Newline}${trimmedText}${Separator.Newline}</${tag}>`
+    : ''
+}

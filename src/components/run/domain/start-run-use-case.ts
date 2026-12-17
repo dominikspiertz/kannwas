@@ -1,6 +1,12 @@
 import type { Run, Store } from '../../../db'
 import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
-import { convertDurationToMs, convertToError, createId, Separator } from '../../../shared/utils'
+import {
+  convertDurationToMs,
+  convertToError,
+  createId,
+  formatTaggedText,
+  Separator,
+} from '../../../shared/utils'
 import { findEventByRunIdAndKind } from '../../event'
 import type { AgentEvent } from '../../harness'
 import { runAgent } from '../../harness'
@@ -229,7 +235,13 @@ export const startRun = (
       projectDir,
       // The work, then the fixed request for the verdict, in the same session.
       prompts: [
-        [systemPrompt, agentPrompt, prompt].filter(Boolean).join(Separator.BlankLine),
+        [
+          systemPrompt,
+          formatTaggedText('agent-instructions', agentPrompt),
+          formatTaggedText('ticket', prompt),
+        ]
+          .filter(Boolean)
+          .join(Separator.BlankLine),
         createVerdictPrompt({ stageId: ticket.stageId, stages: config.stages }),
       ],
       run,

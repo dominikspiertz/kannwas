@@ -297,11 +297,19 @@ describe('start-run-use-case', () => {
     it('asks the agent with the system prompt, the instructions of its file and the prompt of the run', async () => {
       await startForTicket()
 
-      expect(runAgentSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          prompts: [`${testSystemPrompt}\n\n${instructions}\n\n${prompt}`, expect.any(String)],
-        })
-      )
+      const firstPrompt = runAgentSpy.mock.calls[0]?.[0].prompts[0]
+
+      expect(firstPrompt).toMatchInlineSnapshot(`
+        "Report, do not write to the board.
+
+        <agent-instructions>
+        You implement.
+        </agent-instructions>
+
+        <ticket>
+        Fix the login.
+        </ticket>"
+      `)
     })
 
     it('asks the agent with the harnesses of the config', async () => {
@@ -316,9 +324,17 @@ describe('start-run-use-case', () => {
     it('leaves the system prompt out for a stage agent without one', async () => {
       await startForTicket({ stageAgent: { ...stageAgent, systemPrompt: '' } })
 
-      expect(runAgentSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ prompts: [`${instructions}\n\n${prompt}`, expect.any(String)] })
-      )
+      const firstPrompt = runAgentSpy.mock.calls[0]?.[0].prompts[0]
+
+      expect(firstPrompt).toMatchInlineSnapshot(`
+        "<agent-instructions>
+        You implement.
+        </agent-instructions>
+
+        <ticket>
+        Fix the login.
+        </ticket>"
+      `)
     })
 
     it('times the agent out after the run timeout of the config when its file names none', async () => {

@@ -54,4 +54,4 @@ export type {
   SyncDefinitionInput,
   SyncDefinitionResult,
 } from './sync-definition-use-case.types'
-export { readSystemPromptFile } from './system-prompt-file-client'
+export { readSystemPromptFiles } from './system-prompt-file-client'

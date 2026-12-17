@@ -260,8 +260,9 @@ stages:
 ```
 
 What every agent must know besides its own job (project rules, conventions, how to report) goes into
-`.kannwas/KANNWAS.md`, sent ahead of every agent's own instructions. Without it, the rules the binary
-ships are used:
+`.kannwas/KANNWAS.md`, sent after the rules the binary ships, which it can add to but never lift, and
+ahead of every agent's own instructions. Without it, the rules the binary ships are used alone. For
+example:
 
 ```markdown
 - Run `bun test` before you report, and quote the result.
@@ -300,7 +301,7 @@ reworks most, which stage stalls and which tools get refused, instead of guessin
 </p>
 
 - **Every version is kept.** Whenever the daemon picks up a change to `config.yaml`, an agent file or
-  `KANNWAS.md`, the system prompt every agent runs under, it stores the whole set as a new *definition* under one
+  `KANNWAS.md`, the rules every agent runs under, it stores the whole set as a new *definition* under one
   hash.
 - **Every run is stamped** with the hash of the definition it ran with.
 - **So every result has its exact setup on record.** Compare the runs before an edit with the runs

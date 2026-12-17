@@ -1,14 +1,13 @@
 import { assetsDir, resolveSystemPromptFilePath, systemPromptFileName } from '../../../shared/utils'
+import type { SystemPromptFiles } from './system-prompt.types'
 
-/**
- * Reads the system prompt every agent runs under: the system prompt file of the project when it
- * has one, else the one the binary ships.
- */
-export const readSystemPromptFile = async (projectDir: string) => {
+export const readSystemPromptFiles = async (projectDir: string): Promise<SystemPromptFiles> => {
   const projectFile = Bun.file(resolveSystemPromptFilePath(projectDir))
-  const systemPromptFile = (await projectFile.exists())
-    ? projectFile
-    : Bun.file(`${assetsDir}/${systemPromptFileName}`)
+  const shippedRules = await Bun.file(`${assetsDir}/${systemPromptFileName}`).text()
 
-  return await systemPromptFile.text()
+  if (!(await projectFile.exists())) {
+    return { projectRules: '', shippedRules }
+  }
+
+  return { projectRules: await projectFile.text(), shippedRules }
 }

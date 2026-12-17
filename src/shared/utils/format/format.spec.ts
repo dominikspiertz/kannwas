@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { Separator } from '../separator'
-import { formatColumns, formatDuration } from './format'
+import { formatColumns, formatDuration, formatTaggedText } from './format'
 
 const ninetySecondsMs = 90_000
 
@@ -23,6 +23,23 @@ describe('format', () => {
     it('writes whole seconds', () => {
       const text = formatDuration(ninetySecondsMs)
       expect(text).toBe('1m 30s')
+    })
+  })
+
+  describe('formatTaggedText', () => {
+    it('sets the trimmed text off between an opening and a closing tag', () => {
+      const text = formatTaggedText('ticket', '\nFix the login.\n')
+
+      expect(text).toMatchInlineSnapshot(`
+        "<ticket>
+        Fix the login.
+        </ticket>"
+      `)
+    })
+
+    it('writes nothing for blank text', () => {
+      const text = formatTaggedText('ticket', ' \n')
+      expect(text).toBe('')
     })
   })
 })
