@@ -30,6 +30,15 @@ describe('registry-service', () => {
       })
     })
 
+    it('has claude-code ask before every MCP tool, whatever the allow rules of the user say', () => {
+      const harness = findHarnessById(HarnessId.ClaudeCode)
+      const sessionMeta = harness?.createSessionMeta?.({ model: 'sonnet', tools: ['mcp__jira'] })
+
+      expect(sessionMeta).toMatchObject({
+        claudeCode: { options: { settings: { permissions: { ask: ['mcp__*'] } } } },
+      })
+    })
+
     it('offers the claude-code model no built-in tool beyond the grants', () => {
       const harness = findHarnessById(HarnessId.ClaudeCode)
 

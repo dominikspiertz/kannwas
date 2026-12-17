@@ -13,12 +13,14 @@ export const harnesses: Harness[] = [
     configOptions: [{ id: 'mode', value: 'default' }],
     createEnv: ({ drivenExecutablePath }): Record<string, string> =>
       drivenExecutablePath ? { CLAUDE_CODE_EXECUTABLE: drivenExecutablePath } : {},
-    // `tools` limits the built-in tools by name, `allowedTools` runs the grants without asking. An MCP
-    // tool outside the grants still exists, and a call to it is refused. Skills are always there.
+    // `tools` limits the built-in tools by name, `allowedTools` runs the granted ones without asking.
+    // The ask rule sends each MCP call to Kannwas, which answers it by the grants; no person is asked.
+    // Skills are always there.
     createSessionMeta: ({ tools }) => ({
       claudeCode: {
         options: {
           allowedTools: [...tools, 'Skill'],
+          settings: { permissions: { ask: ['mcp__*'] } },
           tools: [
             ...new Set([
               ...tools.map(grant => grant.replace(trailingParenthesesPattern, '')),

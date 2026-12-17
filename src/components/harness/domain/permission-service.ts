@@ -1,10 +1,48 @@
 import type { RequestPermissionRequest, RequestPermissionResponse } from '@agentclientprotocol/sdk'
+import { Glob } from 'bun'
+import type { ApprovePermissionInput } from './permission-service.types'
+
+const isMcpToolGranted = ({ toolName, tools }: Omit<ApprovePermissionInput, 'options'>) => {
+  if (!toolName?.startsWith('mcp__')) {
+    return false
+  }
+
+  if (tools.includes(toolName)) {
+    return true
+  }
+
+  const [, server, tool, ...rest] = toolName.split('__')
+
+  // `mcp__foo__bar__get` may also be the tool `get` of a server `foo__bar`.
+  if (!tool || tool.startsWith('_') || rest.length > 0) {
+    return false
+  }
+
+  const serverGrant = `mcp__${server}`
+
+  return tools.some(
+    grant =>
+      grant === serverGrant ||
+      (grant.startsWith(`${serverGrant}__`) && new Glob(grant).match(toolName))
+  )
+}
 
 /**
- * The answer to a permission request. The agent file grants its tools before the run starts, so a
- * request that still arrives is for a tool it did not grant: refuse it. Both harnesses offer a
- * refusal of this one request, and ask again for the next tool, so each refusal is reported. An
- * agent that offers no refusal at all gets the request cancelled.
+ * Approves one request for an MCP tool the agent file grants.
+ */
+export const approvePermission = ({
+  options,
+  ...request
+}: ApprovePermissionInput): RequestPermissionResponse | undefined => {
+  const approval = options.find(({ kind }) => kind === 'allow_once')
+
+  if (approval && isMcpToolGranted(request)) {
+    return { outcome: { optionId: approval.optionId, outcome: 'selected' } }
+  }
+}
+
+/**
+ * Refuses one request, or cancels it when the harness offers no refusal.
  */
 export const refusePermission = ({
   options,

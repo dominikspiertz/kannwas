@@ -194,13 +194,49 @@ describe('acp-client', () => {
       await runTestAcpSession({ prompts: ['ask-untold'] })
 
       expect(events).toContainEqual(
-        expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'bash' })
+        expect.objectContaining({ sessionUpdate: 'tool_denied', tool: 'Bash' })
       )
     })
 
     it('cancels a request that has nothing to refuse it with', async () => {
       const result = await runTestAcpSession({ prompts: ['ask-only'] })
       expect(result.message).toContain('outcome=cancelled')
+    })
+
+    it('approves a granted MCP tool for this one request', async () => {
+      const result = await runTestAcpSession({
+        agent: { model: 'a', tools: ['mcp__jira'] },
+        prompts: ['ask-mcp'],
+      })
+
+      expect(result.message).toContain('outcome=allow_once')
+    })
+
+    it('reports no refusal for a granted MCP tool', async () => {
+      await runTestAcpSession({
+        agent: { model: 'a', tools: ['mcp__jira'] },
+        prompts: ['ask-mcp'],
+      })
+
+      expect(events).not.toContainEqual(expect.objectContaining({ sessionUpdate: 'tool_denied' }))
+    })
+
+    it('refuses a granted tool that is no MCP tool', async () => {
+      const result = await runTestAcpSession({
+        agent: { model: 'a', tools: ['Bash'] },
+        prompts: ['ask'],
+      })
+
+      expect(result.message).toContain('outcome=reject_once')
+    })
+
+    it('does not approve a call by its title when the harness gives no name', async () => {
+      const result = await runTestAcpSession({
+        agent: { model: 'a', tools: ['mcp__jira'] },
+        prompts: ['ask-mcp-untold'],
+      })
+
+      expect(result.message).toContain('outcome=reject_once')
     })
 
     it('cancels the turn when the signal aborts', async () => {

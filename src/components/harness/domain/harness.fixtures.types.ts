@@ -13,7 +13,8 @@ export const ToolNaming = {
 
 export type ToolNaming = (typeof ToolNaming)[keyof typeof ToolNaming]
 
-export interface AskForBashInput {
+export interface AskForToolInput {
   options: Pick<PermissionOption, 'kind'>[]
+  toolName?: string
   toolNaming: ToolNaming
 }

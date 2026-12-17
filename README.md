@@ -349,8 +349,9 @@ of its own; the harness runs as you configured it.
 
 > [!WARNING]
 > The harness's own configuration can act outside the grants: plugins and hooks run code when they
-> load, and Claude Code project settings can approve a tool the agent file does not grant. A wide grant,
-> such as a whole shell, is wide. Review both before you let agents run in a project.
+> load and can approve a tool call, and the allow rules in your Claude Code settings can widen a narrow
+> grant such as `Bash(git:*)`. A wide grant, such as a whole shell, is wide. Review both before you let
+> agents run in a project.
 
 ## Commands
 

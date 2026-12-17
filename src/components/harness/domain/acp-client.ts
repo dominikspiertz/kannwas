@@ -20,7 +20,7 @@ import { findExecutables } from './executable-client'
 import { ExecutableState } from './executable-client.types'
 import { HarnessUnavailableError } from './harness.errors'
 import { HarnessProblem } from './harness.types'
-import { refusePermission } from './permission-service'
+import { approvePermission, refusePermission } from './permission-service'
 import { readToolName } from './tool-call-service'
 
 const listOfferedValues = (option: SessionConfigOption) => {
@@ -176,9 +176,8 @@ const startHarness = ({ agent, harness, options, projectDir }: StartHarnessInput
 /**
  * Starts a harness, talks ACP to it over its standard input and output for its
  * prompts in turn, and ends it again. The model and the grants of the agent file go into
- * the session, and the signal cancels the turn. A tool that still asks for permission is refused
- * and reported as a `tool_denied` event: Claude Code offers only the granted tools, so it asks for a granted
- * tool outside its pattern, and opencode asks for every tool that has no grant.
+ * the session, and the signal cancels the turn. A permission request is approved for a granted MCP
+ * tool; any other is refused and reported as a `tool_denied` event.
  */
 export const runAcpSession = async ({
   agent,
@@ -215,10 +214,18 @@ export const runAcpSession = async ({
       })
       .onRequest(methods.client.session.requestPermission, ({ params }) => {
         const { title, toolCallId } = params.toolCall
-        const tool =
-          readToolName(params.toolCall) ?? toolNames.get(toolCallId) ?? title ?? toolCallId
+        const toolName = readToolName(params.toolCall) ?? toolNames.get(toolCallId)
+        const approval = approvePermission({
+          options: params.options,
+          toolName,
+          tools: agent.tools,
+        })
 
-        onEvent({ sessionUpdate: 'tool_denied', tool, toolCallId })
+        if (approval) {
+          return approval
+        }
+
+        onEvent({ sessionUpdate: 'tool_denied', tool: toolName ?? title ?? toolCallId, toolCallId })
 
         return refusePermission(params)
       })
