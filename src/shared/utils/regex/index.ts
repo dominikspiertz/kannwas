@@ -1,5 +1,6 @@
 export {
   lastPathSegmentPattern,
+  lastPathSegmentWithSlashPattern,
   lineStartPattern,
   lowercaseSlugPattern,
   numberPattern,

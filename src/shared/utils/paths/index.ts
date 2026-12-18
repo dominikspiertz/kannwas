@@ -1,5 +1,6 @@
 export {
   assetsDir,
+  findProjectDir,
   promptFileName,
   resolveAgentsDir,
   resolveDbPath,

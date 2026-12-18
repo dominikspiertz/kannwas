@@ -5,5 +5,7 @@ import type { CheckInput } from './doctor.types'
 export const checkProject = async ({ projectDir }: CheckInput) => {
   const inspectionResult = await inspectProject(projectDir, { readOnly: true })
 
-  return describeProject(inspectionResult)
+  const { summary, ...checkResult } = describeProject(inspectionResult)
+
+  return { ...checkResult, summary: `${projectDir}: ${summary}` }
 }

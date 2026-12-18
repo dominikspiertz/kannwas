@@ -11,11 +11,13 @@ import {
 } from '../components/daemon'
 import { initCommand } from '../components/definition'
 import { doctorCommand, doctorCommandSchema } from '../components/doctor'
-import { appVersion } from '../shared/utils'
+import { appVersion, findProjectDir } from '../shared/utils'
 import { defineCommand, emptyCommandSchema, runParser } from './parser'
 
 export const runCli = async () => {
-  const projectDir = process.cwd()
+  const currentDir = process.cwd()
+  const foundProjectDir = await findProjectDir(currentDir)
+  const projectDir = foundProjectDir ?? currentDir
 
   return await runParser({
     argv: Bun.argv,
@@ -40,7 +42,7 @@ export const runCli = async () => {
       }),
       init: defineCommand({
         args: [],
-        handler: async () => await initCommand({ now: Date.now(), projectDir }),
+        handler: async () => await initCommand({ now: Date.now(), projectDir: currentDir }),
         schema: emptyCommandSchema,
       }),
       run: defineCommand({

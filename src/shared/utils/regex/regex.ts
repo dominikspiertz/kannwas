@@ -29,6 +29,11 @@ export const trailingStopPattern = /\.$/u
 export const lastPathSegmentPattern = /[^/]+$/u
 
 /**
+ * The last part of a path with the slash before it.
+ */
+export const lastPathSegmentWithSlashPattern = /\/[^/]*$/u
+
+/**
  * A parenthesised part at the end of a text, from its first opening parenthesis on.
  */
 export const trailingParenthesesPattern = /\(.*\)$/u

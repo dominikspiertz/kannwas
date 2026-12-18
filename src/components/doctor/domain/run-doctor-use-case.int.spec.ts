@@ -37,6 +37,12 @@ describe('run-doctor-use-case', () => {
       ])
     })
 
+    it('names the project folder in the summary of the project check', async () => {
+      const checkedResults = await runDoctor({ area: DoctorArea.Project, projectDir })
+
+      expect(checkedResults[0]?.summary).toStartWith(`${projectDir}: `)
+    })
+
     it('runs only the checks of the area it is given', async () => {
       const checkedResults = await runDoctor({ area: DoctorArea.Agents, projectDir })
 
