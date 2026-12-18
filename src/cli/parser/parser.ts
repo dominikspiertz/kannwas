@@ -51,6 +51,7 @@ const runMatchedCommand = async (cli: CAC) => {
 export const defineCommand =
   <S extends CommandSchema>({
     args,
+    description,
     flags = [],
     handler,
     optionalArgs = [],
@@ -62,10 +63,10 @@ export const defineCommand =
       ...args.map(argName => `<${argName}>`),
       ...optionalArgs.map(argName => `[${argName}]`),
     ].join(Separator.Space)
-    const command = cli.command(usage)
+    const command = cli.command(usage, description)
 
-    for (const { description, flag } of flags) {
-      command.option(flag, description)
+    for (const { description: flagDescription, flag } of flags) {
+      command.option(flag, flagDescription)
     }
 
     // cac hands over the declared arguments first, then every option it read.
@@ -103,7 +104,12 @@ export async function runParser({ argv, commands, version }: RunParserInput): Pr
     registerCommand(cli, name)
   }
 
-  cli.help()
+  // cac lists a description only in the global help, so a command's own help gets it above the options.
+  cli.help(sections => {
+    const description = cli.matchedCommand?.description
+
+    return description ? sections.toSpliced(-1, 0, { body: description }) : sections
+  })
   // cac's own version flag prints the platform beside the version; this prints the version alone
   cli.option('--version', 'Display version number')
 

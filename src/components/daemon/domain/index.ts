@@ -7,4 +7,5 @@ export type { RunDaemonInput, RunDaemonResult } from './run-daemon-use-case.type
 export { RunDaemonState } from './run-daemon-use-case.types'
 export { runTick } from './run-tick-use-case'
 export type { RunTickInput, RunTickResult } from './run-tick-use-case.types'
+export { StatsView } from './stats.types'
 export { DaemonStopError } from './stop.errors'

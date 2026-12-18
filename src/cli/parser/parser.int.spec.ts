@@ -9,6 +9,8 @@ const argvPrefix = ['bun', 'kannwas']
 
 const version = '1.2.3'
 
+const description = 'Runs the command'
+
 const showFlags = [{ description: 'Print JSON', flag: '--json' }]
 
 const ticketSchema = z.object({ ticket: z.string() })
@@ -31,6 +33,7 @@ describe('parser', () => {
       const commands = {
         init: defineCommand({
           args: [],
+          description,
           handler: async () => undefined,
           schema: emptyCommandSchema,
         }),
@@ -46,6 +49,7 @@ describe('parser', () => {
       const commands = {
         init: defineCommand({
           args: [],
+          description,
           handler: () => Promise.reject(new AppError('not-ready', 'The board is not ready.')),
           schema: emptyCommandSchema,
         }),
@@ -60,6 +64,7 @@ describe('parser', () => {
       const commands = {
         init: defineCommand({
           args: [],
+          description,
           handler: () => Promise.reject(new TypeError('undefined is not a function')),
           schema: emptyCommandSchema,
         }),
@@ -75,10 +80,16 @@ describe('parser', () => {
       const commands = {
         init: defineCommand({
           args: [],
+          description,
           handler: async () => undefined,
           schema: emptyCommandSchema,
         }),
-        other: defineCommand({ args: [], handler: runOther, schema: emptyCommandSchema }),
+        other: defineCommand({
+          args: [],
+          description,
+          handler: runOther,
+          schema: emptyCommandSchema,
+        }),
       }
 
       await runParser({ argv: [...argvPrefix, 'init'], commands, version })
@@ -88,7 +99,9 @@ describe('parser', () => {
 
     it('hands the handler the arguments the command declares, by name', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { run: defineCommand({ args: ['ticket'], handler, schema: ticketSchema }) }
+      const commands = {
+        run: defineCommand({ args: ['ticket'], description, handler, schema: ticketSchema }),
+      }
 
       await runParser({ argv: [...argvPrefix, 'run', 'TASK-7'], commands, version })
 
@@ -97,7 +110,9 @@ describe('parser', () => {
 
     it('keeps an argument that looks like a number as the text it was typed as', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
-      const commands = { run: defineCommand({ args: ['ticket'], handler, schema: ticketSchema }) }
+      const commands = {
+        run: defineCommand({ args: ['ticket'], description, handler, schema: ticketSchema }),
+      }
 
       await runParser({ argv: [...argvPrefix, 'run', '007'], commands, version })
 
@@ -109,6 +124,7 @@ describe('parser', () => {
       const commands = {
         doctor: defineCommand({
           args: [],
+          description,
           handler,
           optionalArgs: ['area'],
           schema: z.object({ area: z.string().optional() }),
@@ -125,6 +141,7 @@ describe('parser', () => {
       const commands = {
         doctor: defineCommand({
           args: [],
+          description,
           handler,
           optionalArgs: ['area'],
           schema: z.object({ area: z.string().optional() }),
@@ -140,6 +157,7 @@ describe('parser', () => {
       const commands = {
         doctor: defineCommand({
           args: [],
+          description,
           handler: async () => CliExitCode.Failure,
           schema: emptyCommandSchema,
         }),
@@ -153,7 +171,13 @@ describe('parser', () => {
     it('hands the handler the flags the person gave, by name', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
       const commands = {
-        show: defineCommand({ args: ['ticket'], flags: showFlags, handler, schema: showSchema }),
+        show: defineCommand({
+          args: ['ticket'],
+          description,
+          flags: showFlags,
+          handler,
+          schema: showSchema,
+        }),
       }
 
       await runParser({
@@ -168,7 +192,13 @@ describe('parser', () => {
     it('gives a flag the person did not give the default its schema names', async () => {
       const handler = spyOn({ run: async () => undefined }, 'run')
       const commands = {
-        show: defineCommand({ args: ['ticket'], flags: showFlags, handler, schema: showSchema }),
+        show: defineCommand({
+          args: ['ticket'],
+          description,
+          flags: showFlags,
+          handler,
+          schema: showSchema,
+        }),
       }
 
       await runParser({ argv: [...argvPrefix, 'show', 'TASK-7'], commands, version })
@@ -182,11 +212,13 @@ describe('parser', () => {
       const commands = {
         run: defineCommand({
           args: ['ticket'],
+          description,
           handler: async () => undefined,
           schema: ticketSchema,
         }),
         show: defineCommand({
           args: ['ticket'],
+          description,
           flags: showFlags,
           handler: async () => undefined,
           schema: showSchema,
@@ -203,8 +235,14 @@ describe('parser', () => {
       spyOn(console, 'info').mockReturnValueOnce()
       const handler = spyOn({ run: async () => undefined }, 'run')
       const commands = {
-        run: defineCommand({ args: ['ticket'], handler, schema: ticketSchema }),
-        show: defineCommand({ args: ['ticket'], flags: showFlags, handler, schema: showSchema }),
+        run: defineCommand({ args: ['ticket'], description, handler, schema: ticketSchema }),
+        show: defineCommand({
+          args: ['ticket'],
+          description,
+          flags: showFlags,
+          handler,
+          schema: showSchema,
+        }),
       }
 
       await runParser({ argv: [...argvPrefix, ...words], commands, version })
@@ -221,6 +259,7 @@ describe('parser', () => {
       const commands = {
         show: defineCommand({
           args: ['ticket'],
+          description,
           flags: showFlags,
           handler: async () => undefined,
           schema: showSchema,
@@ -237,6 +276,7 @@ describe('parser', () => {
       const commands = {
         doctor: defineCommand({
           args: [],
+          description,
           handler: async () => undefined,
           optionalArgs: ['area'],
           schema: z.object({
@@ -255,6 +295,7 @@ describe('parser', () => {
       const commands = {
         doctor: defineCommand({
           args: [],
+          description,
           handler: async () => undefined,
           optionalArgs: ['area'],
           schema: areaSchema,
@@ -276,6 +317,7 @@ describe('parser', () => {
       const commands = {
         doctor: defineCommand({
           args: [],
+          description,
           handler,
           optionalArgs: ['area'],
           schema: areaSchema,

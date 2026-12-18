@@ -1,6 +1,12 @@
 import prettyMs from 'pretty-ms'
 import { Separator } from '../separator'
 
+/**
+ * The values as one choice to make: `a, b or c`.
+ */
+export const formatAlternatives = (values: string[]) =>
+  new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(values)
+
 export const formatDuration = (ms: number) => prettyMs(ms, { secondsDecimalDigits: 0 })
 
 /**

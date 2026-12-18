@@ -28,6 +28,7 @@ export interface CommandDefinition<S extends CommandSchema> {
    * none declares an empty list.
    */
   args: Extract<keyof z.input<S>, string>[]
+  description: string
   flags?: CommandFlag[]
   handler: CommandHandler<S>
   /**

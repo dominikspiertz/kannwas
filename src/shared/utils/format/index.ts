@@ -1,1 +1,1 @@
-export { formatColumns, formatDuration, formatTaggedText } from './format'
+export { formatAlternatives, formatColumns, formatDuration, formatTaggedText } from './format'
