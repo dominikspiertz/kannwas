@@ -17,14 +17,13 @@ export const routeTicketOnBoard = async ({
   board,
   judgment,
   projectDir,
-  run,
   ticket,
 }: RouteTicketOnBoardInput) => {
   const boardTicket = (await board.snapshot(projectDir)).find(({ id }) => id === ticket.externalId)
   const isFingerprintUnchanged =
     boardTicket !== undefined && fingerprintBoardTicket(boardTicket) === ticket.boardFingerprint
   const isMoveSkipped = judgment.stage !== undefined && !isFingerprintUnchanged
-  const comment = createBoardComment(isMoveSkipped ? holdJudgment(judgment) : judgment, run)
+  const comment = createBoardComment(isMoveSkipped ? holdJudgment(judgment) : judgment)
 
   await board.updateTicket(projectDir, {
     author: agentName ?? defaultAuthor,

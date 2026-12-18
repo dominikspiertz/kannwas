@@ -266,7 +266,8 @@ describe('dispatch-tickets-use-case', () => {
 
       expect(updateBoardTicket).toHaveBeenCalledWith(projectDir, {
         author: 'kannwas',
-        comment: `Kannwas, stage ${stageId}: a person cancelled the run, so the ticket stays. A person decides what happens next.`,
+        comment:
+          'A person cancelled the run, so the ticket stays. A person decides what happens next.',
         id: ticket.externalId,
       })
     })

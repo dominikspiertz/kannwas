@@ -6,7 +6,7 @@ import { findStageAgent, StageAgentState } from '../../definition'
 import type { StartRunResult } from '../../run'
 import { findLatestFailedRunPairByTicketIdAndStageId, findLeases, startRun } from '../../run'
 import { findTicketsByStageIds, updateTicket, updateTicketInStage } from '../../ticket'
-import { createCancelComment, defaultAuthor } from './board-comment-service'
+import { cancelComment, defaultAuthor } from './board-comment-service'
 import { createRunPrompt, judgeDispatch } from './dispatch-service'
 import type { JudgeDispatchInput } from './dispatch-service.types'
 import { DispatchState } from './dispatch-service.types'
@@ -45,7 +45,7 @@ const watchRun = async (
     if (heldTicket) {
       await board.updateTicket(projectDir, {
         author: defaultAuthor,
-        comment: createCancelComment(run),
+        comment: cancelComment,
         id: ticket.externalId,
       })
     }
