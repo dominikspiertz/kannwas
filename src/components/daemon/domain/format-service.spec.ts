@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { EventKind, RunOutcome, RunStopReason, TicketStatus } from '../../../db'
 import { Separator } from '../../../shared/utils'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
+import { VerdictKind } from '../../run'
 import { DispatchState } from './dispatch-service.types'
 import {
   formatStats,
@@ -104,6 +105,7 @@ describe('format-service', () => {
           Agent        dev
           Stage        doing
           Outcome      failed
+          Verdict      none
           Stop reason  agent_unavailable
           Duration     3s
           Error        The model "nope" is not offered.
@@ -123,6 +125,33 @@ describe('format-service', () => {
       const text = formatTicketDetails(ticketDetails)
 
       expect(text).toContain('Outcome   running')
+    })
+
+    it.each([
+      ['the verdict the agent gave', VerdictKind.Question, 'Verdict      question'],
+      ['none for a run without a valid verdict', undefined, 'Verdict      none'],
+    ])('shows %s', (_, verdict, verdictLine) => {
+      const ticketDetails = createTestTicketDetails({
+        run: createTestTicketDetailsRun({
+          outcome: RunOutcome.Halted,
+          stopReason: RunStopReason.EndTurn,
+          verdict,
+        }),
+      })
+
+      const text = formatTicketDetails(ticketDetails)
+
+      expect(text).toContain(verdictLine)
+    })
+
+    it('leaves the verdict out of a run that is still open', () => {
+      const ticketDetails = createTestTicketDetails({
+        run: createTestTicketDetailsRun({ outcome: null, stopReason: null }),
+      })
+
+      const text = formatTicketDetails(ticketDetails)
+
+      expect(text).not.toContain('Verdict')
     })
 
     it('leaves the stop reason out of a run that is still open', () => {

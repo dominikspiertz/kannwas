@@ -166,6 +166,13 @@ export const summarizeEvents = (events: Event[]): TicketDetailsEvent[] =>
     return summary === undefined ? [] : [{ at, kind, summary }]
   })
 
+export const pickVerdict = (events: Event[]) => {
+  const report = events.find(({ kind }) => kind === EventKind.Report)
+  const { data: eventPayload } = eventPayloadSchema.safeParse(report?.payload)
+
+  return eventPayload?.verdict?.verdict
+}
+
 export const summarizeRun = (run: Run): Omit<TicketDetailsRun, 'events'> => {
   const { agent, attempt, error, id, outcome, stageId, startedAt, stopReason } = run
   const [firstErrorLine] = (error ?? '').split(Separator.Newline)

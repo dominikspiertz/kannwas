@@ -20,7 +20,7 @@ import { adoptDefinition, findCurrentDefinition, initProject } from '../../defin
 import { createTestDefinition } from '../../definition/data-access/definition.fixtures'
 import { createEvent } from '../../event'
 import { createTestEvent } from '../../event/data-access/event.fixtures'
-import { claimLease, createRun } from '../../run'
+import { claimLease, createRun, VerdictKind } from '../../run'
 import { createTestLease } from '../../run/data-access/lease.fixtures'
 import { createTestRun } from '../../run/data-access/run.fixtures'
 import type { Ticket } from '../../ticket'
@@ -235,6 +235,24 @@ describe('show-ticket-use-case', () => {
       const eventKinds = run?.events.map(({ kind }) => kind)
 
       expect(eventKinds).toEqual([EventKind.ToolCall, EventKind.ToolDenied])
+    })
+
+    it('holds the verdict the agent gave in the newest run', async () => {
+      withStore(projectDir, store =>
+        createEvent(
+          store,
+          createTestEvent({
+            kind: EventKind.Report,
+            payload: JSON.stringify({ verdict: { verdict: VerdictKind.Question } }),
+            runId: newestRun.id,
+            seq: 3,
+          })
+        )
+      )
+
+      const { run } = await showTicket(createInput())
+
+      expect(run?.verdict).toBe(VerdictKind.Question)
     })
 
     it('holds no run for a ticket that never ran', async () => {

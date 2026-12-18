@@ -3,12 +3,14 @@ import type { Run } from '../../../db'
 import { EventKind, RunOutcome, RunStopReason } from '../../../db'
 import { freezeClock, restoreClock } from '../../../shared/utils/testing/clock'
 import { createTestEvent, createTestEventListing } from '../../event/data-access/event.fixtures'
+import { VerdictKind } from '../../run'
 import { createTestRun, createTestRunListing } from '../../run/data-access/run.fixtures'
 import {
   calculateStatsRows,
   calculateWindowStart,
   createStatsEventRows,
   createStatsRunRows,
+  pickVerdict,
   summarizeEvent,
   summarizeEvents,
   summarizeRun,
@@ -394,6 +396,35 @@ describe('stats-service', () => {
         stageId: 'review',
         ticketExternalId: 'TASK-9',
       })
+    })
+  })
+
+  describe('pickVerdict', () => {
+    it.each([
+      [
+        'the verdict the agent gave',
+        EventKind.Report,
+        { verdict: { verdict: VerdictKind.Question } },
+        VerdictKind.Question,
+      ],
+      [
+        'nothing for a judgment without a verdict',
+        EventKind.Report,
+        { outcome: RunOutcome.Halted, reason: 'No block.' },
+        undefined,
+      ],
+      [
+        'nothing for a run without a judgment',
+        EventKind.ToolCall,
+        { title: 'Read a.ts' },
+        undefined,
+      ],
+    ])('gives %s', (_, kind, payload, expectedVerdict) => {
+      const event = createTestEvent({ kind, payload: JSON.stringify(payload) })
+
+      const verdict = pickVerdict([event])
+
+      expect(verdict).toBe(expectedVerdict)
     })
   })
 

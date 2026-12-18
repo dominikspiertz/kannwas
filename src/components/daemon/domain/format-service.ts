@@ -32,6 +32,7 @@ const formatRunLines = ({
   outcome,
   stageId,
   stopReason,
+  verdict,
 }: TicketDetailsRun) => [
   'Newest run',
   ...formatColumns([
@@ -39,6 +40,8 @@ const formatRunLines = ({
     ['Agent', agent],
     ['Stage', stageId],
     ['Outcome', outcome ?? 'running'],
+    // an open run has no verdict yet
+    ...(outcome ? [['Verdict', verdict ?? 'none']] : []),
     ...(stopReason ? [['Stop reason', stopReason]] : []),
     // a duration of 0 is a real value, so only an absent one leaves the row out
     ...(durationMs === undefined ? [] : [['Duration', formatDuration(durationMs)]]),

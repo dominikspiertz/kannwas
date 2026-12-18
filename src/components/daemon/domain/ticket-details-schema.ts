@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { jsonTextSchema } from '../../../shared/utils'
+import { VerdictKind } from '../../run'
 
 /**
- * The one field of an event payload that the view of a ticket shows for each kind it keeps.
- * Anything else in a payload is ignored.
+ * The fields of an event payload that the view of a ticket shows. Anything else in a payload is
+ * ignored.
  */
 export const eventPayloadSchema = jsonTextSchema.pipe(
   z.object({
@@ -13,5 +14,7 @@ export const eventPayloadSchema = jsonTextSchema.pipe(
     title: z.string().optional(),
     // a refused tool
     tool: z.string().optional(),
+    // the verdict the agent gave, inside the judgment of a run
+    verdict: z.object({ verdict: z.enum(VerdictKind) }).optional(),
   })
 )

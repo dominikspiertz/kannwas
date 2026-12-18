@@ -14,7 +14,7 @@ import { DaemonProblem } from './daemon.types'
 import { judgeDispatch } from './dispatch-service'
 import { openStore } from './open-store-use-case'
 import type { CreateTicketConditionInput, ShowTicketInput } from './show-ticket-use-case.types'
-import { summarizeEvents, summarizeRun } from './stats-service'
+import { pickVerdict, summarizeEvents, summarizeRun } from './stats-service'
 import { describeCondition } from './ticket-condition-service'
 import { TicketDetailsError } from './ticket-details.errors'
 import type { TicketDetails } from './ticket-details.types'
@@ -48,12 +48,13 @@ const createTicketCondition = (
 const summarizeLatestRun = (store: Store, ticket: Ticket) => {
   const run = findLatestRunByTicketId(store, ticket.id)
 
-  return (
-    run && {
-      ...summarizeRun(run),
-      events: summarizeEvents(findEventsByRunId(store, run.id)),
-    }
-  )
+  if (!run) {
+    return
+  }
+
+  const events = findEventsByRunId(store, run.id)
+
+  return { ...summarizeRun(run), events: summarizeEvents(events), verdict: pickVerdict(events) }
 }
 
 const createTicketDetails = (

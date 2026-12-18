@@ -1,4 +1,5 @@
 import type { Event, Run, Ticket } from '../../../db'
+import type { VerdictKind } from '../../run'
 import type { DispatchState } from './dispatch-service.types'
 
 /**
@@ -23,6 +24,10 @@ export interface TicketDetailsRun
    */
   events: TicketDetailsEvent[]
   firstErrorLine?: string
+  /**
+   * Absent while the run is open, or when it left no valid verdict.
+   */
+  verdict?: VerdictKind
 }
 
 /**
