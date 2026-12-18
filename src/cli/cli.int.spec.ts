@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import * as Daemon from '../components/daemon'
 import * as Definition from '../components/definition'
+import * as Doctor from '../components/doctor'
 import type { FilePath } from '../shared/utils'
 import { resolveInstanceDir } from '../shared/utils'
 import { freezeClock, restoreClock } from '../shared/utils/testing/clock'
@@ -25,6 +26,12 @@ describe('cli', () => {
       spyOn(process, 'cwd').mockReturnValue(currentDir)
       spyOn(Definition, 'initCommand').mockResolvedValue(undefined)
       spyOn(Daemon, 'downCommand').mockResolvedValue(undefined)
+      spyOn(Daemon, 'cancelCommand').mockResolvedValue(undefined)
+      spyOn(Daemon, 'showCommand').mockResolvedValue(undefined)
+      spyOn(Daemon, 'runCommand').mockResolvedValue(undefined)
+      spyOn(Daemon, 'statsCommand').mockResolvedValue(undefined)
+      spyOn(Daemon, 'upCommand').mockResolvedValue(undefined)
+      spyOn(Doctor, 'doctorCommand').mockResolvedValue(0)
     })
 
     afterEach(async () => {
@@ -57,6 +64,70 @@ describe('cli', () => {
       await runCli()
 
       expect(Daemon.downCommand).toHaveBeenNthCalledWith(1, { projectDir: currentDir })
+    })
+
+    it('cancels the run of the ticket it is given', async () => {
+      Object.assign(Bun, { argv: [...argvPrefix, 'cancel', 'TASK-1'] })
+
+      await runCli()
+
+      expect(Daemon.cancelCommand).toHaveBeenNthCalledWith(1, {
+        projectDir: currentDir,
+        ticketExternalId: 'TASK-1',
+      })
+    })
+
+    it('starts the ticket it is given again', async () => {
+      Object.assign(Bun, { argv: [...argvPrefix, 'run', 'TASK-1'] })
+
+      await runCli()
+
+      expect(Daemon.runCommand).toHaveBeenNthCalledWith(1, {
+        projectDir: currentDir,
+        ticketExternalId: 'TASK-1',
+      })
+    })
+
+    it('checks the setup in the project', async () => {
+      Object.assign(Bun, { argv: [...argvPrefix, 'doctor', '--json'] })
+
+      await runCli()
+
+      expect(Doctor.doctorCommand).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ json: true, projectDir: currentDir })
+      )
+    })
+
+    it('shows the stats of the project', async () => {
+      Object.assign(Bun, { argv: [...argvPrefix, 'stats', '--json'] })
+
+      await runCli()
+
+      expect(Daemon.statsCommand).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ json: true, projectDir: currentDir })
+      )
+    })
+
+    it('starts the daemon in the project', async () => {
+      Object.assign(Bun, { argv: [...argvPrefix, 'up'] })
+
+      await runCli()
+
+      expect(Daemon.upCommand).toHaveBeenNthCalledWith(1, { projectDir: currentDir })
+    })
+
+    it('shows the ticket it is given', async () => {
+      Object.assign(Bun, { argv: [...argvPrefix, 'show', 'TASK-1', '--json'] })
+
+      await runCli()
+
+      expect(Daemon.showCommand).toHaveBeenNthCalledWith(1, {
+        json: true,
+        projectDir: currentDir,
+        ticketExternalId: 'TASK-1',
+      })
     })
 
     it('prints each command with what it does', async () => {
