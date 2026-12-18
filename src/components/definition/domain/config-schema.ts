@@ -59,7 +59,7 @@ const stageSchema = z.strictObject({
     .optional()
     .describe('The agent file that runs here. Absent means a human stage.'),
   id: z.string().regex(lowercaseSlugPattern).describe('Internal and permanent. Never displayed.'),
-  label: z.string().min(1).describe('The board column. Cosmetic.'),
+  label: z.string().min(1).describe('The board column the stage maps to, by its exact name.'),
 })
 
 export const configVersion = 1
